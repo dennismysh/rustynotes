@@ -1,0 +1,50 @@
+/* Layout for the MathML from src-tauri/src/math.rs. Also embedded in HTML
+   exports, so it must not depend on theme variables.
+   Table rules adapted from pulldown-latex (MIT, Charles Edward Gagnon). */
+
+.math-display {
+  display: block;
+  margin: 1em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* An equation that could not be converted, shown as its source. */
+.math-error { white-space: pre-wrap; border-bottom: 1px dotted currentColor; }
+.math-error.math-display { border-bottom: none; border-left: 2px dotted currentColor; padding-left: 12px; }
+
+math mo.small { font-size: 70%; }
+math mtable { border-color: currentColor; border-spacing: 0; border-collapse: collapse; width: auto; margin: 0; }
+math mtd { padding: 0.5ex 0; }
+math mtr:last-child > mtd:empty:only-child { display: none; }
+
+math .menv-alignlike > mtr > mtd:nth-child(odd),
+math .menv-cells-right > mtr > mtd,
+math .menv-multline > mtr > mtd:last-child,
+math mtd.cell-right { text-align: right; text-align: -webkit-right; }
+
+math .menv-alignlike > mtr > mtd:nth-child(even),
+math .menv-cells-left > mtr > mtd,
+math .menv-multline > mtr > mtd:first-child,
+math mtd.cell-left { text-align: left; text-align: -webkit-left; }
+
+/* Align the cell's contents as a whole; inherited, this shifts every symbol. */
+math mtd > mrow { text-align: left; }
+
+math .menv-multline > mtr > mtd { width: 100%; }
+math .menv-align > mtr > mtd:nth-child(2n + 3) { padding-left: 1em; }
+math .menv-cases > mtr > mtd:first-child { padding-right: 1em; }
+math .menv-arraylike > mtr > mtd { padding-left: 0.4em; padding-right: 0.4em; }
+
+/* Struck-through operators such as \not\in. */
+math mo.mop-negated {
+  background: linear-gradient(to top left, transparent calc(50% - 0.8px), currentColor 50%, transparent calc(50% + 0.8px));
+}
+
+math .menv-left-solid { border-left: 0.06em solid; }
+math .menv-right-solid { border-right: 0.06em solid; }
+math .menv-left-dashed { border-left: 0.06em dashed; }
+math .menv-right-dashed { border-right: 0.06em dashed; }
+math .menv-hline { border-top: 0.06em solid; }
+math .menv-hdashline { border-top: 0.06em dashed; }
+math .menv-border-only:empty { width: 0.1em; padding: 0; margin: 0; }

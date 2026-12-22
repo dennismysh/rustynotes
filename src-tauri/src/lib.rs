@@ -3,6 +3,7 @@ mod config;
 mod export;
 mod fs_ops;
 mod markdown_parser;
+mod math;
 mod menu;
 mod watcher;
 mod updater;

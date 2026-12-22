@@ -1,3 +1,4 @@
+use crate::math::render_math;
 use comrak::{markdown_to_html, Options};
 use once_cell::sync::Lazy;
 use syntect::highlighting::ThemeSet;
@@ -12,7 +13,7 @@ pub struct MarkdownParser;
 impl MarkdownParser {
     pub fn parse(input: &str) -> String {
         let html = markdown_to_html(input, &Self::default_options());
-        highlight_code_blocks(&html)
+        highlight_code_blocks(&render_math(&html))
     }
 
     fn default_options() -> Options<'static> {
@@ -57,11 +58,6 @@ fn highlight_code_blocks(html: &str) -> String {
     re.replace_all(html, |caps: &regex::Captures| {
         let lang = &caps[1];
         let code = html_escape::decode_html_entities(&caps[2]);
-
-        // Preserve mermaid blocks for client-side rendering
-        if lang == "mermaid" {
-            return caps[0].to_string();
-        }
 
         let syntax = SYNTAX_SET
             .find_syntax_by_token(lang)
@@ -123,21 +119,6 @@ mod tests {
         let md = "```rust\nfn main() {}\n```";
         let html = MarkdownParser::parse(md);
         assert!(html.contains("shiki-wrapper"));
-    }
-
-    #[test]
-    fn test_mermaid_block_preserved() {
-        let md = "```mermaid\ngraph LR\nA-->B\n```";
-        let html = MarkdownParser::parse(md);
-        assert!(html.contains("language-mermaid"));
-        assert!(!html.contains("shiki-wrapper"));
-    }
-
-    #[test]
-    fn test_math_passthrough() {
-        let md = "Inline $x^2$ and block:\n\n$$\nE = mc^2\n$$";
-        let html = MarkdownParser::parse(md);
-        assert!(html.contains("x^2") || html.contains("math"));
     }
 
     #[test]

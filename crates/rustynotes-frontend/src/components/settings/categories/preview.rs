@@ -36,9 +36,6 @@ pub fn PreviewSettings() -> impl IntoView {
     let render_math = Signal::derive(move || {
         config.get().map(|c| c.rendering.render_math).unwrap_or(true)
     });
-    let render_diagrams = Signal::derive(move || {
-        config.get().map(|c| c.rendering.render_diagrams).unwrap_or(true)
-    });
     let render_frontmatter = Signal::derive(move || {
         config.get().map(|c| c.rendering.render_frontmatter).unwrap_or(true)
     });
@@ -54,17 +51,10 @@ pub fn PreviewSettings() -> impl IntoView {
             <h2 class="settings-category-title">"Preview"</h2>
             <p class="settings-category-subtitle">"Markdown rendering options"</p>
 
-            <SettingRow label="Math Equations" description="Render LaTeX math with KaTeX">
+            <SettingRow label="Math Equations" description="Render LaTeX math">
                 <SettingToggle
                     checked=render_math
                     on_change=move |_| update(Box::new(|c| { c.rendering.render_math = !c.rendering.render_math; }))
-                />
-            </SettingRow>
-
-            <SettingRow label="Diagrams" description="Render Mermaid diagrams">
-                <SettingToggle
-                    checked=render_diagrams
-                    on_change=move |_| update(Box::new(|c| { c.rendering.render_diagrams = !c.rendering.render_diagrams; }))
                 />
             </SettingRow>
 

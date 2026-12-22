@@ -17,9 +17,6 @@ function tiptapMarkdown(editor) {
   return md ? md + '\n' : '';
 }
 
-let katexModule = null;
-let mermaidModule = null;
-
 window.RustyNotesBridge = {
   mountCodeMirror(element, content, options, onChange) {
     const extensions = [
@@ -81,27 +78,5 @@ window.RustyNotesBridge = {
 
   destroyTipTap(handle) {
     handle.editor.destroy();
-  },
-
-  async renderKatex(element, latex, displayMode) {
-    if (!katexModule) katexModule = await import('katex');
-    element.innerHTML = katexModule.default.renderToString(latex, {
-      throwOnError: false,
-      displayMode,
-    });
-  },
-
-  async renderMermaid(element, code, theme) {
-    if (!mermaidModule) {
-      mermaidModule = await import('mermaid');
-      mermaidModule.default.initialize({
-        startOnLoad: false,
-        theme: theme === 'dark' ? 'dark' : 'default',
-        securityLevel: 'loose',
-      });
-    }
-    const id = `mermaid-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const { svg } = await mermaidModule.default.render(id, code);
-    element.innerHTML = svg;
   },
 };
