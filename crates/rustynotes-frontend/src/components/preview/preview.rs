@@ -26,6 +26,6 @@ pub fn Preview() -> impl IntoView {
     });
 
     view! {
-        <div class="preview-container" inner_html=move || state.rendered_html.get() />
+        <div class="preview-container markdown-content" inner_html=move || state.rendered_html.get() />
     }
 }
