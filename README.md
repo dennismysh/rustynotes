@@ -1,13 +1,13 @@
 # RustyNotes
 
-A local-first markdown editor built with **Tauri 2** (Rust backend) and **Leptos** (Rust/WASM frontend). Rich rendering via KaTeX, Mermaid, and Syntect. Editing via CodeMirror 6 and TipTap 3.
+A local-first markdown editor built with **Tauri 2** (Rust backend) and **Leptos** (Rust/WASM frontend). Math and syntax highlighting are rendered in Rust. Editing via CodeMirror 6 and TipTap 3.
 
 No cloud. No accounts. Your files, your machine.
 
 ## Features
 
 - **Four editor modes** — Source (CodeMirror), WYSIWYG (TipTap), Split, and Preview
-- **Rich markdown rendering** — GFM tables, task lists, footnotes, alerts, math ($LaTeX$), Mermaid diagrams, syntax-highlighted code blocks
+- **Rich markdown rendering** — GFM tables, task lists, footnotes, alerts, LaTeX math, syntax-highlighted code blocks
 - **Three navigation modes** — Sidebar tree, Miller columns, breadcrumb
 - **Theming** — Dark/light themes via CSS custom properties with full color override support
 - **Configurable saving** — Manual (Cmd+S), auto-save after delay, or save on focus loss
@@ -23,13 +23,14 @@ Tauri 2 (Rust)              Leptos (Rust/WASM)           JS Bridge
 +-----------------+         +------------------+         +-------------+
 | File I/O        |  IPC    | App state        |  FFI    | CodeMirror 6|
 | Markdown parser |<------->| Reactive signals |<------->| TipTap 3    |
-| Syntax highlight|         | Components       |         | KaTeX       |
-| Config system   |         | Theme engine     |         | Mermaid     |
-| File watcher    |         | Save logic       |         +-------------+
-+-----------------+         +------------------+
+| Math (MathML)   |         | Components       |         +-------------+
+| Syntax highlight|         | Theme engine     |
+| Config system   |         | Save logic       |
+| File watcher    |         +------------------+
++-----------------+
 ```
 
-The backend handles markdown parsing (Comrak + Syntect) and file operations. The frontend is pure Rust compiled to WASM. A thin JS bridge provides CodeMirror and TipTap editors since the rich text editing ecosystem only exists in JavaScript.
+The backend handles markdown parsing (Comrak + Syntect), math (LaTeX to MathML) and file operations. The frontend is pure Rust compiled to WASM. A thin JS bridge provides CodeMirror and TipTap editors since the rich text editing ecosystem only exists in JavaScript.
 
 ## Prerequisites
 
@@ -61,6 +62,7 @@ src-tauri/              Tauri backend (Rust)
   src/
     lib.rs              App entry, plugin registration
     markdown_parser.rs  Comrak + Syntect rendering
+    math.rs             LaTeX to MathML
     fs_ops.rs           File I/O, directory listing, search
     config.rs           Config load/save (~/.config/rustynotes/)
     watcher.rs          File system watcher
@@ -90,11 +92,11 @@ crates/
 styles/                 CSS
   base.css              Main stylesheet + theme tokens
   settings.css          Settings window styles
-  katex.min.css         KaTeX math rendering
+  math.css              Math layout, also used in HTML exports
   themes/               Theme JSON files (dark/light)
 
 js/
-  bridge-src.js         JS bridge source (CodeMirror, TipTap, KaTeX, Mermaid)
+  bridge-src.js         JS bridge source (CodeMirror, TipTap)
   editor-extensions.js  TipTap extension set (lossless markdown round-trip)
   roundtrip.test.mjs    Round-trip tests for the above (`pnpm test`)
   bridge.bundle.js      Bundled output (esbuild)
@@ -111,8 +113,7 @@ js/
 | WYSIWYG editor | TipTap 3 |
 | Markdown parser | Comrak |
 | Syntax highlighting | Syntect |
-| Math rendering | KaTeX |
-| Diagrams | Mermaid |
+| Math rendering | pulldown-latex (MathML) |
 | Build (WASM) | Trunk |
 | Build (JS) | esbuild |
 | Package manager | pnpm |

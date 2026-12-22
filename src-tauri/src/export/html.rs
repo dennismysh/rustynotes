@@ -5,7 +5,9 @@ pub struct HtmlExporter;
 
 impl HtmlExporter {
     fn default_css() -> &'static str {
-        r#"
+        concat!(
+            include_str!("../../../styles/math.css"),
+            r#"
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
             font-size: 16px; line-height: 1.6; color: #1d1d1f;
@@ -24,6 +26,7 @@ impl HtmlExporter {
         a { color: #007aff; text-decoration: none; }
         img { max-width: 100%; }
         "#
+        )
     }
 }
 
@@ -96,6 +99,17 @@ mod tests {
             .unwrap();
         let html = String::from_utf8(result).unwrap();
         assert!(html.contains("<table>"));
+    }
+
+    #[test]
+    fn test_html_export_math() {
+        let options = ExportOptions {
+            format: "html".into(),
+            include_theme: true,
+        };
+        let html = String::from_utf8(HtmlExporter.export("$x^2$", &options).unwrap()).unwrap();
+        assert!(html.contains("<msup>"));
+        assert!(html.contains(".math-display"));
     }
 
     #[test]

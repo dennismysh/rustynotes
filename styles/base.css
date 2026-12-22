@@ -787,16 +787,6 @@ body, #root, main {
   text-transform: capitalize;
 }
 
-/* ===== Math Rendering ===== */
-
-.math-rendered { display: inline; }
-.math-block { display: block; text-align: center; margin: 1em 0; overflow-x: auto; }
-
-/* ===== Mermaid Diagrams ===== */
-
-.mermaid-diagram { display: flex; justify-content: center; margin: 1em 0; overflow-x: auto; }
-.mermaid-diagram svg { max-width: 100%; height: auto; }
-
 /* ===== Shiki Code Blocks ===== */
 
 .shiki-wrapper pre {

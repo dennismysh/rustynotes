@@ -1,6 +1,6 @@
 # RustyNotes
 
-Local-first markdown editor built with Tauri 2 (Rust backend) + Solid.js (TypeScript frontend). Rich rendering via KaTeX, Mermaid, Shiki. Editing via CodeMirror 6 and TipTap 3.
+Local-first markdown editor built with Tauri 2 (Rust backend) + Solid.js (TypeScript frontend). Math (MathML) and syntax highlighting are rendered in Rust. Editing via CodeMirror 6 and TipTap 3.
 
 ## Design Context
 

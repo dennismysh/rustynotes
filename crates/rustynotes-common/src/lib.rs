@@ -166,8 +166,6 @@ pub struct RenderingToggles {
     #[serde(default = "default_true")]
     pub render_math: bool,
     #[serde(default = "default_true")]
-    pub render_diagrams: bool,
-    #[serde(default = "default_true")]
     pub render_frontmatter: bool,
     #[serde(default = "default_true")]
     pub show_line_numbers: bool,
@@ -249,7 +247,6 @@ impl Default for RenderingToggles {
     fn default() -> Self {
         Self {
             render_math: true,
-            render_diagrams: true,
             render_frontmatter: true,
             show_line_numbers: true,
             render_wikilinks: true,
@@ -301,7 +298,6 @@ mod tests {
     fn test_rendering_toggles_roundtrip() {
         let toggles = RenderingToggles {
             render_math: false,
-            render_diagrams: true,
             render_frontmatter: false,
             show_line_numbers: true,
             render_wikilinks: false,
@@ -309,7 +305,6 @@ mod tests {
         let json = serde_json::to_string(&toggles).unwrap();
         let parsed: RenderingToggles = serde_json::from_str(&json).unwrap();
         assert!(!parsed.render_math);
-        assert!(parsed.render_diagrams);
         assert!(!parsed.render_frontmatter);
         assert!(parsed.show_line_numbers);
         assert!(!parsed.render_wikilinks);
@@ -438,7 +433,6 @@ mod tests {
         assert_eq!(config.nav_mode, "sidebar");
         assert_eq!(config.theme.active, "auto");
         assert!(config.rendering.render_math);
-        assert!(config.rendering.render_diagrams);
         assert!(config.rendering.render_frontmatter);
         assert!(config.rendering.show_line_numbers);
         assert!(config.rendering.render_wikilinks);
