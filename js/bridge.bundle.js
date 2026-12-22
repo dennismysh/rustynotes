@@ -72714,11 +72714,43 @@ function buildExtensions(options = {}) {
   return exts;
 }
 
-// js/bridge-src.js
+// js/tiptap-session.js
 function tiptapMarkdown(editor) {
   const md = editor.getMarkdown().replace(/\s+$/, "");
   return md ? md + "\n" : "";
 }
+function markLoaded(handle, content2) {
+  handle.source = content2;
+  handle.sourceAsTiptap = tiptapMarkdown(handle.editor);
+}
+function tiptapText(handle) {
+  const md = tiptapMarkdown(handle.editor);
+  return md === handle.sourceAsTiptap ? handle.source : md;
+}
+function openTipTap(element, content2, options, onChange) {
+  const handle = {};
+  handle.editor = new Editor({
+    element,
+    extensions: buildExtensions(options),
+    content: content2,
+    contentType: "markdown",
+    onUpdate: () => onChange(tiptapText(handle))
+  });
+  tuneMarkdownManager(handle.editor.markdown);
+  markLoaded(handle, content2);
+  return handle;
+}
+function forgetHistory({ view, state }) {
+  view.updateState(EditorState2.create({ doc: state.doc, plugins: state.plugins }));
+}
+function updateTipTap(handle, content2) {
+  if (tiptapText(handle) === content2) return;
+  handle.editor.commands.setContent(content2, { contentType: "markdown", emitUpdate: false });
+  forgetHistory(handle.editor);
+  markLoaded(handle, content2);
+}
+
+// js/bridge-src.js
 window.RustyNotesBridge = {
   mountCodeMirror(element, content2, options, onChange) {
     const extensions = [
@@ -72731,15 +72763,12 @@ window.RustyNotesBridge = {
       })
     ];
     if (options.theme === "dark") extensions.push(oneDark);
-    const state = EditorState.create({ doc: content2, extensions });
-    return { view: new EditorView({ state, parent: element }) };
+    const newState = (doc4) => EditorState.create({ doc: doc4, extensions });
+    return { view: new EditorView({ state: newState(content2), parent: element }), newState };
   },
   updateCodeMirror(handle, content2) {
-    const cur2 = handle.view.state.doc.toString();
-    if (cur2 !== content2) {
-      handle.view.dispatch({
-        changes: { from: 0, to: cur2.length, insert: content2 }
-      });
+    if (handle.view.state.doc.toString() !== content2) {
+      handle.view.setState(handle.newState(content2));
     }
   },
   focusCodeMirror(handle) {
@@ -72748,25 +72777,9 @@ window.RustyNotesBridge = {
   destroyCodeMirror(handle) {
     handle.view.destroy();
   },
-  mountTipTap(element, content2, options, onChange) {
-    const editor = new Editor({
-      element,
-      extensions: buildExtensions(options),
-      content: content2,
-      contentType: "markdown",
-      onUpdate: ({ editor: editor2 }) => onChange(tiptapMarkdown(editor2))
-    });
-    tuneMarkdownManager(editor.markdown);
-    return { editor };
-  },
-  updateTipTap(handle, content2) {
-    if (tiptapMarkdown(handle.editor) !== content2) {
-      handle.editor.commands.setContent(content2, { contentType: "markdown" });
-    }
-  },
-  getTipTapMarkdown(handle) {
-    return tiptapMarkdown(handle.editor);
-  },
+  mountTipTap: openTipTap,
+  updateTipTap,
+  getTipTapMarkdown: tiptapText,
   focusTipTap(handle) {
     handle.editor.commands.focus();
   },
