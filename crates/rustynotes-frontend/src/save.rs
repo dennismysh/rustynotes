@@ -309,25 +309,16 @@ fn init_focus_loss_save(state: &AppState) {
             return;
         }
 
-        // Check that the page is actually hidden (not just blurred)
-        let hidden = web_sys::window()
-            .and_then(|w| w.document())
-            .map(|d| d.hidden())
-            .unwrap_or(false);
-
-        if hidden {
-            let state = state.clone();
-            leptos::task::spawn_local(async move {
-                perform_save(&state).await;
-            });
-        }
+        let state = state.clone();
+        leptos::task::spawn_local(async move {
+            perform_save(&state).await;
+        });
     });
 
-    if let Some(document) = web_sys::window().and_then(|w| w.document()) {
-        let _ = document.add_event_listener_with_callback(
-            "visibilitychange",
-            handler.as_ref().unchecked_ref(),
-        );
+    // `visibilitychange` is not enough: it only fires once the window is fully
+    // hidden, so switching to a smaller window would not save.
+    if let Some(window) = web_sys::window() {
+        let _ = window.add_event_listener_with_callback("blur", handler.as_ref().unchecked_ref());
     }
     handler.forget();
 }
