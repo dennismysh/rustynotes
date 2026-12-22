@@ -996,6 +996,7 @@ body, #root, main {
 
 .modal-btn {
     padding: 6px 14px;
+    white-space: nowrap;
     border-radius: 4px;
     border: 1px solid var(--border);
     background: var(--surface);

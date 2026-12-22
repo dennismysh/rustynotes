@@ -7,3 +7,4 @@ pub mod settings;
 pub mod single_file;
 pub mod titlebar;
 pub mod toolbar;
+pub mod unsaved_prompt;

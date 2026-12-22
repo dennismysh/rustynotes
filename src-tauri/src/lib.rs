@@ -88,6 +88,8 @@ pub fn run() {
         })
         .manage(commands::update::UpdateState::new())
         .manage(commands::window_mgmt::FileWindows::new())
+        .manage(commands::unsaved::DirtyWindows::default())
+        .on_window_event(commands::unsaved::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::fs::read_file,
             commands::fs::write_file,
@@ -100,6 +102,7 @@ pub fn run() {
             commands::export::export_file,
             commands::markdown::parse_markdown,
             watch_folder,
+            commands::unsaved::set_window_dirty,
             commands::update::check_for_update,
             commands::update::apply_update,
             commands::update::restart_after_update,
@@ -179,14 +182,21 @@ pub fn run() {
             if let Some(mut watcher) = binary_watcher::BinaryWatcher::start() {
                 let app_handle2 = app.handle().clone();
                 std::thread::spawn(move || {
+                    let mut relaunch_pending = false;
                     loop {
                         if watcher.poll() {
                             let update_state = app_handle2.state::<commands::update::UpdateState>();
                             let in_progress = *update_state.update_in_progress.lock().unwrap();
                             if !in_progress {
-                                let _ = updater::relaunch();
-                                std::process::exit(0);
+                                relaunch_pending = true;
                             }
+                        }
+                        // Exiting discards unsaved edits, so wait for a clean moment.
+                        if relaunch_pending
+                            && app_handle2.state::<commands::unsaved::DirtyWindows>().is_empty()
+                        {
+                            let _ = updater::relaunch();
+                            std::process::exit(0);
                         }
                         std::thread::sleep(std::time::Duration::from_millis(250));
                     }

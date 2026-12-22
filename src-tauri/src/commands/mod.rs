@@ -2,6 +2,7 @@ pub mod config;
 pub mod export;
 pub mod fs;
 pub mod markdown;
+pub mod unsaved;
 pub mod update;
 pub mod window_mgmt;
 

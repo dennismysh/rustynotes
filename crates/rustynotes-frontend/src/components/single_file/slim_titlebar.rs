@@ -1,22 +1,17 @@
 use leptos::prelude::*;
 
 use crate::components::save_indicator::SaveIndicator;
-use crate::state::use_app_state;
+use crate::save;
+use crate::state::{use_app_state, PendingAction};
 use crate::tauri_ipc;
 use super::overflow_menu::OverflowMenu;
 
 #[component]
-pub fn SlimTitleBar(
-    confirm_close_open: RwSignal<bool>,
-) -> impl IntoView {
+pub fn SlimTitleBar() -> impl IntoView {
     let state = use_app_state();
     let handle_close = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();
-        if state.is_dirty.get_untracked() {
-            confirm_close_open.set(true);
-        } else {
-            tauri_ipc::close_current_window();
-        }
+        save::guard(&state, PendingAction::CloseWindow);
     };
     let handle_minimize = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();

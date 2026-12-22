@@ -126,7 +126,10 @@ pub fn apply_update(
 }
 
 #[tauri::command]
-pub fn restart_after_update() -> Result<(), String> {
+pub fn restart_after_update(app: AppHandle) -> Result<(), String> {
+    if super::unsaved::blocks_exit(&app) {
+        return Err("Save or discard your changes before restarting".into());
+    }
     updater::relaunch()?;
     std::process::exit(0);
 }

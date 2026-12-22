@@ -4,7 +4,7 @@
 //! await promises. No `async fn` in `wasm_bindgen` extern blocks — everything
 //! is done through reflection on the JS runtime objects.
 
-use rustynotes_common::{AppConfig, FileNode, SearchResult};
+use rustynotes_common::{AppConfig, FileNode, SearchResult, WriteOutcome};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -32,7 +32,11 @@ async fn tauri_invoke(cmd: &str, args: &impl Serialize) -> Result<JsValue, Strin
         .map_err(|e| format!("invoke('{cmd}'): {e:?}"))?;
     JsFuture::from(js_sys::Promise::from(promise))
         .await
-        .map_err(|e| format!("invoke('{cmd}') rejected: {e:?}"))
+        // Our commands reject with a plain message; show that as is.
+        .map_err(|e| {
+            e.as_string()
+                .unwrap_or_else(|| format!("invoke('{cmd}') rejected: {e:?}"))
+        })
 }
 
 /// Shorthand for `tauri_invoke` with no arguments.
@@ -56,13 +60,31 @@ pub async fn read_file(path: &str) -> Result<String, String> {
         .ok_or_else(|| "read_file: expected string result".to_string())
 }
 
-pub async fn write_file(path: &str, content: &str) -> Result<(), String> {
+/// Write a file. With `expected`, the write is refused (`Conflict`) if the
+/// file on disk holds anything else.
+pub async fn write_file(
+    path: &str,
+    content: &str,
+    expected: Option<&str>,
+) -> Result<WriteOutcome, String> {
     #[derive(Serialize)]
     struct Args<'a> {
         path: &'a str,
         content: &'a str,
+        expected: Option<&'a str>,
     }
-    tauri_invoke("write_file", &Args { path, content }).await?;
+    let val = tauri_invoke("write_file", &Args { path, content, expected }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("write_file deser: {e}"))
+}
+
+/// Tell the backend whether this window has unsaved edits. While it does, the
+/// backend refuses to close the window or quit.
+pub async fn set_window_dirty(dirty: bool) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args {
+        dirty: bool,
+    }
+    tauri_invoke("set_window_dirty", &Args { dirty }).await?;
     Ok(())
 }
 
@@ -277,15 +299,6 @@ pub fn close_current_window() {
     call_current_window("close");
 }
 
-/// Destroy (force-close) the current webview window without re-triggering
-/// `CloseRequested`. Uses the webviewWindow API (not the window API)
-/// because `destroy()` only exists on `WebviewWindow`.
-pub fn destroy_current_window() {
-    let _ = js_sys::eval(
-        "window.__TAURI__.webviewWindow.getCurrent().destroy()",
-    );
-}
-
 pub fn minimize_current_window() {
     call_current_window("minimize");
 }
@@ -400,11 +413,53 @@ pub fn listen_open_folder_with_file(callback: impl Fn(String, String) + 'static)
     });
 }
 
-/// Listen to a payload-less Tauri menu event (e.g. `menu:save`).
-/// The closure is called with no arguments each time the event fires.
-pub fn listen_menu_event(event_name: &str, cb: impl Fn() + 'static) {
-    listen_event(event_name, move |_payload: JsValue| {
-        cb();
+/// Listen to a payload-less Tauri event (e.g. `menu:save`) sent to this
+/// window or broadcast to all windows.
+///
+/// This must go through the window's own `listen`: the global
+/// `event.listen` also receives events targeted at other windows.
+pub fn listen_window_event(event_name: &str, cb: impl Fn() + 'static) {
+    let run = || -> Result<(), String> {
+        let window = web_sys::window().ok_or("no global `window`")?;
+        let tauri = reflect_get(&window, "__TAURI__")?;
+        let ns = reflect_get(&tauri, "webviewWindow")?;
+        let get_current = js_sys::Function::from(reflect_get(&ns, "getCurrentWebviewWindow")?);
+        let current = get_current
+            .call0(&ns)
+            .map_err(|e| format!("getCurrentWebviewWindow: {e:?}"))?;
+        let listen_fn = js_sys::Function::from(reflect_get(&current, "listen")?);
+
+        let closure = Closure::wrap(Box::new(move |_: JsValue| cb()) as Box<dyn Fn(JsValue)>);
+        listen_fn
+            .call2(&current, &JsValue::from_str(event_name), closure.as_ref())
+            .map_err(|e| format!("listen('{event_name}'): {e:?}"))?;
+
+        // App-lifetime listener — intentionally leak the closure.
+        closure.forget();
+        Ok(())
+    };
+    if let Err(e) = run() {
+        web_sys::console::error_1(&format!("listen_window_event('{event_name}'): {e}").into());
+    }
+}
+
+/// Listen for markdown files changing in the watched folder. Calls the
+/// callback with the affected paths.
+pub fn listen_file_changed(callback: impl Fn(Vec<String>) + 'static) {
+    use serde::Deserialize;
+    #[derive(Deserialize)]
+    struct Payload {
+        paths: Vec<String>,
+    }
+    listen_event("file-changed", move |payload: JsValue| {
+        if let Ok(inner) = reflect_get(&payload, "payload") {
+            match serde_wasm_bindgen::from_value::<Payload>(inner) {
+                Ok(p) => callback(p.paths),
+                Err(e) => {
+                    web_sys::console::error_1(&format!("file-changed deser: {e}").into());
+                }
+            }
+        }
     });
 }
 
