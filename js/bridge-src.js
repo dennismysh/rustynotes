@@ -6,16 +6,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { searchKeymap } from '@codemirror/search';
-import { Editor } from '@tiptap/core';
-import { buildExtensions, tuneMarkdownManager } from './editor-extensions.js';
-
-// TipTap pads the document with an empty trailing paragraph after blocks such
-// as tables and code, which serializes as stray blank lines. Files end with
-// exactly one newline.
-function tiptapMarkdown(editor) {
-  const md = editor.getMarkdown().replace(/\s+$/, '');
-  return md ? md + '\n' : '';
-}
+import { openTipTap, tiptapText, updateTipTap } from './tiptap-session.js';
 
 window.RustyNotesBridge = {
   mountCodeMirror(element, content, options, onChange) {
@@ -29,16 +20,15 @@ window.RustyNotesBridge = {
       }),
     ];
     if (options.theme === 'dark') extensions.push(oneDark);
-    const state = EditorState.create({ doc: content, extensions });
-    return { view: new EditorView({ state, parent: element }) };
+    const newState = (doc) => EditorState.create({ doc, extensions });
+    return { view: new EditorView({ state: newState(content), parent: element }), newState };
   },
 
   updateCodeMirror(handle, content) {
-    const cur = handle.view.state.doc.toString();
-    if (cur !== content) {
-      handle.view.dispatch({
-        changes: { from: 0, to: cur.length, insert: content },
-      });
+    if (handle.view.state.doc.toString() !== content) {
+      // All notes share one editor. A new state, rather than an edit, keeps
+      // undo from putting the previous note's text into this one.
+      handle.view.setState(handle.newState(content));
     }
   },
 
@@ -50,27 +40,11 @@ window.RustyNotesBridge = {
     handle.view.destroy();
   },
 
-  mountTipTap(element, content, options, onChange) {
-    const editor = new Editor({
-      element,
-      extensions: buildExtensions(options),
-      content,
-      contentType: 'markdown',
-      onUpdate: ({ editor }) => onChange(tiptapMarkdown(editor)),
-    });
-    tuneMarkdownManager(editor.markdown);
-    return { editor };
-  },
+  mountTipTap: openTipTap,
 
-  updateTipTap(handle, content) {
-    if (tiptapMarkdown(handle.editor) !== content) {
-      handle.editor.commands.setContent(content, { contentType: 'markdown' });
-    }
-  },
+  updateTipTap,
 
-  getTipTapMarkdown(handle) {
-    return tiptapMarkdown(handle.editor);
-  },
+  getTipTapMarkdown: tiptapText,
 
   focusTipTap(handle) {
     handle.editor.commands.focus();

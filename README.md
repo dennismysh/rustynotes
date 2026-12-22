@@ -98,7 +98,8 @@ styles/                 CSS
 js/
   bridge-src.js         JS bridge source (CodeMirror, TipTap)
   editor-extensions.js  TipTap extension set (lossless markdown round-trip)
-  roundtrip.test.mjs    Round-trip tests for the above (`pnpm test`)
+  tiptap-session.js     Keeps a note's own text until it is really edited
+  *.test.mjs            Tests for the two above (`pnpm test`)
   bridge.bundle.js      Bundled output (esbuild)
   bundle-vendor.sh      Build script for JS bundle
 ```
