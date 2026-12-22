@@ -13,6 +13,9 @@
 .math-error { white-space: pre-wrap; border-bottom: 1px dotted currentColor; }
 .math-error.math-display { border-bottom: none; border-left: 2px dotted currentColor; padding-left: 12px; }
 
+/* Chrome's own default can lack the data needed to stretch brackets and roots. */
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+
 math mo.small { font-size: 70%; }
 math mtable { border-color: currentColor; border-spacing: 0; border-collapse: collapse; width: auto; margin: 0; }
 math mtd { padding: 0.5ex 0; }
