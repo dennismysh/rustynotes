@@ -1,4 +1,4 @@
-pub use rustynotes_common::FileNode;
+pub use rustynotes_common::{FileNode, WriteOutcome};
 
 use std::path::{Path, PathBuf};
 
@@ -17,8 +17,24 @@ pub fn read_file_content(path: &Path) -> Result<String, FsError> {
     Ok(std::fs::read_to_string(path)?)
 }
 
-pub fn write_file_content(path: &Path, content: &str) -> Result<(), FsError> {
-    Ok(std::fs::write(path, content)?)
+/// Write `content` to `path`. When `expected` is given and the file holds
+/// anything else, another program changed it: report a conflict and leave the
+/// file alone. A file that no longer exists is simply recreated.
+pub fn write_file_content(
+    path: &Path,
+    content: &str,
+    expected: Option<&str>,
+) -> Result<WriteOutcome, FsError> {
+    if let Some(expected) = expected {
+        match std::fs::read(path) {
+            Ok(current) if current != expected.as_bytes() => return Ok(WriteOutcome::Conflict),
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
+    std::fs::write(path, content)?;
+    Ok(WriteOutcome::Saved)
 }
 
 pub fn list_directory(path: &Path) -> Result<Vec<FileNode>, FsError> {
@@ -127,8 +143,37 @@ mod tests {
     fn test_write_file_content() {
         let dir = setup_test_dir();
         let path = dir.path().join("new.md");
-        write_file_content(&path, "New content").unwrap();
+        write_file_content(&path, "New content", None).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "New content");
+    }
+
+    #[test]
+    fn test_write_when_disk_matches_expected() {
+        let dir = setup_test_dir();
+        let path = dir.path().join("notes.md");
+        let outcome = write_file_content(&path, "Edited", Some("Some notes")).unwrap();
+        assert_eq!(outcome, WriteOutcome::Saved);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "Edited");
+    }
+
+    #[test]
+    fn test_write_refuses_to_clobber_external_change() {
+        let dir = setup_test_dir();
+        let path = dir.path().join("notes.md");
+        fs::write(&path, "Changed elsewhere").unwrap();
+        let outcome = write_file_content(&path, "Edited", Some("Some notes")).unwrap();
+        assert_eq!(outcome, WriteOutcome::Conflict);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "Changed elsewhere");
+    }
+
+    #[test]
+    fn test_write_recreates_deleted_file() {
+        let dir = setup_test_dir();
+        let path = dir.path().join("notes.md");
+        fs::remove_file(&path).unwrap();
+        let outcome = write_file_content(&path, "Edited", Some("Some notes")).unwrap();
+        assert_eq!(outcome, WriteOutcome::Saved);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "Edited");
     }
 
     #[test]

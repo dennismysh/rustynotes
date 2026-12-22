@@ -5,7 +5,7 @@ use web_sys::KeyboardEvent;
 
 use rustynotes_common::EditorMode;
 
-use crate::state::{use_app_state, SaveStatus};
+use crate::state::{use_app_state, PendingAction, SaveStatus};
 use crate::tauri_ipc;
 
 // ---------------------------------------------------------------------------
@@ -75,7 +75,7 @@ pub fn Toolbar() -> impl IntoView {
     // menu:open-folder
     {
         let state = state.clone();
-        tauri_ipc::listen_menu_event("menu:open-folder", move || {
+        tauri_ipc::listen_window_event("menu:open-folder", move || {
             let state = state.clone();
             leptos::task::spawn_local(async move {
                 if let Ok(Some(folder)) = tauri_ipc::open_folder_dialog().await {
@@ -89,7 +89,7 @@ pub fn Toolbar() -> impl IntoView {
     {
         let active_file_path = state.active_file_path;
         let active_file_content = state.active_file_content;
-        tauri_ipc::listen_menu_event("menu:export", move || {
+        tauri_ipc::listen_window_event("menu:export", move || {
             leptos::task::spawn_local(async move {
                 let file_path_val = active_file_path.get_untracked();
                 let Some(ref path) = file_path_val else { return };
@@ -311,7 +311,7 @@ pub fn Toolbar() -> impl IntoView {
 
     let handle_close = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();
-        tauri_ipc::close_current_window();
+        crate::save::guard(&state, PendingAction::CloseWindow);
     };
     let handle_minimize = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();

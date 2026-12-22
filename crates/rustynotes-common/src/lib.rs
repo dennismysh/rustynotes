@@ -23,6 +23,16 @@ pub struct SearchResult {
     pub context: String,
 }
 
+/// Result of a checked file write.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum WriteOutcome {
+    Saved,
+    /// The file on disk no longer holds what the editor last read or wrote.
+    /// Nothing was written.
+    Conflict,
+}
+
 // ---------------------------------------------------------------------------
 // Editor / navigation mode enums
 // ---------------------------------------------------------------------------

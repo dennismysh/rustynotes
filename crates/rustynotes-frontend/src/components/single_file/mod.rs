@@ -7,6 +7,7 @@ use rustynotes_common::EditorMode;
 
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::preview::preview::Preview;
+use crate::components::unsaved_prompt::UnsavedPrompt;
 use crate::save;
 use crate::state::use_app_state;
 use crate::tauri_ipc;
@@ -32,9 +33,6 @@ pub fn SingleFileView() -> impl IntoView {
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
 
-    // Signal to show the save/discard/cancel close-confirmation modal.
-    let confirm_close_open = RwSignal::new(false);
-
     // Signal to track file loading errors
     let load_error = RwSignal::new(Option::<String>::None);
 
@@ -56,14 +54,7 @@ pub fn SingleFileView() -> impl IntoView {
                         if let Some(path) = read_path_param() {
                             match tauri_ipc::read_file(&path).await {
                                 Ok(content) => {
-                                    state.active_file_path.set(Some(path));
-                                    state.suppress_dirty.set(true);
-                                    state.active_file_content.set(content);
-                                    state.is_dirty.set(false);
-                                    let state2 = state.clone();
-                                    gloo_timers::callback::Timeout::new(100, move || {
-                                        state2.suppress_dirty.set(false);
-                                    }).forget();
+                                    save::show_document(&state, path, content);
                                 }
                                 Err(e) => {
                                     load_error.set(Some(e));
@@ -80,14 +71,7 @@ pub fn SingleFileView() -> impl IntoView {
                         if let Some(path) = read_path_param() {
                             match tauri_ipc::read_file(&path).await {
                                 Ok(content) => {
-                                    state.active_file_path.set(Some(path));
-                                    state.suppress_dirty.set(true);
-                                    state.active_file_content.set(content);
-                                    state.is_dirty.set(false);
-                                    let state2 = state.clone();
-                                    gloo_timers::callback::Timeout::new(100, move || {
-                                        state2.suppress_dirty.set(false);
-                                    }).forget();
+                                    save::show_document(&state, path, content);
                                 }
                                 Err(e) => {
                                     load_error.set(Some(e));
@@ -118,7 +102,7 @@ pub fn SingleFileView() -> impl IntoView {
     {
         let active_file_path = state.active_file_path;
         let active_file_content = state.active_file_content;
-        tauri_ipc::listen_menu_event("menu:export", move || {
+        tauri_ipc::listen_window_event("menu:export", move || {
             leptos::task::spawn_local(async move {
                 let file_path_val = active_file_path.get_untracked();
                 let Some(ref path) = file_path_val else { return };
@@ -153,7 +137,7 @@ pub fn SingleFileView() -> impl IntoView {
 
     view! {
         <div class="single-file-shell">
-            <SlimTitleBar confirm_close_open=confirm_close_open />
+            <SlimTitleBar />
             <div class="single-file-content">
                 {move || if load_error.get().is_some() {
                     view! {
@@ -172,47 +156,7 @@ pub fn SingleFileView() -> impl IntoView {
                     }
                 }}
             </div>
-            // Save-before-close prompt
-            <Show when=move || confirm_close_open.get()>
-                <div class="modal-overlay">
-                    <div class="modal-dialog">
-                        <p>"You have unsaved changes"</p>
-                        <div class="modal-actions">
-                            <button
-                                class="modal-btn primary"
-                                on:click={
-                                    let state = state.clone();
-                                    move |_| {
-                                        let state = state.clone();
-                                        confirm_close_open.set(false);
-                                        leptos::task::spawn_local(async move {
-                                            save::perform_save(&state).await;
-                                            tauri_ipc::close_current_window();
-                                        });
-                                    }
-                                }
-                            >
-                                "Save"
-                            </button>
-                            <button
-                                class="modal-btn"
-                                on:click=move |_| {
-                                    confirm_close_open.set(false);
-                                    tauri_ipc::close_current_window();
-                                }
-                            >
-                                "Discard"
-                            </button>
-                            <button
-                                class="modal-btn"
-                                on:click=move |_| confirm_close_open.set(false)
-                            >
-                                "Cancel"
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </Show>
+            <UnsavedPrompt />
         </div>
     }
 }

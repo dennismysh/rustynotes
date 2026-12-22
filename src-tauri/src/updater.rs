@@ -12,6 +12,9 @@ const GITHUB_REPO: &str = "dennismysh/rustynotes";
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 const TEMP_DIR: &str = "/tmp/rustynotes-update";
 const INSTALL_PATH: &str = "/Applications/rustynotes.app";
+/// Same volume as INSTALL_PATH, so the final swap is a rename.
+const STAGED_PATH: &str = "/Applications/.rustynotes-update.app";
+const BACKUP_PATH: &str = "/Applications/.rustynotes-previous.app";
 const BINARY_PATH: &str = "/Applications/rustynotes.app/Contents/MacOS/rustynotes";
 const DMG_SUFFIX: &str = "-macos-universal.dmg";
 
@@ -58,7 +61,7 @@ impl fmt::Display for UpdateError {
             Self::DmgMountFailed(_) => write!(f, "Couldn\u{2019}t open the update file"),
             Self::AppNotFoundInDmg => write!(f, "Update file is damaged or incomplete"),
             Self::CopyFailed(_) => write!(f, "Couldn\u{2019}t install update \u{2014} check /Applications permissions"),
-            Self::VerificationFailed { .. } => write!(f, "Update installed but version doesn\u{2019}t match \u{2014} try updating manually"),
+            Self::VerificationFailed { .. } => write!(f, "Downloaded update has the wrong version \u{2014} try updating manually"),
         }
     }
 }
@@ -126,9 +129,9 @@ pub fn check_for_update() -> Result<Option<UpdateInfo>, UpdateError> {
     }))
 }
 
-/// Verify the installed app version matches expectations by reading Info.plist.
-fn verify_installed_version(expected_version: &str) -> Result<(), UpdateError> {
-    let plist_path = format!("{}/Contents/Info.plist", INSTALL_PATH);
+/// Verify an app bundle's version matches expectations by reading Info.plist.
+fn verify_bundle_version(bundle: &Path, expected_version: &str) -> Result<(), UpdateError> {
+    let plist_path = bundle.join("Contents/Info.plist");
 
     let output = Command::new("plutil")
         .args([
@@ -137,8 +140,8 @@ fn verify_installed_version(expected_version: &str) -> Result<(), UpdateError> {
             "raw",
             "-o",
             "-",
-            &plist_path,
         ])
+        .arg(&plist_path)
         .output()
         .map_err(|e| UpdateError::VerificationFailed {
             expected: expected_version.to_string(),
@@ -193,7 +196,7 @@ fn download_to_file(url: &str, dest: &Path) -> Result<(), UpdateError> {
     Ok(())
 }
 
-/// Download a DMG, mount it, replace the app bundle, verify, unmount, and clean up.
+/// Download a DMG, mount it, stage and verify the bundle, swap it in, and clean up.
 pub fn download_and_install(url: &str, expected_version: &str) -> Result<(), UpdateError> {
     let temp_dir = Path::new(TEMP_DIR);
     let dmg_path = temp_dir.join("rustynotes.dmg");
@@ -230,31 +233,60 @@ pub fn download_and_install(url: &str, expected_version: &str) -> Result<(), Upd
         return Err(UpdateError::AppNotFoundInDmg);
     }
 
-    let _ = fs::remove_dir_all(INSTALL_PATH);
+    let result = install_from(&mounted_app, expected_version);
+
+    // Always clean up, regardless of the result
+    let _ = Command::new("hdiutil")
+        .args(["detach", mount_point.to_str().unwrap()])
+        .output();
+    let _ = fs::remove_dir_all(STAGED_PATH);
+    let _ = fs::remove_dir_all(temp_dir);
+
+    result
+}
+
+/// Copy the new bundle next to the installed one, verify the copy, then swap
+/// it in. The installed app is untouched until a verified copy is ready.
+fn install_from(mounted_app: &Path, expected_version: &str) -> Result<(), UpdateError> {
+    let staged = Path::new(STAGED_PATH);
+    // A leftover directory would make `cp -R` nest the bundle inside it.
+    let _ = fs::remove_dir_all(staged);
+
     let cp_status = Command::new("cp")
-        .args(["-R", mounted_app.to_str().unwrap(), INSTALL_PATH])
+        .arg("-R")
+        .arg(mounted_app)
+        .arg(staged)
         .output()
         .map_err(|e| UpdateError::CopyFailed(e.to_string()))?;
-
     if !cp_status.status.success() {
-        let _ = Command::new("hdiutil")
-            .args(["detach", mount_point.to_str().unwrap()])
-            .output();
         return Err(UpdateError::CopyFailed(
             String::from_utf8_lossy(&cp_status.stderr).to_string(),
         ));
     }
 
-    // Verify the installed version matches what we expected
-    let verification = verify_installed_version(expected_version);
+    verify_bundle_version(staged, expected_version)?;
 
-    // Always clean up, regardless of verification result
-    let _ = Command::new("hdiutil")
-        .args(["detach", mount_point.to_str().unwrap()])
-        .output();
-    let _ = fs::remove_dir_all(temp_dir);
+    swap_bundle(staged, Path::new(INSTALL_PATH), Path::new(BACKUP_PATH))
+        .map_err(|e| UpdateError::CopyFailed(e.to_string()))
+}
 
-    verification
+/// Replace `install` with `staged`, putting the old bundle back on failure.
+/// All three paths must be on the same volume.
+fn swap_bundle(staged: &Path, install: &Path, backup: &Path) -> std::io::Result<()> {
+    let had_install = install.exists();
+    if had_install {
+        // Only discard an old backup while an installed app still exists.
+        let _ = fs::remove_dir_all(backup);
+        fs::rename(install, backup)?;
+    }
+    if let Err(e) = fs::rename(staged, install) {
+        if had_install {
+            let _ = fs::rename(backup, install);
+        }
+        return Err(e);
+    }
+    let _ = fs::remove_dir_all(backup);
+    Ok(())
 }
 
 pub fn relaunch() -> Result<(), String> {
@@ -295,7 +327,7 @@ mod tests {
         };
         assert_eq!(
             err.to_string(),
-            "Update installed but version doesn\u{2019}t match \u{2014} try updating manually"
+            "Downloaded update has the wrong version \u{2014} try updating manually"
         );
     }
 
@@ -322,9 +354,40 @@ mod tests {
     }
 
     #[test]
-    fn test_verify_installed_version_parses_plist_output() {
-        let result = verify_installed_version("99.99.99");
+    fn test_verify_fails_for_missing_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let result = verify_bundle_version(&dir.path().join("none.app"), "99.99.99");
         assert!(result.is_err());
+    }
+
+    fn bundle(path: &Path, marker: &str) {
+        fs::create_dir_all(path).unwrap();
+        fs::write(path.join("marker"), marker).unwrap();
+    }
+
+    #[test]
+    fn test_swap_replaces_installed_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let [staged, install, backup] = ["new", "app", "old"].map(|n| dir.path().join(n));
+        bundle(&staged, "new");
+        bundle(&install, "old");
+
+        swap_bundle(&staged, &install, &backup).unwrap();
+
+        assert_eq!(fs::read_to_string(install.join("marker")).unwrap(), "new");
+        assert!(!staged.exists());
+        assert!(!backup.exists());
+    }
+
+    #[test]
+    fn test_failed_swap_restores_installed_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let [staged, install, backup] = ["missing", "app", "old"].map(|n| dir.path().join(n));
+        bundle(&install, "old");
+
+        assert!(swap_bundle(&staged, &install, &backup).is_err());
+
+        assert_eq!(fs::read_to_string(install.join("marker")).unwrap(), "old");
     }
 }
 

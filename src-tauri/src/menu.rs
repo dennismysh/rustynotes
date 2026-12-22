@@ -1,6 +1,6 @@
 use tauri::{
     menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder},
-    AppHandle, Emitter, Manager, Runtime,
+    AppHandle, Emitter, EventTarget, Manager, Runtime,
 };
 
 use crate::commands::config::ConfigState;
@@ -23,7 +23,13 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .hide_others()
         .show_all()
         .separator()
-        .quit()
+        // Not the predefined Quit item: that one terminates the process
+        // without giving windows a chance to save.
+        .item(
+            &MenuItemBuilder::with_id("app.quit", "Quit RustyNotes")
+                .accelerator("CmdOrCtrl+Q")
+                .build(app)?,
+        )
         .build()?;
 
     // ── Open Recent submenu ───────────────────────────────────────────────
@@ -148,6 +154,18 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .build()
 }
 
+/// Send a document command to the focused window only. Broadcasting it would
+/// save, clear or export the document in every open window.
+fn emit_to_focused(app: &AppHandle, event: &str) {
+    let focused = app
+        .webview_windows()
+        .into_iter()
+        .find(|(_, window)| window.is_focused().unwrap_or(false));
+    if let Some((label, _)) = focused {
+        let _ = app.emit_to(EventTarget::webview_window(label), event, ());
+    }
+}
+
 /// Dispatch a menu event by its string ID.
 pub fn handle_menu_event(app: &AppHandle, id: &str) {
     if let Some(rest) = id.strip_prefix("recent.file:") {
@@ -193,7 +211,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
 
     match id {
         "file.new" => {
-            let _ = app.emit("menu:new-file", ());
+            emit_to_focused(app, "menu:new-file");
         }
         "file.open-file" => {
             let _ = crate::commands::window_mgmt::open_file_dialog(app.clone());
@@ -202,10 +220,15 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
             let _ = app.emit("menu:open-folder", ());
         }
         "file.save" => {
-            let _ = app.emit("menu:save", ());
+            emit_to_focused(app, "menu:save");
         }
         "file.export" => {
-            let _ = app.emit("menu:export", ());
+            emit_to_focused(app, "menu:export");
+        }
+        "app.quit" => {
+            if !crate::commands::unsaved::blocks_exit(app) {
+                app.exit(0);
+            }
         }
         "recent.clear" => {
             let config_state = app.state::<ConfigState>();

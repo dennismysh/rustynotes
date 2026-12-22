@@ -1,12 +1,12 @@
 //! File save logic — perform_save, keyboard shortcuts, auto-save timer,
-//! focus-loss handler, and file-switch guard.
+//! focus-loss handler, and the guard that protects unsaved edits.
 
 use leptos::prelude::*;
-use rustynotes_common::{EditorMode, NavMode, SaveMode};
+use rustynotes_common::{EditorMode, NavMode, SaveMode, WriteOutcome};
 use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
-use crate::state::{AppState, SaveStatus};
+use crate::state::{AppState, PendingAction, SaveStatus};
 use crate::tauri_ipc;
 
 // ---------------------------------------------------------------------------
@@ -15,43 +15,109 @@ use crate::tauri_ipc;
 
 /// Save the current editor content to disk. If no file path is set (new file),
 /// opens a save dialog first.
-pub async fn perform_save(state: &AppState) {
-    let content = state.active_file_content.get_untracked();
-    let path = state.active_file_path.get_untracked();
+///
+/// Returns true only if everything in the editor is now on disk. Callers must
+/// not replace or close the document when this returns false.
+pub async fn perform_save(state: &AppState) -> bool {
+    // One save at a time: an overlapping one would compare against outdated
+    // `disk_content` and report a false conflict.
+    while state.save_in_flight.get_untracked() {
+        gloo_timers::future::TimeoutFuture::new(20).await;
+    }
+    state.save_in_flight.set(true);
+    let saved = write_document(state).await;
+    state.save_in_flight.set(false);
+    saved
+}
 
-    let path = match path {
+async fn write_document(state: &AppState) -> bool {
+    let original_path = state.active_file_path.get_untracked();
+
+    let path = match original_path.clone() {
         Some(p) => p,
         None => {
             // New file — open save dialog
             match tauri_ipc::save_file_dialog("Untitled.md").await {
-                Ok(Some(p)) => {
-                    state.active_file_path.set(Some(p.clone()));
-                    p
-                }
-                Ok(None) => return, // user cancelled
+                Ok(Some(p)) => p,
+                Ok(None) => return false, // user cancelled
                 Err(e) => {
                     state.save_status.set(SaveStatus::Error(e));
-                    return;
+                    return false;
                 }
             }
         }
     };
+    // For a new file the save dialog has already confirmed any overwrite.
+    let expected = if original_path.is_some() {
+        state.disk_content.get_untracked()
+    } else {
+        None
+    };
+    let content = state.active_file_content.get_untracked();
 
     state.save_status.set(SaveStatus::Saving);
 
-    // Record timestamp so the file watcher ignores our own write
-    let now = js_sys::Date::now();
-    state.last_save_timestamp.set(Some(now));
+    let result = tauri_ipc::write_file(&path, &content, expected.as_deref()).await;
 
-    match tauri_ipc::write_file(&path, &content).await {
-        Ok(()) => {
-            state.is_dirty.set(false);
+    // Another document replaced this one meanwhile, so its state is not ours to
+    // touch. Every switch goes through `guard`, which settled the old edits.
+    if state.active_file_path.get_untracked() != original_path {
+        return !state.is_dirty.get_untracked();
+    }
+
+    match result {
+        Ok(WriteOutcome::Saved) => {
+            if original_path.is_none() {
+                state.active_file_path.set(Some(path));
+            }
+            // Edits typed while the write was running are not on disk yet.
+            let up_to_date = state.active_file_content.with_untracked(|c| *c == content);
+            state.disk_content.set(Some(content));
+            state.disk_conflict.set(false);
+            state.is_dirty.set(!up_to_date);
             state.save_status.set(SaveStatus::Saved);
+            up_to_date
+        }
+        Ok(WriteOutcome::Conflict) => {
+            state.disk_conflict.set(true);
+            state.show_conflict_prompt.set(true);
+            state.save_status.set(SaveStatus::Error(
+                "This file was changed by another program".into(),
+            ));
+            false
         }
         Err(e) => {
-            state.save_status.set(SaveStatus::Error(e));
+            state
+                .save_status
+                .set(SaveStatus::Error(format!("Could not save: {e}")));
+            false
         }
     }
+}
+
+/// Resolve a conflict by keeping the editor's version.
+pub async fn overwrite_disk_version(state: &AppState) {
+    state.show_conflict_prompt.set(false);
+    state.disk_content.set(None);
+    perform_save(state).await;
+}
+
+/// Resolve a conflict by dropping the editor's version.
+pub fn reload_disk_version(state: &AppState) {
+    state.show_conflict_prompt.set(false);
+    if let Some(path) = state.active_file_path.get_untracked() {
+        load_file(state, path, true);
+    }
+}
+
+/// Whether auto-save may write right now. It never opens dialogs, and it
+/// waits while the user is deciding what to do with their edits.
+fn can_auto_save(state: &AppState) -> bool {
+    state.is_dirty.get_untracked()
+        && state.active_file_path.get_untracked().is_some()
+        && !state.save_in_flight.get_untracked()
+        && !state.disk_conflict.get_untracked()
+        && state.pending_action.get_untracked().is_none()
 }
 
 // ---------------------------------------------------------------------------
@@ -62,6 +128,8 @@ pub async fn perform_save(state: &AppState) {
 pub fn init_save_handlers(state: &AppState) {
     init_keyboard_shortcuts(state);
     init_menu_listeners(state);
+    init_dirty_reporting(state);
+    init_external_change_reload(state);
     init_auto_save(state);
     init_focus_loss_save(state);
 }
@@ -69,22 +137,43 @@ pub fn init_save_handlers(state: &AppState) {
 fn init_menu_listeners(state: &AppState) {
     // menu:save → perform_save
     let state_save = state.clone();
-    tauri_ipc::listen_menu_event("menu:save", move || {
+    tauri_ipc::listen_window_event("menu:save", move || {
         let state = state_save.clone();
         leptos::task::spawn_local(async move {
             perform_save(&state).await;
         });
     });
 
-    // menu:new-file → clear editor state (same logic as the old Cmd+N handler)
-    let state_new = state.clone();
-    tauri_ipc::listen_menu_event("menu:new-file", move || {
-        state_new.active_file_path.set(None);
-        state_new.active_file_content.set(String::new());
-        state_new.is_dirty.set(false);
-        state_new.save_status.set(SaveStatus::Idle);
-        state_new.rendered_html.set(String::new());
+    let state_new = *state;
+    tauri_ipc::listen_window_event("menu:new-file", move || {
+        guard(&state_new, PendingAction::NewFile);
     });
+}
+
+/// Keep the backend informed about unsaved edits, and react when it refuses
+/// to close this window because of them.
+fn init_dirty_reporting(state: &AppState) {
+    let state = *state;
+    tauri_ipc::listen_window_event("close-blocked", move || {
+        guard(&state, PendingAction::CloseWindow);
+    });
+
+    Effect::new(move |previous: Option<bool>| {
+        let dirty = state.is_dirty.get();
+        if previous != Some(dirty) {
+            leptos::task::spawn_local(async move {
+                if let Err(e) = tauri_ipc::set_window_dirty(dirty).await {
+                    web_sys::console::error_1(&format!("set_window_dirty: {e}").into());
+                }
+            });
+        }
+        dirty
+    });
+}
+
+fn init_external_change_reload(state: &AppState) {
+    let state = *state;
+    tauri_ipc::listen_file_changed(move |paths| reload_if_changed(&state, &paths));
 }
 
 fn is_mac() -> bool {
@@ -194,7 +283,7 @@ fn init_auto_save(state: &AppState) {
         let state = state.clone();
 
         let interval = gloo_timers::callback::Interval::new(delay as u32, move || {
-            if state.is_dirty.get_untracked() {
+            if can_auto_save(&state) {
                 let state = state.clone();
                 leptos::task::spawn_local(async move {
                     perform_save(&state).await;
@@ -216,7 +305,7 @@ fn init_focus_loss_save(state: &AppState) {
             .map(|c| c.save_mode == SaveMode::OnFocusLoss)
             .unwrap_or(false);
 
-        if !is_focus_mode || !state.is_dirty.get_untracked() {
+        if !is_focus_mode || !can_auto_save(&state) {
             return;
         }
 
@@ -244,80 +333,171 @@ fn init_focus_loss_save(state: &AppState) {
 }
 
 // ---------------------------------------------------------------------------
-// File-switch guard
+// Unsaved-edit guard and file loading
 // ---------------------------------------------------------------------------
 
-/// Call before switching to a new file. Handles save-before-switch logic
-/// based on the current save mode.
+/// Run `action`, which replaces or closes the current document, without
+/// losing unsaved edits.
 ///
-/// - Not dirty: loads `pending_path` immediately.
-/// - Auto-save modes: saves silently, then loads.
-/// - Manual mode: sets `pending_file_switch` signal to show the prompt UI.
-pub fn guard_file_switch(state: &AppState, pending_path: String) {
+/// - Not dirty: runs immediately.
+/// - Auto-save modes: saves silently, then runs; prompts if the save fails.
+/// - Manual mode, or a new file with no path yet: prompts.
+pub fn guard(state: &AppState, action: PendingAction) {
     if !state.is_dirty.get_untracked() {
-        load_file(state, pending_path);
+        run_action(state, action);
         return;
     }
 
-    let config = state.app_config.get_untracked();
-    let save_mode = config
-        .as_ref()
-        .map(|c| c.save_mode.clone())
-        .unwrap_or_default();
+    // An error from some earlier action would be misleading in this prompt.
+    if !state.disk_conflict.get_untracked()
+        && matches!(state.save_status.get_untracked(), SaveStatus::Error(_))
+    {
+        state.save_status.set(SaveStatus::Idle);
+    }
 
-    match save_mode {
-        SaveMode::AfterDelay | SaveMode::OnFocusLoss => {
-            // Auto-save silently, then switch
-            let state = state.clone();
-            leptos::task::spawn_local(async move {
-                perform_save(&state).await;
-                load_file(&state, pending_path);
-            });
+    let auto_save = state
+        .app_config
+        .get_untracked()
+        .is_some_and(|c| c.save_mode != SaveMode::Manual);
+
+    if auto_save
+        && state.active_file_path.get_untracked().is_some()
+        && !state.disk_conflict.get_untracked()
+    {
+        let state = *state;
+        leptos::task::spawn_local(async move {
+            save_then_run(&state, action).await;
+        });
+    } else {
+        state.pending_action.set(Some(action));
+    }
+}
+
+/// `guard` for opening another file.
+pub fn guard_file_switch(state: &AppState, path: String) {
+    guard(state, PendingAction::OpenFile(path));
+}
+
+/// Save, then run `action`. If the save does not complete, the document stays
+/// open and the user is asked again (or shown the conflict prompt).
+pub async fn save_then_run(state: &AppState, action: PendingAction) {
+    if perform_save(state).await {
+        run_action(state, action);
+    } else if !state.show_conflict_prompt.get_untracked() {
+        state.pending_action.set(Some(action));
+    }
+}
+
+/// Run `action` now. Unsaved edits are discarded: call only when the document
+/// is clean or the user chose to discard.
+pub fn run_action(state: &AppState, action: PendingAction) {
+    match action {
+        PendingAction::OpenFile(path) => {
+            // Edits present now were given up; ones typed later were not.
+            let discard = state.is_dirty.get_untracked();
+            load_file(state, path, discard);
         }
-        SaveMode::Manual => {
-            // Show the save-before-switch prompt
-            state.pending_file_switch.set(Some(pending_path));
+        PendingAction::NewFile => {
+            state.active_file_path.set(None);
+            state.disk_content.set(None);
+            state.disk_conflict.set(false);
+            state.active_file_content.set(String::new());
+            state.is_dirty.set(false);
+            state.save_status.set(SaveStatus::Idle);
+            state.rendered_html.set(String::new());
+        }
+        PendingAction::CloseWindow => {
+            leptos::task::spawn_local(async move {
+                // The backend refuses to close a window it believes is dirty.
+                if let Err(e) = tauri_ipc::set_window_dirty(false).await {
+                    web_sys::console::error_1(&format!("set_window_dirty: {e}").into());
+                }
+                tauri_ipc::close_current_window();
+            });
         }
     }
 }
 
-/// Load a file by path into the editor state.
-pub fn load_file(state: &AppState, path: String) {
-    state.active_file_path.set(Some(path.clone()));
+/// Put freshly read file content into the editor as a clean document.
+pub fn show_document(state: &AppState, path: String, content: String) {
     // Suppress dirty flag while the editor processes the new content.
     // TipTap normalizes markdown on parse, which fires onChange even though
     // the user didn't edit anything.
     state.suppress_dirty.set(true);
-    let state = state.clone();
+    state.active_file_path.set(Some(path));
+    state.disk_content.set(Some(content.clone()));
+    state.disk_conflict.set(false);
+    state.active_file_content.set(content);
+    state.is_dirty.set(false);
+    state.save_status.set(SaveStatus::Idle);
+
+    // Clear suppression after a short delay to let the editor's onChange settle.
+    let suppress_dirty = state.suppress_dirty;
+    gloo_timers::callback::Timeout::new(100, move || {
+        suppress_dirty.set(false);
+    })
+    .forget();
+}
+
+/// Load a file by path into the editor state. The current document stays in
+/// place until the new one has been read, so a failed read changes nothing.
+///
+/// `discard` drops unsaved edits; otherwise, edits typed while the file was
+/// being read bring up the save prompt.
+fn load_file(state: &AppState, path: String, discard: bool) {
+    let state = *state;
     leptos::task::spawn_local(async move {
         match tauri_ipc::read_file(&path).await {
+            Ok(_) if !discard && state.is_dirty.get_untracked() => {
+                state.pending_action.set(Some(PendingAction::OpenFile(path)));
+            }
             Ok(content) => {
-                state.active_file_content.set(content);
-                state.is_dirty.set(false);
-                state.save_status.set(SaveStatus::Idle);
+                show_document(&state, path, content);
                 // Reset scroll position to top for the new file
                 if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                    if let Some(el) = doc.query_selector(".content-area").ok().flatten() {
-                        el.set_scroll_top(0);
-                    }
-                    if let Some(el) = doc.query_selector(".editor-container").ok().flatten() {
-                        el.set_scroll_top(0);
-                    }
-                    if let Some(el) = doc.query_selector(".preview-container").ok().flatten() {
-                        el.set_scroll_top(0);
+                    for selector in [".content-area", ".editor-container", ".preview-container"] {
+                        if let Some(el) = doc.query_selector(selector).ok().flatten() {
+                            el.set_scroll_top(0);
+                        }
                     }
                 }
             }
             Err(e) => {
                 web_sys::console::error_1(&format!("Failed to read file: {e}").into());
+                state
+                    .save_status
+                    .set(SaveStatus::Error(format!("Could not open {path}")));
             }
         }
-        // Clear suppression after a short delay to let the editor's onChange settle.
-        let state2 = state.clone();
-        gloo_timers::callback::Timeout::new(100, move || {
-            state2.suppress_dirty.set(false);
-        })
-        .forget();
+    });
+}
+
+/// Pick up a change another program made to the open file. With unsaved edits
+/// this does nothing: the next save detects the conflict and asks.
+fn reload_if_changed(state: &AppState, paths: &[String]) {
+    let Some(path) = state.active_file_path.get_untracked() else {
+        return;
+    };
+    if !paths.contains(&path) || state.is_dirty.get_untracked() {
+        return;
+    }
+    let state = *state;
+    leptos::task::spawn_local(async move {
+        // A failed read means the file was deleted or moved; keep the text.
+        let Ok(content) = tauri_ipc::read_file(&path).await else {
+            return;
+        };
+        let unchanged = state
+            .disk_content
+            .with_untracked(|disk| disk.as_ref() == Some(&content));
+        let still_open = state.active_file_path.get_untracked().as_ref() == Some(&path);
+        if !unchanged
+            && still_open
+            && !state.is_dirty.get_untracked()
+            && !state.save_in_flight.get_untracked()
+        {
+            show_document(&state, path, content);
+        }
     });
 }
 

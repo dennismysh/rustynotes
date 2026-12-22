@@ -1,6 +1,6 @@
 use super::CommandError;
 use crate::fs_ops::{self, FileNode};
-use rustynotes_common::SearchResult;
+use rustynotes_common::{SearchResult, WriteOutcome};
 use std::path::Path;
 use walkdir::WalkDir;
 
@@ -10,10 +10,15 @@ pub fn read_file(path: String) -> Result<String, CommandError> {
 }
 
 #[tauri::command]
-pub fn write_file(path: String, content: String) -> Result<(), CommandError> {
+pub fn write_file(
+    path: String,
+    content: String,
+    expected: Option<String>,
+) -> Result<WriteOutcome, CommandError> {
     Ok(fs_ops::write_file_content(
         std::path::Path::new(&path),
         &content,
+        expected.as_deref(),
     )?)
 }
 

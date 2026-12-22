@@ -11,9 +11,9 @@ use crate::components::settings::SettingsWindow;
 use crate::components::single_file::SingleFileView;
 use crate::components::titlebar::TitleBar;
 use crate::components::toolbar::Toolbar;
+use crate::components::unsaved_prompt::UnsavedPrompt;
 use crate::save;
 use crate::state::{provide_app_state, use_app_state, AppState};
-use crate::state::SaveStatus;
 use crate::tauri_ipc;
 
 /// Parse editor_mode and nav_mode strings from config and update state signals.
@@ -104,7 +104,7 @@ fn MainView() -> impl IntoView {
                     let path = state.current_folder.get_untracked()
                         .map(|f| format!("{f}/{file}"))
                         .unwrap_or(file);
-                    save::load_file(&state, path);
+                    save::guard_file_switch(&state, path);
                 }
             });
         });
@@ -135,63 +135,7 @@ fn MainView() -> impl IntoView {
             <Show when=move || !has_folder()>
                 <WelcomeEmptyState />
             </Show>
-            // Save-before-switch prompt
-            <Show when=move || state.pending_file_switch.get().is_some()>
-                <div class="modal-overlay">
-                    <div class="modal-dialog">
-                        <p>"You have unsaved changes"</p>
-                        <div class="modal-actions">
-                            <button
-                                class="modal-btn primary"
-                                on:click={
-                                    let state = state.clone();
-                                    move |_| {
-                                        let pending = state.pending_file_switch.get_untracked();
-                                        state.pending_file_switch.set(None);
-                                        if let Some(path) = pending {
-                                            let state = state.clone();
-                                            leptos::task::spawn_local(async move {
-                                                save::perform_save(&state).await;
-                                                save::load_file(&state, path);
-                                            });
-                                        }
-                                    }
-                                }
-                            >
-                                "Save"
-                            </button>
-                            <button
-                                class="modal-btn"
-                                on:click={
-                                    let state = state.clone();
-                                    move |_| {
-                                        let pending = state.pending_file_switch.get_untracked();
-                                        state.pending_file_switch.set(None);
-                                        state.is_dirty.set(false);
-                                        state.save_status.set(SaveStatus::Idle);
-                                        if let Some(path) = pending {
-                                            save::load_file(&state, path);
-                                        }
-                                    }
-                                }
-                            >
-                                "Discard"
-                            </button>
-                            <button
-                                class="modal-btn"
-                                on:click={
-                                    let state = state.clone();
-                                    move |_| {
-                                        state.pending_file_switch.set(None);
-                                    }
-                                }
-                            >
-                                "Cancel"
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </Show>
+            <UnsavedPrompt />
         </div>
     }
 }

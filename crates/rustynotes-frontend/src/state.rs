@@ -9,7 +9,17 @@ pub enum SaveStatus {
     Error(String),
 }
 
-#[derive(Clone)]
+/// Something that would replace or close the current document. Held in
+/// `AppState::pending_action` while the user decides about unsaved edits.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PendingAction {
+    OpenFile(String),
+    NewFile,
+    CloseWindow,
+}
+
+// Every field is a signal handle, so copies refer to the same state.
+#[derive(Clone, Copy)]
 pub struct AppState {
     pub current_folder: RwSignal<Option<String>>,
     pub file_tree: RwSignal<Vec<FileNode>>,
@@ -24,8 +34,15 @@ pub struct AppState {
     pub show_search: RwSignal<bool>,
     // Save-related state
     pub save_status: RwSignal<SaveStatus>,
-    pub last_save_timestamp: RwSignal<Option<f64>>,
-    pub pending_file_switch: RwSignal<Option<String>>,
+    pub save_in_flight: RwSignal<bool>,
+    /// File content as last read from or written to disk. A save is refused
+    /// if the file no longer matches it.
+    pub disk_content: RwSignal<Option<String>>,
+    /// The last save was refused because the file changed on disk. Auto-save
+    /// stays paused until the user resolves it.
+    pub disk_conflict: RwSignal<bool>,
+    pub show_conflict_prompt: RwSignal<bool>,
+    pub pending_action: RwSignal<Option<PendingAction>>,
     /// When true, editor onChange callbacks should not mark the document dirty.
     /// Set during programmatic content updates (file load, sync effects).
     pub suppress_dirty: RwSignal<bool>,
@@ -46,8 +63,11 @@ impl AppState {
             search_query: RwSignal::new(String::new()),
             show_search: RwSignal::new(false),
             save_status: RwSignal::new(SaveStatus::Idle),
-            last_save_timestamp: RwSignal::new(None),
-            pending_file_switch: RwSignal::new(None),
+            save_in_flight: RwSignal::new(false),
+            disk_content: RwSignal::new(None),
+            disk_conflict: RwSignal::new(false),
+            show_conflict_prompt: RwSignal::new(false),
+            pending_action: RwSignal::new(None),
             suppress_dirty: RwSignal::new(false),
         }
     }
