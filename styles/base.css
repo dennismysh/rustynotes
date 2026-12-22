@@ -426,6 +426,9 @@ body, #root, main {
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
+/* Column alignment (:---:, ---:) arrives as an align attribute. */
+.markdown-content [align="center"] { text-align: center; }
+.markdown-content [align="right"] { text-align: right; }
 .markdown-content th, .wysiwyg-editor .tiptap th { background: var(--bg-secondary); font-weight: 600; }
 .markdown-content img, .wysiwyg-editor .tiptap img { max-width: 100%; }
 
