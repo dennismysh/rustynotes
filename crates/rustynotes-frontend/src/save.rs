@@ -376,7 +376,19 @@ pub async fn save_then_run(state: &AppState, action: PendingAction) {
         run_action(state, action);
     } else if !state.show_conflict_prompt.get_untracked() {
         state.pending_action.set(Some(action));
+    } else {
+        // The conflict prompt takes over, and `action` is dropped.
+        cancel_exit();
     }
+}
+
+/// Stop a quit or restart that was waiting for this window to close.
+pub fn cancel_exit() {
+    leptos::task::spawn_local(async {
+        if let Err(e) = tauri_ipc::cancel_exit().await {
+            web_sys::console::error_1(&format!("cancel_exit: {e}").into());
+        }
+    });
 }
 
 /// Run `action` now. Unsaved edits are discarded: call only when the document

@@ -8,6 +8,8 @@ mod menu;
 mod watcher;
 mod updater;
 mod binary_watcher;
+#[cfg(target_os = "macos")]
+mod macos_quit;
 
 use std::sync::Mutex;
 use tauri::Manager;
@@ -104,6 +106,7 @@ pub fn run() {
             commands::markdown::parse_markdown,
             watch_folder,
             commands::unsaved::set_window_dirty,
+            commands::unsaved::cancel_exit,
             commands::update::check_for_update,
             commands::update::apply_update,
             commands::update::restart_after_update,
@@ -203,6 +206,9 @@ pub fn run() {
                     }
                 });
             }
+
+            #[cfg(target_os = "macos")]
+            macos_quit::install(app.handle());
 
             // Native menu
             let app_menu = menu::build_menu(app.handle())?;
