@@ -88,6 +88,12 @@ pub async fn set_window_dirty(dirty: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Tell the backend the user backed out of quitting or restarting.
+pub async fn cancel_exit() -> Result<(), String> {
+    tauri_invoke_no_args("cancel_exit").await?;
+    Ok(())
+}
+
 pub async fn list_directory(path: &str) -> Result<Vec<FileNode>, String> {
     #[derive(Serialize)]
     struct Args<'a> {

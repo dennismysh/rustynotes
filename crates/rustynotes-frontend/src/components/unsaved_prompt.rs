@@ -24,7 +24,10 @@ pub fn UnsavedPrompt() -> impl IntoView {
             save::run_action(&state, action);
         }
     };
-    let cancel = move |_| state.pending_action.set(None);
+    let cancel = move |_| {
+        state.pending_action.set(None);
+        save::cancel_exit();
+    };
 
     let overwrite = move |_| {
         leptos::task::spawn_local(async move {

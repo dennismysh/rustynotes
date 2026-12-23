@@ -226,7 +226,8 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
             emit_to_focused(app, "menu:export");
         }
         "app.quit" => {
-            if !crate::commands::unsaved::blocks_exit(app) {
+            use crate::commands::unsaved::{blocks_exit, Exit};
+            if !blocks_exit(app, Exit::Quit) {
                 app.exit(0);
             }
         }
