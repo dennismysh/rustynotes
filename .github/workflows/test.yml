@@ -1,0 +1,80 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run already going for it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Nothing here needs a Mac, so a shortage of Mac runners can't hold it up.
+  editor-and-frontend:
+    name: Editor and frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run JavaScript tests
+        run: pnpm test
+
+      # The app ships the committed bundle, so it has to match its sources.
+      - name: Check js/bridge.bundle.js is up to date
+        run: |
+          ./js/bundle-vendor.sh
+          if ! git diff --quiet -- js/bridge.bundle.js; then
+            echo "::error file=js/bridge.bundle.js::Out of date. Run ./js/bundle-vendor.sh and commit the result."
+            exit 1
+          fi
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check the frontend compiles
+        run: cargo check --locked -p rustynotes-frontend --target wasm32-unknown-unknown
+
+  # The app only ships for macOS, and some of it only compiles there.
+  backend:
+    name: Backend (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust tests
+        run: cargo test --locked --no-fail-fast -p rustynotes -p rustynotes-common
