@@ -49191,6 +49191,72 @@ function markPasteRule(config2) {
   });
 }
 
+// node_modules/.pnpm/@tiptap+extension-code@3.22.0_@tiptap+core@3.22.0_@tiptap+pm@3.22.0_/node_modules/@tiptap/extension-code/dist/index.js
+var inputRegex = /(^|[^`])`([^`]+)`(?!`)$/;
+var pasteRegex = /(^|[^`])`([^`]+)`(?!`)/g;
+var Code = Mark2.create({
+  name: "code",
+  addOptions() {
+    return {
+      HTMLAttributes: {}
+    };
+  },
+  excludes: "_",
+  code: true,
+  exitable: true,
+  parseHTML() {
+    return [{ tag: "code" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["code", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), 0];
+  },
+  markdownTokenName: "codespan",
+  parseMarkdown: (token, helpers) => {
+    return helpers.applyMark("code", [{ type: "text", text: token.text || "" }]);
+  },
+  renderMarkdown: (node, h2) => {
+    if (!node.content) {
+      return "";
+    }
+    return `\`${h2.renderChildren(node.content)}\``;
+  },
+  addCommands() {
+    return {
+      setCode: () => ({ commands }) => {
+        return commands.setMark(this.name);
+      },
+      toggleCode: () => ({ commands }) => {
+        return commands.toggleMark(this.name);
+      },
+      unsetCode: () => ({ commands }) => {
+        return commands.unsetMark(this.name);
+      }
+    };
+  },
+  addKeyboardShortcuts() {
+    return {
+      "Mod-e": () => this.editor.commands.toggleCode()
+    };
+  },
+  addInputRules() {
+    return [
+      markInputRule({
+        find: inputRegex,
+        type: this.type
+      })
+    ];
+  },
+  addPasteRules() {
+    return [
+      markPasteRule({
+        find: pasteRegex,
+        type: this.type
+      })
+    ];
+  }
+});
+var index_default = Code;
+
 // node_modules/.pnpm/@tiptap+extension-paragraph@3.22.0_@tiptap+core@3.22.0_@tiptap+pm@3.22.0_/node_modules/@tiptap/extension-paragraph/dist/index.js
 var EMPTY_PARAGRAPH_MARKDOWN = "&nbsp;";
 var NBSP_CHAR = "\xA0";
@@ -49248,7 +49314,7 @@ var Paragraph = Node3.create({
     };
   }
 });
-var index_default = Paragraph;
+var index_default2 = Paragraph;
 
 // node_modules/.pnpm/@tiptap+core@3.22.0_@tiptap+pm@3.22.0/node_modules/@tiptap/core/dist/jsx-runtime/jsx-runtime.js
 var h = (tag, attributes) => {
@@ -49266,7 +49332,7 @@ var h = (tag, attributes) => {
 };
 
 // node_modules/.pnpm/@tiptap+extension-blockquote@3.22.0_@tiptap+core@3.22.0_@tiptap+pm@3.22.0_/node_modules/@tiptap/extension-blockquote/dist/index.js
-var inputRegex = /^\s*>\s$/;
+var inputRegex2 = /^\s*>\s$/;
 var Blockquote = Node3.create({
   name: "blockquote",
   addOptions() {
@@ -49331,7 +49397,7 @@ ${prefix}
   addInputRules() {
     return [
       wrappingInputRule({
-        find: inputRegex,
+        find: inputRegex2,
         type: this.type
       })
     ];
@@ -49424,71 +49490,6 @@ var Bold = Mark2.create({
       }),
       markPasteRule({
         find: underscorePasteRegex,
-        type: this.type
-      })
-    ];
-  }
-});
-
-// node_modules/.pnpm/@tiptap+extension-code@3.22.0_@tiptap+core@3.22.0_@tiptap+pm@3.22.0_/node_modules/@tiptap/extension-code/dist/index.js
-var inputRegex2 = /(^|[^`])`([^`]+)`(?!`)$/;
-var pasteRegex = /(^|[^`])`([^`]+)`(?!`)/g;
-var Code = Mark2.create({
-  name: "code",
-  addOptions() {
-    return {
-      HTMLAttributes: {}
-    };
-  },
-  excludes: "_",
-  code: true,
-  exitable: true,
-  parseHTML() {
-    return [{ tag: "code" }];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ["code", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), 0];
-  },
-  markdownTokenName: "codespan",
-  parseMarkdown: (token, helpers) => {
-    return helpers.applyMark("code", [{ type: "text", text: token.text || "" }]);
-  },
-  renderMarkdown: (node, h2) => {
-    if (!node.content) {
-      return "";
-    }
-    return `\`${h2.renderChildren(node.content)}\``;
-  },
-  addCommands() {
-    return {
-      setCode: () => ({ commands }) => {
-        return commands.setMark(this.name);
-      },
-      toggleCode: () => ({ commands }) => {
-        return commands.toggleMark(this.name);
-      },
-      unsetCode: () => ({ commands }) => {
-        return commands.unsetMark(this.name);
-      }
-    };
-  },
-  addKeyboardShortcuts() {
-    return {
-      "Mod-e": () => this.editor.commands.toggleCode()
-    };
-  },
-  addInputRules() {
-    return [
-      markInputRule({
-        find: inputRegex2,
-        type: this.type
-      })
-    ];
-  },
-  addPasteRules() {
-    return [
-      markPasteRule({
-        find: pasteRegex,
         type: this.type
       })
     ];
@@ -54201,13 +54202,13 @@ var StarterKit = Extension.create({
     return extensions;
   }
 });
-var index_default2 = StarterKit;
+var index_default3 = StarterKit;
 
 // node_modules/.pnpm/@tiptap+extension-task-list@3.22.0_@tiptap+extension-list@3.22.0_@tiptap+core@3.22.0_@t_d649b1154745f898cf2160a55bc955c2/node_modules/@tiptap/extension-task-list/dist/index.js
-var index_default3 = TaskList2;
+var index_default4 = TaskList2;
 
 // node_modules/.pnpm/@tiptap+extension-task-item@3.22.0_@tiptap+extension-list@3.22.0_@tiptap+core@3.22.0_@t_d1e15e4c6d71c6519bf2525bd30ea3d2/node_modules/@tiptap/extension-task-item/dist/index.js
-var index_default4 = TaskItem;
+var index_default5 = TaskItem;
 
 // node_modules/.pnpm/highlight.js@11.11.1/node_modules/highlight.js/es/core.js
 var import_core38 = __toESM(require_core(), 1);
@@ -54347,7 +54348,7 @@ var CodeBlockLowlight = CodeBlock.extend({
     ];
   }
 });
-var index_default5 = CodeBlockLowlight;
+var index_default6 = CodeBlockLowlight;
 
 // node_modules/.pnpm/prosemirror-tables@1.8.5/node_modules/prosemirror-tables/dist/index.js
 var readFromCache;
@@ -72594,7 +72595,10 @@ var RAW_INLINE_RULES = [
   // Pandoc's rule: no space just inside the dollars, no digit right after,
   // so "$5 or $10" is left alone.
   ["math", /^\$(?![\s$])(?:\\.|[^$\\\n])+?(?<![\s\\])\$(?!\d)/],
-  ["wikilink", /^\[\[[^[\]\n]+\]\]/]
+  ["wikilink", /^\[\[[^[\]\n]+\]\]/],
+  // Entities TipTap does not decode. It would show `&copy;` as those six
+  // characters and then escape them, turning the sign into literal text.
+  ["entity", /^&(?!(?:lt|gt|quot|amp);)(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]*);/]
 ];
 function rawInlineResult(helpers, raw, kind) {
   return helpers.applyMark("rawInline", [helpers.createTextNode(raw)], { kind });
@@ -72626,7 +72630,7 @@ var RawInline = Mark2.create({
     name: "rawInline",
     level: "inline",
     start(src) {
-      return src.search(/<|\$|\[\[/);
+      return src.search(/<|\$|\[\[|&(?=[#A-Za-z])/);
     },
     tokenize(src) {
       for (const [kind, rule] of RAW_INLINE_RULES) {
@@ -72663,15 +72667,77 @@ var RawImage = Extension.create({
     return rawInlineResult(helpers, raw, "image");
   }
 });
-var ImageSafeParagraph = index_default.extend({
+var ImageSafeParagraph = index_default2.extend({
   parseMarkdown(token, helpers) {
     const tokens = token.tokens || [];
+    if (token.raw?.trim() === "&nbsp;") return helpers.createNode("paragraph", void 0, []);
     if (tokens.length === 1 && tokens[0].type === "image") {
       return helpers.createNode("paragraph", void 0, helpers.parseInline(tokens));
     }
     return this.parent?.(token, helpers);
   }
 });
+var CombinableCode = index_default.extend({ excludes: "" });
+function longestBacktickRun(text) {
+  return Math.max(0, ...(text.match(/`+/g) || []).map((run4) => run4.length));
+}
+var SafeCodeBlock = index_default6.extend({
+  // Stock drops a fence that is indented by one to three spaces.
+  parseMarkdown(token, helpers) {
+    return this.parent?.({ ...token, raw: token.raw?.trimStart() }, helpers);
+  },
+  // Stock always writes three backticks, which a fence inside the code ends.
+  renderMarkdown(node, helpers, context) {
+    const code = nodeText(node);
+    const longest = longestBacktickRun(code);
+    if (longest < 3) return this.parent?.(node, helpers, context) ?? "";
+    const fence = "`".repeat(longest + 1);
+    return `${fence}${node.attrs?.language || ""}
+${code}
+${fence}`;
+  }
+});
+function codeSpan(text) {
+  const fence = "`".repeat(longestBacktickRun(text) + 1);
+  const pad = /`|^ .*[^ ].* $/s.test(text) ? " " : "";
+  return fence + pad + text + pad + fence;
+}
+function linkTarget({ href, title }) {
+  const url = href || "";
+  const target = /[\s()]/.test(url) ? `<${url}>` : url;
+  return title ? `${target} "${title.replace(/(?<!\\)"/g, '\\"')}"` : target;
+}
+var markOf = (node, type) => (node.marks || []).find((mark) => mark.type === type);
+var withoutMarks = (node, drop) => ({ ...node, marks: (node.marks || []).filter((mark) => !drop(mark)) });
+var sameMark = (a, b2) => JSON.stringify(a) === JSON.stringify(b2);
+function finishCodeAndLinks(nodes, renderInline) {
+  const spans = nodes.map(
+    (node) => node.type === "text" && markOf(node, "code") ? { ...withoutMarks(node, (mark) => mark.type === "code"), text: codeSpan(node.text || ""), finished: true } : node
+  );
+  const result = [];
+  for (let i = 0; i < spans.length; ) {
+    const link = spans[i].type === "text" && markOf(spans[i], "link");
+    if (!link) {
+      result.push(spans[i++]);
+      continue;
+    }
+    const run4 = [];
+    while (i < spans.length && spans[i].type === "text" && sameMark(markOf(spans[i], "link"), link)) run4.push(spans[i++]);
+    const around = run4[0].marks.filter(
+      (mark) => mark.type !== "link" && run4.every((node) => node.marks.some((other) => sameMark(other, mark)))
+    );
+    const inside = run4.map(
+      (node) => withoutMarks(node, (mark) => mark.type === "link" || around.some((other) => sameMark(other, mark)))
+    );
+    result.push({
+      type: "text",
+      marks: around,
+      text: `[${renderInline(inside)}](${linkTarget(link.attrs || {})})`,
+      finished: true
+    });
+  }
+  return result;
+}
 var PipeSafeTable = Table2.extend({
   renderMarkdown(node, helpers, context) {
     const escapePipes = (text) => text.replace(/(?<!\\)\|/g, "\\|");
@@ -72688,17 +72754,25 @@ function encodeText(text) {
 function tuneMarkdownManager(manager) {
   const stock = manager.encodeTextForMarkdown.bind(manager);
   manager.encodeTextForMarkdown = (text, node, parentNode2) => {
+    if (node.finished) return text;
     return stock(text, node, parentNode2) === text ? text : encodeText(text);
   };
+  const stockInline = manager.renderNodesWithMarkBoundaries.bind(manager);
+  manager.renderNodesWithMarkBoundaries = (nodes, parentNode2, separator, level) => stockInline(
+    finishCodeAndLinks(nodes, (inside) => stockInline(inside, parentNode2, "", level)),
+    parentNode2,
+    separator,
+    level
+  );
   return manager;
 }
 function buildExtensions(options = {}) {
   const exts = [
-    // The lowlight code block and image-safe paragraph below replace
-    // StarterKit's own.
-    index_default2.configure({ codeBlock: false, paragraph: false }),
+    // The code block, inline code and paragraph below replace StarterKit's own.
+    index_default3.configure({ code: false, codeBlock: false, paragraph: false }),
+    CombinableCode,
     ImageSafeParagraph,
-    index_default5.configure({ lowlight: createLowlight(grammars) }),
+    SafeCodeBlock.configure({ lowlight: createLowlight(grammars) }),
     TableKit.configure({ table: false }),
     PipeSafeTable.configure({ resizable: false }),
     RawBlock,
@@ -72709,22 +72783,202 @@ function buildExtensions(options = {}) {
     Markdown
   ];
   if (options.taskLists !== false) {
-    exts.push(index_default3, index_default4.configure({ nested: true }));
+    exts.push(index_default4, index_default5.configure({ nested: true }));
   }
   return exts;
 }
 
+// js/keep-source.js
+var isBlank = (node) => node.type.name === "paragraph" && node.childCount === 0;
+function childrenOf(doc4) {
+  const nodes = [];
+  doc4.forEach((node) => nodes.push(node));
+  return nodes;
+}
+function topLevelTokens(manager, source2) {
+  const lexer = manager.createLexer();
+  const previous = manager.activeParseLexer;
+  manager.activeParseLexer = lexer;
+  try {
+    const tokens = lexer.lex(source2);
+    const isText = (token) => token.type !== "space";
+    const first2 = tokens.findIndex(isText);
+    const last = tokens.findLastIndex(isText);
+    return tokens.map((token, i) => {
+      const parsed = isText(token) ? manager.parseToken(token, true) : manager.createImplicitEmptyParagraphsFromSpace(token, i > first2 ? first2 : -1, i < last ? last : -1);
+      return { raw: token.raw, count: parsed ? [parsed].flat().length : 0 };
+    });
+  } finally {
+    manager.activeParseLexer = previous;
+  }
+}
+function rememberSource(manager, doc4, content2) {
+  const source2 = content2.replace(/\r\n?/g, "\n");
+  const nodes = childrenOf(doc4);
+  const blocks = [];
+  const gaps = [{ text: "", blanks: 0 }];
+  let next = 0;
+  let tokens;
+  try {
+    tokens = topLevelTokens(manager, source2);
+  } catch (error) {
+    console.warn("Could not match the note to its text:", error);
+    return void 0;
+  }
+  if (tokens.map((token) => token.raw).join("") !== source2) return void 0;
+  for (const { raw, count: count2 } of tokens) {
+    const own = nodes.slice(next, next += count2);
+    if (own.length !== count2) return void 0;
+    if (own.every(isBlank)) {
+      gaps.at(-1).text += raw;
+      gaps.at(-1).blanks += count2;
+      continue;
+    }
+    const start = /^(?:[ \t]*\n)*/.exec(raw)[0].length;
+    const text = raw.slice(start).replace(/\n+$/, "");
+    gaps.at(-1).text += raw.slice(0, start);
+    blocks.push({ nodes: own, text });
+    gaps.push({ text: raw.slice(start + text.length), blanks: 0 });
+  }
+  if (!nodes.slice(next).every(isBlank)) return void 0;
+  const crlf = content2.includes("\r\n") && !/(?<!\r)\n/.test(content2);
+  return { content: content2, source: source2, blocks, gaps, crlf };
+}
+function longestIncreasing(values2) {
+  const tails = [];
+  const before = [];
+  values2.forEach((value, i) => {
+    if (value < 0) return;
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const middle = low + high >> 1;
+      if (values2[tails[middle]] < value) low = middle + 1;
+      else high = middle;
+    }
+    before[i] = tails[low - 1];
+    tails[low] = i;
+  });
+  const run4 = [];
+  for (let i = tails.at(-1); i !== void 0; i = before[i]) run4.unshift(i);
+  return run4;
+}
+function matchBlocks(blocks, nodes) {
+  const fits = (block2, at2) => block2.nodes.every((node, i) => nodes[at2 + i] && (node === nodes[at2 + i] || node.eq(nodes[at2 + i])));
+  const positions = new Map(nodes.map((node, i) => [node, i]));
+  const found2 = blocks.map((block2) => {
+    const at2 = positions.get(block2.nodes[0]) ?? -1;
+    return at2 >= 0 && fits(block2, at2) ? at2 : -1;
+  });
+  const anchors = longestIncreasing(found2);
+  const result = [];
+  let block = 0;
+  let at = 0;
+  const addRegion = (blockEnd, end) => {
+    const tail = [];
+    while (block < blockEnd && at < end && at + blocks[block].nodes.length <= end && fits(blocks[block], at)) {
+      at += blocks[block].nodes.length;
+      result.push({ kept: block++ });
+    }
+    while (block < blockEnd) {
+      const size = blocks[blockEnd - 1].nodes.length;
+      if (end - size < at || !fits(blocks[blockEnd - 1], end - size)) break;
+      end -= size;
+      tail.unshift({ kept: --blockEnd });
+    }
+    while (at < end) {
+      result.push({ node: nodes[at++], was: block < blockEnd ? block++ : void 0 });
+    }
+    result.push(...tail);
+  };
+  for (const anchor of anchors) {
+    addRegion(anchor, found2[anchor]);
+    result.push({ kept: anchor });
+    block = anchor + 1;
+    at = found2[anchor] + blocks[anchor].nodes.length;
+  }
+  addRegion(blocks.length, nodes.length);
+  return result;
+}
+function definitionsIn(gaps) {
+  return gaps.map((gap) => gap.text.replace(/^&nbsp;$/gm, "").trim()).filter(Boolean);
+}
+function writeKeepingSource(memory, doc4, write) {
+  const { blocks, gaps } = memory;
+  const nodes = [];
+  const blanksBefore = /* @__PURE__ */ new Map();
+  let blanks = 0;
+  for (const node of childrenOf(doc4)) {
+    if (isBlank(node)) {
+      blanks += 1;
+      continue;
+    }
+    blanksBefore.set(nodes.length, blanks);
+    nodes.push(node);
+    blanks = 0;
+  }
+  const items = matchBlocks(blocks, nodes);
+  let out = "";
+  let gap = 0;
+  let previous;
+  let position = 0;
+  for (const item of items) {
+    const index = item.kept ?? item.was;
+    const original = blocks[index];
+    const sameType = item.kept !== void 0 || original?.nodes.length === 1 && original.nodes[0].type === item.node.type;
+    const wanted = blanksBefore.get(position);
+    const isFirst = position === 0;
+    const adjacent = index !== void 0 && gap === index && (isFirst || previous.index === index - 1);
+    const reuse = adjacent && gaps[index].blanks === wanted && (/\n[ \t]*\n/.test(gaps[index].text) || isFirst || previous.sameType && sameType);
+    if (reuse) {
+      out += gaps[index].text;
+    } else {
+      const skipped = index === void 0 ? [] : definitionsIn(gaps.slice(gap, index + 1));
+      if (!isFirst) out += "\n\n";
+      out += "\n\n".repeat(wanted) + skipped.map((text) => text + "\n\n").join("");
+    }
+    if (index !== void 0) gap = index + 1;
+    const keep = item.kept !== void 0 && (reuse || !/^[ \t]/.test(original.text));
+    if (keep) out += original.text;
+    else out += (item.node ? [item.node] : original.nodes).map(write).join("\n\n");
+    position += item.kept !== void 0 ? original.nodes.length : 1;
+    previous = { index, sameType };
+  }
+  if (blocks.length && previous?.index === blocks.length - 1) {
+    out += gaps.at(-1).text;
+  } else {
+    const rest = definitionsIn(gaps.slice(gap));
+    out = [out, ...rest].filter(Boolean).join("\n\n");
+    if (out) out += "\n";
+  }
+  if (out === memory.source) return memory.content;
+  return memory.crlf ? out.replace(/\n/g, "\r\n") : out;
+}
+
 // js/tiptap-session.js
-function tiptapMarkdown(editor) {
-  const md = editor.getMarkdown().replace(/\s+$/, "");
+function tiptapMarkdown(editor, json2) {
+  return editor.markdown.serialize(json2).replace(/\s+$/, "");
+}
+function wholeNote({ editor }) {
+  const md = tiptapMarkdown(editor, editor.getJSON());
   return md ? md + "\n" : "";
 }
 function markLoaded(handle, content2) {
+  const { editor } = handle;
+  handle.memory = rememberSource(editor.markdown, editor.state.doc, content2);
   handle.source = content2;
-  handle.sourceAsTiptap = tiptapMarkdown(handle.editor);
+  handle.sourceAsTiptap = handle.memory ? void 0 : wholeNote(handle);
 }
 function tiptapText(handle) {
-  const md = tiptapMarkdown(handle.editor);
+  const { editor, memory } = handle;
+  if (memory) {
+    return writeKeepingSource(
+      memory,
+      editor.state.doc,
+      (node) => tiptapMarkdown(editor, { type: "doc", content: [node.toJSON()] })
+    );
+  }
+  const md = wholeNote(handle);
   return md === handle.sourceAsTiptap ? handle.source : md;
 }
 function openTipTap(element, content2, options, onChange) {

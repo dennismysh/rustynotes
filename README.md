@@ -99,7 +99,8 @@ js/
   bridge-src.js         JS bridge source (CodeMirror, TipTap)
   editor-extensions.js  TipTap extension set (lossless markdown round-trip)
   tiptap-session.js     Keeps a note's own text until it is really edited
-  *.test.mjs            Tests for the two above (`pnpm test`)
+  keep-source.js        Keeps the text of blocks the Rich editor did not change
+  *.test.mjs            Tests for the files above (`pnpm test`)
   bridge.bundle.js      Bundled output (esbuild)
   bundle-vendor.sh      Build script for JS bundle
 ```
