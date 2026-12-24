@@ -4,11 +4,12 @@
 // bridge so the markdown round-trip can be tested in Node (see
 // roundtrip.test.mjs) without a DOM.
 //
-// The WYSIWYG editor rewrites the whole file from its document model on save.
-// Any markdown the model has no node for is therefore deleted from the user's
-// file. So every construct must either have a real node (code blocks, tables)
+// The WYSIWYG editor writes every edited block from its document model on save
+// (see keep-source.js). Any markdown in it that the model has no node for is
+// therefore deleted from the user's file. So every construct must either have a real node (code blocks, tables)
 // or be carried through verbatim by the raw nodes below.
 import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
+import Code from '@tiptap/extension-code';
 import Paragraph from '@tiptap/extension-paragraph';
 import StarterKit from '@tiptap/starter-kit';
 import TaskList from '@tiptap/extension-task-list';
@@ -120,7 +121,7 @@ export const RawHtmlBlock = Extension.create({
 
 // ---------------------------------------------------------------------------
 // Raw inline: inline markdown kept verbatim (inline math, wikilinks, inline
-// HTML tags, images, backslash escapes). Without it, marked strips backslashes
+// HTML tags, images, entities, backslash escapes). Without it, marked strips backslashes
 // inside `$...$` and reads underscores as emphasis, and TipTap drops unknown
 // tags, images and the escaped character of every `\x` escape.
 //
@@ -138,6 +139,9 @@ const RAW_INLINE_RULES = [
   // so "$5 or $10" is left alone.
   ['math', /^\$(?![\s$])(?:\\.|[^$\\\n])+?(?<![\s\\])\$(?!\d)/],
   ['wikilink', /^\[\[[^[\]\n]+\]\]/],
+  // Entities TipTap does not decode. It would show `&copy;` as those six
+  // characters and then escape them, turning the sign into literal text.
+  ['entity', /^&(?!(?:lt|gt|quot|amp);)(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]*);/],
 ];
 
 function rawInlineResult(helpers, raw, kind) {
@@ -176,7 +180,7 @@ export const RawInline = Mark.create({
     name: 'rawInline',
     level: 'inline',
     start(src) {
-      return src.search(/<|\$|\[\[/);
+      return src.search(/<|\$|\[\[|&(?=[#A-Za-z])/);
     },
     tokenize(src) {
       for (const [kind, rule] of RAW_INLINE_RULES) {
@@ -229,6 +233,8 @@ export const RawImage = Extension.create({
 const ImageSafeParagraph = Paragraph.extend({
   parseMarkdown(token, helpers) {
     const tokens = token.tokens || [];
+    // How TipTap writes a blank paragraph; not an entity to show.
+    if (token.raw?.trim() === '&nbsp;') return helpers.createNode('paragraph', undefined, []);
     if (tokens.length === 1 && tokens[0].type === 'image') {
       return helpers.createNode('paragraph', undefined, helpers.parseInline(tokens));
     }
@@ -236,9 +242,87 @@ const ImageSafeParagraph = Paragraph.extend({
   },
 });
 
+// Stock inline code cannot be combined with any other mark, so [`code`](url)
+// and **`code`** break the document's rules and lose the link or bold as soon
+// as the browser re-reads the text around them.
+const CombinableCode = Code.extend({ excludes: '' });
+
 // ---------------------------------------------------------------------------
 // Serializer fixes
 // ---------------------------------------------------------------------------
+
+function longestBacktickRun(text) {
+  return Math.max(0, ...(text.match(/`+/g) || []).map((run) => run.length));
+}
+
+const SafeCodeBlock = CodeBlockLowlight.extend({
+  // Stock drops a fence that is indented by one to three spaces.
+  parseMarkdown(token, helpers) {
+    return this.parent?.({ ...token, raw: token.raw?.trimStart() }, helpers);
+  },
+  // Stock always writes three backticks, which a fence inside the code ends.
+  renderMarkdown(node, helpers, context) {
+    const code = nodeText(node);
+    const longest = longestBacktickRun(code);
+    if (longest < 3) return this.parent?.(node, helpers, context) ?? '';
+    const fence = '`'.repeat(longest + 1);
+    return `${fence}${node.attrs?.language || ''}\n${code}\n${fence}`;
+  },
+});
+
+/** A code span whose backticks are longer than any inside it. */
+function codeSpan(text) {
+  const fence = '`'.repeat(longestBacktickRun(text) + 1);
+  const pad = /`|^ .*[^ ].* $/s.test(text) ? ' ' : '';
+  return fence + pad + text + pad + fence;
+}
+
+function linkTarget({ href, title }) {
+  const url = href || '';
+  const target = /[\s()]/.test(url) ? `<${url}>` : url;
+  return title ? `${target} "${title.replace(/(?<!\\)"/g, '\\"')}"` : target;
+}
+
+const markOf = (node, type) => (node.marks || []).find((mark) => mark.type === type);
+const withoutMarks = (node, drop) => ({ ...node, marks: (node.marks || []).filter((mark) => !drop(mark)) });
+const sameMark = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Turn code spans and links into finished markdown before the stock serializer
+ * places bold, italic and so on around them. It would put code outside a link
+ * (making the link part of the code) and merge neighbouring links into one.
+ */
+function finishCodeAndLinks(nodes, renderInline) {
+  const spans = nodes.map((node) =>
+    node.type === 'text' && markOf(node, 'code')
+      ? { ...withoutMarks(node, (mark) => mark.type === 'code'), text: codeSpan(node.text || ''), finished: true }
+      : node,
+  );
+  const result = [];
+  for (let i = 0; i < spans.length; ) {
+    const link = spans[i].type === 'text' && markOf(spans[i], 'link');
+    if (!link) {
+      result.push(spans[i++]);
+      continue;
+    }
+    const run = [];
+    while (i < spans.length && spans[i].type === 'text' && sameMark(markOf(spans[i], 'link'), link)) run.push(spans[i++]);
+    // Marks on the whole link go around it, the others stay inside.
+    const around = run[0].marks.filter(
+      (mark) => mark.type !== 'link' && run.every((node) => node.marks.some((other) => sameMark(other, mark))),
+    );
+    const inside = run.map((node) =>
+      withoutMarks(node, (mark) => mark.type === 'link' || around.some((other) => sameMark(other, mark))),
+    );
+    result.push({
+      type: 'text',
+      marks: around,
+      text: `[${renderInline(inside)}](${linkTarget(link.attrs || {})})`,
+      finished: true,
+    });
+  }
+  return result;
+}
 
 // marked unescapes `\|` inside table cells before inline parsing, and the
 // stock table renderer writes the bare pipe back, which adds a column on the
@@ -265,16 +349,26 @@ function encodeText(text) {
 }
 
 /**
- * Apply the gentler text encoding to a MarkdownManager. Call on
+ * Apply the gentler text encoding and the code and link fixes to a
+ * MarkdownManager. Call on
  * `editor.markdown` after creating the editor (and on any manager built
  * directly, as the tests do).
  */
 export function tuneMarkdownManager(manager) {
   const stock = manager.encodeTextForMarkdown.bind(manager);
   manager.encodeTextForMarkdown = (text, node, parentNode) => {
+    if (node.finished) return text;
     // The stock method returns text untouched inside code contexts.
     return stock(text, node, parentNode) === text ? text : encodeText(text);
   };
+  const stockInline = manager.renderNodesWithMarkBoundaries.bind(manager);
+  manager.renderNodesWithMarkBoundaries = (nodes, parentNode, separator, level) =>
+    stockInline(
+      finishCodeAndLinks(nodes, (inside) => stockInline(inside, parentNode, '', level)),
+      parentNode,
+      separator,
+      level,
+    );
   return manager;
 }
 
@@ -282,11 +376,11 @@ export function tuneMarkdownManager(manager) {
 
 export function buildExtensions(options = {}) {
   const exts = [
-    // The lowlight code block and image-safe paragraph below replace
-    // StarterKit's own.
-    StarterKit.configure({ codeBlock: false, paragraph: false }),
+    // The code block, inline code and paragraph below replace StarterKit's own.
+    StarterKit.configure({ code: false, codeBlock: false, paragraph: false }),
+    CombinableCode,
     ImageSafeParagraph,
-    CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
+    SafeCodeBlock.configure({ lowlight: createLowlight(common) }),
     TableKit.configure({ table: false }),
     PipeSafeTable.configure({ resizable: false }),
     RawBlock,

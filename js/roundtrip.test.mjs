@@ -167,6 +167,51 @@ test('raw blocks inside a blockquote keep their prefix', () => {
   keeps('> $$\n> a_1\n> $$\n');
 });
 
+test('links around code stay links', () => {
+  keeps('See [`name`](u.md) and [the `x` option](v.md).\n', '[`name`](u.md) and [the `x` option](v.md)');
+  keeps('| A |\n|---|\n| [`a\\|b`](u.md) |\n', '[`a\\|b`](u.md)');
+});
+
+test('code can be bold, italic or struck out', () => {
+  keeps('**`a` b** and *`c`* and ~~[`d`](u.md)~~\n', '**`a` b** and *`c`* and ~~[`d`](u.md)~~');
+});
+
+test('links side by side keep their own targets', () => {
+  keeps('[a](u.md)[b](v.md)\n');
+});
+
+test('emphasis inside and around links', () => {
+  keeps('[**a** b](u.md) and **a [b](v.md) c**\n');
+});
+
+test('link targets with spaces and titles with quotes', () => {
+  keeps('[a](<my note.md>) and [b](<x(1.md>)\n');
+  keeps('[a](u.md "say \\"hi\\"")\n');
+});
+
+test('code spans containing backticks', () => {
+  keeps('Use `` a`b `` and `` `c` `` and ``` d``e`f ``` here.\n');
+});
+
+test('code blocks containing fences', () => {
+  keeps('````md\n```js\nx\n```\n````\n');
+  keeps('- a\n  ````\n  ```\n  ````\n');
+  assert.equal(roundTrip('~~~\n```\n~~~\n'), '````\n```\n````');
+});
+
+test('indented code fences are not dropped', () => {
+  const out = keeps('Text\n\n  ```js\n  x\n  ```\n', '```js\nx\n```');
+  assert.ok(out.startsWith('Text'), out);
+});
+
+test('entities are kept as written', () => {
+  keeps('&copy; 2026&nbsp;Me, 5 &#8364; or 5 &#x20AC;\n');
+});
+
+test('an entity that was typed as text stays text', () => {
+  keeps('Write &amp;copy; for the sign.\n');
+});
+
 test('round-trip is stable', () => {
   const md = [
     '---\ntitle: T\n---',

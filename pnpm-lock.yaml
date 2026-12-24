@@ -57,6 +57,9 @@ importers:
       '@tiptap/core':
         specifier: ^3.20.5
         version: 3.22.0(@tiptap/pm@3.22.0)
+      '@tiptap/extension-code':
+        specifier: 3.22.0
+        version: 3.22.0(@tiptap/core@3.22.0(@tiptap/pm@3.22.0))
       '@tiptap/extension-paragraph':
         specifier: 3.22.0
         version: 3.22.0(@tiptap/core@3.22.0(@tiptap/pm@3.22.0))
