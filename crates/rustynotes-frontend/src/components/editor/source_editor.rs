@@ -1,91 +1,44 @@
 use leptos::prelude::*;
-use wasm_bindgen::prelude::*;
-use wasm_bindgen::JsCast;
 
-use crate::bridge;
+use super::source_view::SourceView;
 use crate::state::use_app_state;
 
-/// Source editor component that mounts a CodeMirror instance via the JS bridge.
-///
-/// Lifecycle:
-/// 1. Creates a `NodeRef<Div>` for the mount point
-/// 2. When the element is available, creates an onChange closure and mounts CodeMirror
-/// 3. Stores both the editor handle and closure to prevent GC
-/// 4. On cleanup, destroys the editor and drops the closure
+/// The Source editor: the note's markdown as text.
 #[component]
 pub fn SourceEditor() -> impl IntoView {
     let state = use_app_state();
-    let content_signal = state.active_file_content;
-    let dirty_signal = state.is_dirty;
-    let rendered_html_signal = state.rendered_html;
-    let suppress_dirty = state.suppress_dirty;
-
+    let content = state.active_file_content;
     let container = NodeRef::<leptos::html::Div>::new();
+    let editor: StoredValue<Option<SourceView>, LocalStorage> = StoredValue::new_local(None);
 
-    // JsValue is Send+Sync, so we can use regular StoredValue
-    let handle: StoredValue<Option<JsValue>> = StoredValue::new(None);
-    // Closure<dyn Fn(String)> is not Send+Sync, use LocalStorage
-    let closure_store: StoredValue<Option<Closure<dyn Fn(String)>>, LocalStorage> =
-        StoredValue::new_local(None);
-
-    // Mount CodeMirror when the container element is available
     Effect::new(move |_| {
-        if let Some(el) = container.get() {
-            let cb = Closure::wrap(Box::new(move |new_content: String| {
-                // Skip if content matches what we already have (programmatic update).
-                if new_content == content_signal.get_untracked() {
-                    return;
+        let Some(element) = container.get() else { return };
+        let on_change = move |new_content: String| {
+            content.set(new_content.clone());
+            if !state.suppress_dirty.get_untracked() {
+                state.is_dirty.set(true);
+            }
+            // Keep the preview up to date.
+            leptos::task::spawn_local(async move {
+                if let Ok(html) = crate::tauri_ipc::parse_markdown(&new_content).await {
+                    state.rendered_html.set(html);
                 }
-                content_signal.set(new_content.clone());
-                if !suppress_dirty.get_untracked() {
-                    dirty_signal.set(true);
-                }
-
-                // Update rendered HTML for preview sync via backend IPC
-                let content_for_render = new_content;
-                wasm_bindgen_futures::spawn_local(async move {
-                    if let Ok(html) = crate::tauri_ipc::parse_markdown(&content_for_render).await {
-                        rendered_html_signal.set(html);
-                    }
-                });
-            }) as Box<dyn Fn(String)>);
-
-            let options = js_sys::Object::new();
-            let _ = js_sys::Reflect::set(&options, &"lineNumbers".into(), &true.into());
-
-            let el_html: &web_sys::HtmlElement = el.unchecked_ref();
-            let h = bridge::mount_code_mirror(
-                el_html,
-                &content_signal.get_untracked(),
-                &options.into(),
-                &cb,
-            );
-
-            handle.set_value(Some(h));
-            closure_store.set_value(Some(cb));
-        }
+            });
+        };
+        editor.set_value(Some(SourceView::new(&element, &content.get_untracked(), on_change)));
     });
 
-    // Sync content changes from external sources (e.g., file load) into CodeMirror
+    // Show a note that was opened or reloaded.
     Effect::new(move |_| {
-        let content = content_signal.get();
-        handle.with_value(|h| {
-            if let Some(h) = h {
-                bridge::update_code_mirror(h, &content);
+        let note = content.get();
+        editor.with_value(|editor| {
+            if let Some(editor) = editor {
+                editor.set_note(&note);
             }
         });
     });
 
-    on_cleanup(move || {
-        handle.with_value(|h| {
-            if let Some(h) = h {
-                bridge::destroy_code_mirror(h);
-            }
-        });
-        handle.set_value(None);
-        // Drop the closure to free the prevent-GC reference
-        closure_store.set_value(None);
-    });
+    on_cleanup(move || editor.set_value(None));
 
     view! { <div node_ref=container class="editor-container source-editor" /> }
 }

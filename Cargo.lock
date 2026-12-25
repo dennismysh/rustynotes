@@ -4186,6 +4186,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustynotes-editor"
+version = "0.1.0"
+dependencies = [
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "rustynotes-frontend"
 version = "0.1.0"
 dependencies = [
@@ -4196,9 +4203,11 @@ dependencies = [
  "leptos",
  "leptos_router",
  "rustynotes-common",
+ "rustynotes-editor",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "unicode-segmentation",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",

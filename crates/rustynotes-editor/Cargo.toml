@@ -1,0 +1,8 @@
+[package]
+name = "rustynotes-editor"
+version = "0.1.0"
+edition = "2021"
+description = "The Source editor's text, cursors, history and markdown knowledge, without a screen"
+
+[dependencies]
+unicode-segmentation = "1"

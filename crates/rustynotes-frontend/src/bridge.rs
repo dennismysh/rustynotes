@@ -31,36 +31,6 @@ fn call_bridge(method: &str, args: &[&JsValue]) -> Result<JsValue, JsValue> {
     }
 }
 
-/// Mount a CodeMirror editor into the given element.
-/// Returns an opaque JS handle used by other CodeMirror functions.
-pub fn mount_code_mirror(
-    el: &web_sys::HtmlElement,
-    content: &str,
-    options: &JsValue,
-    on_change: &Closure<dyn Fn(String)>,
-) -> JsValue {
-    let content_val: JsValue = content.into();
-    let cb: JsValue = on_change.as_ref().clone();
-    match call_bridge("mountCodeMirror", &[&el.into(), &content_val, options, &cb]) {
-        Ok(handle) => handle,
-        Err(e) => {
-            web_sys::console::error_1(&format!("mountCodeMirror failed: {e:?}").into());
-            JsValue::NULL
-        }
-    }
-}
-
-/// Replace the document content in a CodeMirror instance.
-pub fn update_code_mirror(handle: &JsValue, content: &str) {
-    let content_val: JsValue = content.into();
-    let _ = call_bridge("updateCodeMirror", &[handle, &content_val]);
-}
-
-/// Destroy the CodeMirror editor and free resources.
-pub fn destroy_code_mirror(handle: &JsValue) {
-    let _ = call_bridge("destroyCodeMirror", &[handle]);
-}
-
 /// Mount a TipTap rich-text editor into the given element.
 /// Returns an opaque JS handle used by other TipTap functions.
 pub fn mount_tiptap(

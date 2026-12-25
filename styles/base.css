@@ -715,13 +715,179 @@ body, #root, main {
   color: var(--text-primary);
 }
 
-/* ===== CodeMirror ===== */
+/* ===== Source Editor ===== */
 
 .source-editor { height: 100%; overflow: hidden; }
-.cm-editor { height: 100%; font-size: var(--font-size); }
+.rn-editor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: var(--font-size);
+  /* Line numbers, and the fold arrows next to them. */
+  --rn-gutter: calc(var(--rn-digits, 2) * 1ch + 24px);
+}
+.rn-scroller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  cursor: text;
+  font-family: var(--font-editor, var(--font-mono));
+  line-height: var(--line-height);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rn-crosshair .rn-scroller { cursor: crosshair; }
+.rn-sheet {
+  position: relative;
+  min-height: 100%;
+  padding: var(--space-xl) 0 var(--space-lg);
+  background: linear-gradient(var(--border), var(--border)) no-repeat calc(var(--rn-gutter) - 1px) 0 / 1px 100%,
+    linear-gradient(var(--bg-secondary), var(--bg-secondary)) no-repeat 0 0 / var(--rn-gutter) 100%;
+}
+.rn-margin {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rn-gutter);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.rn-margin > div { position: absolute; }
+.rn-number { right: 19px; }
+.rn-number.rn-current { color: var(--text-primary); }
+.rn-fold { right: 2px; width: 15px; text-align: center; cursor: pointer; pointer-events: auto; }
+.rn-fold:hover { color: var(--text-primary); }
+/* Every line is one of these. Keep them plain blocks: with flex or position,
+   WebKit takes a second per key in a very long note. */
 /* Lines wrap in the same centred column as Rich and Preview. */
-.cm-editor .cm-content { padding: var(--space-xl) max(40px, (100% - var(--content-width)) / 2) var(--space-lg); }
-.split-pane .cm-editor .cm-content { padding-left: var(--space-lg); padding-right: var(--space-lg); }
+/* Positioned to be over the selections. */
+.rn-rows { position: relative; padding-left: var(--rn-gutter); }
+.rn-line {
+  margin: 0 max(40px, (100% + var(--rn-gutter) - var(--content-width)) / 2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.split-pane .rn-line { margin: 0 var(--space-lg); }
+.rn-folded {
+  margin: 0 1px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.rn-invisible { color: var(--error); }
+
+/* Later ones win where styles meet. */
+.rn-heading { color: var(--accent); font-weight: 700; }
+.rn-strong { font-weight: 700; }
+.rn-emphasis { font-style: italic; }
+.rn-strike { text-decoration: line-through; }
+.rn-link { color: var(--accent); }
+.rn-code { color: var(--alert-important); }
+.rn-quote, .rn-mark, .rn-label { color: var(--text-secondary); }
+.rn-comment { color: var(--text-muted); font-style: italic; }
+.rn-string { color: var(--alert-tip); }
+
+.rn-under, .rn-over { position: absolute; inset: 0; pointer-events: none; }
+.rn-under > div, .rn-over > div { position: absolute; }
+.rn-active {
+  left: 0;
+  right: 0;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 12%, transparent) 0 0) no-repeat 0 0 / var(--rn-gutter) 100%,
+    color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.rn-selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.rn-lookalike { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.rn-match { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.rn-match.rn-current { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.rn-bracket { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.rn-bracket.rn-unmatched { background: color-mix(in srgb, var(--error) 30%, transparent); }
+.rn-composing { border-bottom: 1px solid var(--text-secondary); }
+.rn-cursor { width: 0; margin-left: -0.6px; border-left: 1.2px solid var(--accent); }
+.rn-drop { width: 0; border-left: 1.2px solid var(--accent); }
+.rn-blink .rn-cursor { animation: rn-blink 1.2s steps(1) infinite; }
+.rn-blink-again .rn-cursor { animation: rn-blink-again 1.2s steps(1) infinite; }
+@keyframes rn-blink { 50% { opacity: 0; } }
+@keyframes rn-blink-again { 50% { opacity: 0; } }
+
+/* Takes the typing. Its text lies exactly over the same text in the note. */
+.rn-input {
+  position: absolute;
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+  background: none;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+.rn-panel {
+  position: relative;
+  flex: none;
+  padding: 6px 32px 6px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: 13px var(--font-body);
+}
+.rn-panel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rn-panel-row + .rn-panel-row { margin-top: 6px; }
+.rn-panel label { display: inline-flex; align-items: center; gap: 4px; }
+.rn-panel .rn-field {
+  width: 200px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+}
+.rn-panel .rn-field[aria-invalid="true"] { border-color: var(--error); }
+.rn-panel .rn-panel-row button {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.rn-panel .rn-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+}
+.rn-count { color: var(--text-secondary); }
+
+.rn-popup {
+  position: absolute;
+  z-index: 10;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  box-shadow: 0 4px 12px var(--shadow-color);
+  color: var(--text-primary);
+  font: 13px var(--font-editor, var(--font-mono));
+  overflow: hidden;
+}
+.rn-popup ul { max-height: 200px; min-width: 150px; overflow-y: auto; list-style: none; }
+.rn-popup li { padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+.rn-popup li[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
 
 /* ===== WYSIWYG Editor ===== */
 

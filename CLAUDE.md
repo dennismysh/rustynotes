@@ -1,6 +1,6 @@
 # RustyNotes
 
-Local-first markdown editor built with Tauri 2 (Rust backend) + Leptos (Rust/WASM frontend). Math (MathML) and syntax highlighting are rendered in Rust. Editing via CodeMirror 6 and TipTap 3, the only JavaScript in the app (`js/`).
+Local-first markdown editor built with Tauri 2 (Rust backend) + Leptos (Rust/WASM frontend). Math (MathML) and syntax highlighting are rendered in Rust. Source is edited with our own editor: `crates/rustynotes-editor` (text, commands, colours; no DOM) and `components/editor/source_view/` (drawing and input). Rich is edited with TipTap 3, the only JavaScript in the app (`js/`).
 
 ## Design Context
 

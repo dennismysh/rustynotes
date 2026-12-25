@@ -89,7 +89,7 @@ pub fn apply_config(config: &AppConfig) {
         let _ = style.set_property("--line-height", &config.line_height.to_string());
     }
 
-    // CodeMirror caches line positions and measures again on resize.
+    // The Source editor places its cursors again on resize.
     if let Ok(event) = web_sys::Event::new("resize") {
         let _ = window.dispatch_event(&event);
     }
