@@ -1,0 +1,31 @@
+use leptos::prelude::*;
+
+use super::welcome::is_mac;
+use crate::state::use_app_state;
+
+/// Shown over the blank editor while a folder is open but no file is. It lets
+/// clicks through, so typing still starts a new note, and then disappears.
+#[component]
+pub fn NoFileHint() -> impl IntoView {
+    let state = use_app_state();
+    let visible = move || {
+        state.active_file_path.get().is_none() && state.active_file_content.get().is_empty()
+    };
+    let modifier = if is_mac() { "\u{2318}" } else { "Ctrl+" };
+
+    view! {
+        <Show when=visible>
+            <div class="no-file-hint">
+                <p>"No file open"</p>
+                <div class="shortcut-row">
+                    <kbd>{format!("{modifier}K")}</kbd>
+                    <span>"Find a file"</span>
+                </div>
+                <div class="shortcut-row">
+                    <kbd>{format!("{modifier}N")}</kbd>
+                    <span>"New note"</span>
+                </div>
+            </div>
+        </Show>
+    }
+}

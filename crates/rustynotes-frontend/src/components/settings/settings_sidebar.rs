@@ -2,12 +2,14 @@
 
 use leptos::prelude::*;
 
+use crate::components::icon::{Icon, IconName};
+
 /// A settings category definition (id, label, icon).
 #[derive(Clone)]
 pub struct SettingsCategory {
     pub id: &'static str,
     pub label: &'static str,
-    pub icon: &'static str,
+    pub icon: IconName,
 }
 
 /// Sidebar navigation for the settings window.
@@ -29,7 +31,7 @@ pub fn SettingsSidebar(
                         class:active=move || active_id.get() == cat.id
                         on:click=move |_| on_select(id.clone())
                     >
-                        <span class="settings-sidebar-icon">{cat.icon}</span>
+                        <Icon name=cat.icon />
                         <span class="settings-sidebar-label">{cat.label}</span>
                     </button>
                 }

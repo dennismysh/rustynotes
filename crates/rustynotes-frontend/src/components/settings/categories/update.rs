@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use rustynotes_common::AppConfig;
 
-use crate::components::settings::shared::SettingRow;
+use crate::components::settings::shared::{SettingRow, SettingToggle};
 use crate::tauri_ipc;
 
 #[component]
@@ -111,13 +111,9 @@ pub fn UpdateSettings() -> impl IntoView {
             </SettingRow>
 
             <SettingRow label="Auto-update" description="Download and install updates silently, prompt only to restart">
-                <input
-                    type="checkbox"
-                    prop:checked=auto_update
-                    on:change=move |ev| {
-                        let checked = event_target_checked(&ev);
-                        update(Box::new(move |c| c.auto_update = checked));
-                    }
+                <SettingToggle
+                    checked=auto_update
+                    on_change=move |checked| update(Box::new(move |c| c.auto_update = checked))
                 />
             </SettingRow>
 

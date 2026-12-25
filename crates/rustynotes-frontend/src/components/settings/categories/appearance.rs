@@ -7,7 +7,7 @@ use crate::components::settings::shared::{
     SettingColorPicker, SettingRow, SettingSelect, SettingSlider,
 };
 use crate::tauri_ipc;
-use crate::theme::apply_config;
+use crate::theme::{apply_config, resolve_theme};
 
 #[component]
 pub fn AppearanceSettings() -> impl IntoView {
@@ -46,9 +46,15 @@ pub fn AppearanceSettings() -> impl IntoView {
     let accent_color = Signal::derive(move || {
         config
             .get()
-            .and_then(|c| c.theme.overrides.colors.get("accent").cloned())
-            .unwrap_or_else(|| "#89b4fa".into())
+            .and_then(|c| {
+                let custom = c.theme.overrides.colors.get("accent").cloned();
+                custom.or_else(|| resolve_theme(&c.theme.active).colors.get("accent").cloned())
+            })
+            .unwrap_or_default()
     });
+    let has_custom_accent = move || {
+        config.get().is_some_and(|c| c.theme.overrides.colors.contains_key("accent"))
+    };
     let font_size = Signal::derive(move || {
         config
             .get()
@@ -86,6 +92,16 @@ pub fn AppearanceSettings() -> impl IntoView {
             </SettingRow>
 
             <SettingRow label="Accent Color" description="Used for links, selections, and highlights">
+                <Show when=has_custom_accent>
+                    <button
+                        class="settings-reset-btn"
+                        on:click=move |_| update(Box::new(|c| {
+                            c.theme.overrides.colors.remove("accent");
+                        }))
+                    >
+                        "Reset"
+                    </button>
+                </Show>
                 <SettingColorPicker
                     value=accent_color
                     on_change=move |v| update(Box::new(move |c| {

@@ -6,8 +6,8 @@
     "bg-tertiary": "#313244",
     "text-primary": "#cdd6f4",
     "text-secondary": "#a6adc8",
-    "text-muted": "#6c7086",
-    "accent": "#89b4fa",
+    "text-muted": "#9399b2",
+    "accent": "#E8875B",
     "accent-fg": "#1e1e2e",
     "border": "#45475a",
     "alert-tip": "#a6e3a1",
@@ -27,7 +27,7 @@
     "line-height": "1.6"
   },
   "spacing": {
-    "content-width": "800px",
+    "content-width": "720px",
     "sidebar-width": "250px"
   }
 }

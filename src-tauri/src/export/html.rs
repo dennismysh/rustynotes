@@ -10,7 +10,7 @@ impl HtmlExporter {
             include_str!("../../../styles/code.css"),
             r#"
         :root {
-            --text-muted: #6e6e73; --accent: #007aff;
+            --text-muted: #6e6e73; --accent: #B0502A;
             --alert-tip: #2da44e; --alert-important: #8957e5;
             --alert-warning: #d29922; --alert-caution: #cf222e;
         }
@@ -25,11 +25,11 @@ impl HtmlExporter {
         code { background: #f5f5f7; padding: 2px 6px; border-radius: 4px; font-family: 'SF Mono', monospace; font-size: 0.9em; }
         pre { background: #f5f5f7; border: 1px solid #d2d2d7; border-radius: 8px; padding: 16px; overflow-x: auto; }
         pre code { background: none; padding: 0; }
-        blockquote { border-left: 3px solid #007aff; padding-left: 16px; color: #6e6e73; margin: 1em 0; }
+        blockquote { border-left: 3px solid #B0502A; padding-left: 16px; color: #6e6e73; margin: 1em 0; }
         table { border-collapse: collapse; width: 100%; }
         th, td { border: 1px solid #d2d2d7; padding: 8px 12px; text-align: left; }
         th { background: #f5f5f7; font-weight: 600; }
-        a { color: #007aff; text-decoration: none; }
+        a { color: #B0502A; text-decoration: none; }
         img { max-width: 100%; }
         "#
         )

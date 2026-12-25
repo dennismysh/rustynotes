@@ -1,4 +1,5 @@
 pub mod editor;
+pub mod icon;
 pub mod navigation;
 pub mod onboarding;
 pub mod preview;

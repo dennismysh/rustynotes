@@ -46,6 +46,7 @@
 }
 
 .settings-sidebar-item {
+  height: 28px;
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -66,16 +67,13 @@
   background: var(--bg-tertiary);
 }
 
+.settings-sidebar-item .icon { color: var(--text-muted); }
+.settings-sidebar-item.active .icon { color: var(--accent); }
+
 .settings-sidebar-item.active {
-  background: var(--bg-tertiary);
+  background: var(--accent-soft);
   color: var(--text-primary);
   font-weight: 500;
-}
-
-.settings-sidebar-icon {
-  font-size: 15px;
-  width: 20px;
-  text-align: center;
 }
 
 .settings-sidebar-label {
@@ -130,6 +128,9 @@
 }
 
 .setting-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   flex-shrink: 0;
   margin-left: var(--space-md);
 }
@@ -202,7 +203,7 @@
   height: 22px;
   border-radius: 11px;
   border: none;
-  background: var(--bg-tertiary);
+  background: color-mix(in srgb, var(--text-muted) 60%, transparent);
   cursor: pointer;
   padding: 0;
   transition: background 0.2s;
@@ -254,7 +255,7 @@
   font-family: var(--font-body);
 }
 
-.setting-btn:hover { background: var(--accent); color: var(--accent-fg); }
+.setting-btn:hover { background: var(--border); }
 
 .setting-check-result {
   padding: var(--space-sm) 0;

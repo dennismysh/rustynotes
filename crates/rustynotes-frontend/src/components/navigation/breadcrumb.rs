@@ -3,6 +3,7 @@ use rustynotes_common::FileNode;
 use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
+use crate::components::icon::{Icon, IconName};
 use crate::save;
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
@@ -281,9 +282,7 @@ pub fn Breadcrumb() -> impl IntoView {
                                     role="option"
                                     aria-label=aria_label
                                 >
-                                    <span class="icon" aria-hidden="true">
-                                        {if entry_is_dir { "\u{25B8}" } else { "\u{2013}" }}
-                                    </span>
+                                    <Icon name=if entry_is_dir { IconName::ChevronRight } else { IconName::File } />
                                     <span>{entry_name}</span>
                                 </div>
                             }
