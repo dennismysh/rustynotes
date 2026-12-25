@@ -72933,6 +72933,7 @@ window.RustyNotesBridge = {
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
       history(),
       sourceTheme,
+      EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) onChange(update.state.doc.toString());
       })

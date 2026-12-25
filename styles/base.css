@@ -719,7 +719,9 @@ body, #root, main {
 
 .source-editor { height: 100%; overflow: hidden; }
 .cm-editor { height: 100%; font-size: var(--font-size); }
-.cm-editor .cm-content { padding: var(--space-xl) 40px var(--space-lg); }
+/* Lines wrap in the same centred column as Rich and Preview. */
+.cm-editor .cm-content { padding: var(--space-xl) max(40px, (100% - var(--content-width)) / 2) var(--space-lg); }
+.split-pane .cm-editor .cm-content { padding-left: var(--space-lg); padding-right: var(--space-lg); }
 
 /* ===== WYSIWYG Editor ===== */
 
