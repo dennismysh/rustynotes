@@ -960,7 +960,7 @@ var require_core = __commonJS({
         }
         return classes.split(/\s+/).find((_class) => shouldNotHighlight(_class) || getLanguage(_class));
       }
-      function highlight2(codeOrLanguageName, optionsOrCode, ignoreIllegals) {
+      function highlight3(codeOrLanguageName, optionsOrCode, ignoreIllegals) {
         let code = "";
         let languageName = "";
         if (typeof optionsOrCode === "object") {
@@ -1382,7 +1382,7 @@ var require_core = __commonJS({
         }
         node = element;
         const text = node.textContent;
-        const result = language2 ? highlight2(text, { language: language2, ignoreIllegals: true }) : highlightAuto(text);
+        const result = language2 ? highlight3(text, { language: language2, ignoreIllegals: true }) : highlightAuto(text);
         element.innerHTML = result.value;
         element.dataset.highlighted = "yes";
         updateClassName(element, language2, result.language);
@@ -1513,7 +1513,7 @@ var require_core = __commonJS({
         return highlightElement(el);
       }
       Object.assign(hljs, {
-        highlight: highlight2,
+        highlight: highlight3,
         highlightAuto,
         highlightAll,
         highlightElement,
@@ -1554,11 +1554,11 @@ var require_core = __commonJS({
       Object.assign(hljs, MODES4);
       return hljs;
     };
-    var highlight = HLJS({});
-    highlight.newInstance = () => HLJS({});
-    module.exports = highlight;
-    highlight.HighlightJS = highlight;
-    highlight.default = highlight;
+    var highlight2 = HLJS({});
+    highlight2.newInstance = () => HLJS({});
+    module.exports = highlight2;
+    highlight2.HighlightJS = highlight2;
+    highlight2.default = highlight2;
   }
 });
 
@@ -3039,8 +3039,8 @@ var EditorSelection = class _EditorSelection {
     return new _EditorSelection(ranges, mainIndex);
   }
 };
-function checkSelection(selection2, docLength) {
-  for (let range of selection2.ranges)
+function checkSelection(selection, docLength) {
+  for (let range of selection.ranges)
     if (range.to > docLength)
       throw new RangeError("Selection points outside of document");
 }
@@ -3598,25 +3598,25 @@ var StateEffect = class _StateEffect {
 StateEffect.reconfigure = /* @__PURE__ */ StateEffect.define();
 StateEffect.appendConfig = /* @__PURE__ */ StateEffect.define();
 var Transaction = class _Transaction {
-  constructor(startState, changes, selection2, effects, annotations, scrollIntoView4) {
+  constructor(startState, changes, selection, effects, annotations, scrollIntoView4) {
     this.startState = startState;
     this.changes = changes;
-    this.selection = selection2;
+    this.selection = selection;
     this.effects = effects;
     this.annotations = annotations;
     this.scrollIntoView = scrollIntoView4;
     this._doc = null;
     this._state = null;
-    if (selection2)
-      checkSelection(selection2, changes.newLength);
+    if (selection)
+      checkSelection(selection, changes.newLength);
     if (!annotations.some((a) => a.type == _Transaction.time))
       this.annotations = annotations.concat(_Transaction.time.of(Date.now()));
   }
   /**
   @internal
   */
-  static create(startState, changes, selection2, effects, annotations, scrollIntoView4) {
-    return new _Transaction(startState, changes, selection2, effects, annotations, scrollIntoView4);
+  static create(startState, changes, selection, effects, annotations, scrollIntoView4) {
+    return new _Transaction(startState, changes, selection, effects, annotations, scrollIntoView4);
   }
   /**
   The new document produced by the transaction. Contrary to
@@ -3836,10 +3836,10 @@ function makeCategorizer(wordChars) {
   };
 }
 var EditorState = class _EditorState {
-  constructor(config2, doc4, selection2, values2, computeSlot, tr2) {
+  constructor(config2, doc4, selection, values2, computeSlot, tr2) {
     this.config = config2;
     this.doc = doc4;
-    this.selection = selection2;
+    this.selection = selection;
     this.values = values2;
     this.status = config2.statusTemplate.slice();
     this.computeSlot = computeSlot;
@@ -3906,8 +3906,8 @@ var EditorState = class _EditorState {
     } else {
       startValues = tr2.startState.values.slice();
     }
-    let selection2 = tr2.startState.facet(allowMultipleSelections) ? tr2.newSelection : tr2.newSelection.asSingle();
-    new _EditorState(conf, tr2.newDoc, selection2, startValues, (state, slot) => slot.update(state, tr2), tr2);
+    let selection = tr2.startState.facet(allowMultipleSelections) ? tr2.newSelection : tr2.newSelection.asSingle();
+    new _EditorState(conf, tr2.newDoc, selection, startValues, (state, slot) => slot.update(state, tr2), tr2);
   }
   /**
   Create a [transaction spec](https://codemirror.net/6/docs/ref/#state.TransactionSpec) that
@@ -4037,11 +4037,11 @@ var EditorState = class _EditorState {
   static create(config2 = {}) {
     let configuration = Configuration.resolve(config2.extensions || [], /* @__PURE__ */ new Map());
     let doc4 = config2.doc instanceof Text ? config2.doc : Text.of((config2.doc || "").split(configuration.staticFacet(_EditorState.lineSeparator) || DefaultSplit));
-    let selection2 = !config2.selection ? EditorSelection.single(0) : config2.selection instanceof EditorSelection ? config2.selection : EditorSelection.single(config2.selection.anchor, config2.selection.head);
-    checkSelection(selection2, doc4.length);
+    let selection = !config2.selection ? EditorSelection.single(0) : config2.selection instanceof EditorSelection ? config2.selection : EditorSelection.single(config2.selection.anchor, config2.selection.head);
+    checkSelection(selection, doc4.length);
     if (!configuration.staticFacet(allowMultipleSelections))
-      selection2 = selection2.asSingle();
-    return new _EditorState(configuration, doc4, selection2, configuration.dynamicSlots.map(() => null), (state, slot) => slot.create(state), null);
+      selection = selection.asSingle();
+    return new _EditorState(configuration, doc4, selection, configuration.dynamicSlots.map(() => null), (state, slot) => slot.create(state), null);
   }
   /**
   The size (in columns) of a tab in the document, determined by
@@ -4477,23 +4477,23 @@ var RangeSet = class _RangeSet {
   of the iteration.
   */
   static spans(sets, from2, to, iterator, minPointSize = -1) {
-    let cursor2 = new SpanCursor(sets, null, minPointSize).goto(from2), pos = from2;
-    let openRanges = cursor2.openStart;
+    let cursor = new SpanCursor(sets, null, minPointSize).goto(from2), pos = from2;
+    let openRanges = cursor.openStart;
     for (; ; ) {
-      let curTo = Math.min(cursor2.to, to);
-      if (cursor2.point) {
-        let active = cursor2.activeForPoint(cursor2.to);
-        let openCount = cursor2.pointFrom < from2 ? active.length + 1 : cursor2.point.startSide < 0 ? active.length : Math.min(active.length, openRanges);
-        iterator.point(pos, curTo, cursor2.point, active, openCount, cursor2.pointRank);
-        openRanges = Math.min(cursor2.openEnd(curTo), active.length);
+      let curTo = Math.min(cursor.to, to);
+      if (cursor.point) {
+        let active = cursor.activeForPoint(cursor.to);
+        let openCount = cursor.pointFrom < from2 ? active.length + 1 : cursor.point.startSide < 0 ? active.length : Math.min(active.length, openRanges);
+        iterator.point(pos, curTo, cursor.point, active, openCount, cursor.pointRank);
+        openRanges = Math.min(cursor.openEnd(curTo), active.length);
       } else if (curTo > pos) {
-        iterator.span(pos, curTo, cursor2.active, openRanges);
-        openRanges = cursor2.openEnd(curTo);
+        iterator.span(pos, curTo, cursor.active, openRanges);
+        openRanges = cursor.openEnd(curTo);
       }
-      if (cursor2.to > to)
-        return openRanges + (cursor2.point && cursor2.to > to ? 1 : 0);
-      pos = cursor2.to;
-      cursor2.next();
+      if (cursor.to > to)
+        return openRanges + (cursor.point && cursor.to > to ? 1 : 0);
+      pos = cursor.to;
+      cursor.next();
     }
   }
   /**
@@ -5636,11 +5636,11 @@ function getSelection2(root) {
 function contains(dom, node) {
   return node ? dom == node || dom.contains(node.nodeType != 1 ? node.parentNode : node) : false;
 }
-function hasSelection(dom, selection2) {
-  if (!selection2.anchorNode)
+function hasSelection(dom, selection) {
+  if (!selection.anchorNode)
     return false;
   try {
-    return contains(dom, selection2.anchorNode);
+    return contains(dom, selection.anchorNode);
   } catch (_2) {
     return false;
   }
@@ -5916,9 +5916,9 @@ function getRoot(node) {
   }
   return null;
 }
-function atElementStart(doc4, selection2) {
-  let node = selection2.focusNode, offset = selection2.focusOffset;
-  if (!node || selection2.anchorNode != node || selection2.anchorOffset != offset)
+function atElementStart(doc4, selection) {
+  let node = selection.focusNode, offset = selection.focusOffset;
+  if (!node || selection.anchorNode != node || selection.anchorOffset != offset)
     return false;
   offset = Math.min(offset, maxOffset(node));
   for (; ; ) {
@@ -8083,32 +8083,32 @@ var DocView = class {
   // If a zero-length widget is inserted next to the cursor during
   // composition, avoid moving it across it and disrupting the
   // composition.
-  suppressWidgetCursorChange(sel, cursor2) {
-    return this.hasComposition && cursor2.empty && isEquivalentPosition(sel.focusNode, sel.focusOffset, sel.anchorNode, sel.anchorOffset) && this.posFromDOM(sel.focusNode, sel.focusOffset) == cursor2.head;
+  suppressWidgetCursorChange(sel, cursor) {
+    return this.hasComposition && cursor.empty && isEquivalentPosition(sel.focusNode, sel.focusOffset, sel.anchorNode, sel.anchorOffset) && this.posFromDOM(sel.focusNode, sel.focusOffset) == cursor.head;
   }
   enforceCursorAssoc() {
     if (this.hasComposition)
       return;
-    let { view } = this, cursor2 = view.state.selection.main;
+    let { view } = this, cursor = view.state.selection.main;
     let sel = getSelection2(view.root);
     let { anchorNode, anchorOffset } = view.observer.selectionRange;
-    if (!sel || !cursor2.empty || !cursor2.assoc || !sel.modify)
+    if (!sel || !cursor.empty || !cursor.assoc || !sel.modify)
       return;
-    let line = this.lineAt(cursor2.head, cursor2.assoc);
+    let line = this.lineAt(cursor.head, cursor.assoc);
     if (!line)
       return;
     let lineStart = line.posAtStart;
-    if (cursor2.head == lineStart || cursor2.head == lineStart + line.length)
+    if (cursor.head == lineStart || cursor.head == lineStart + line.length)
       return;
-    let before = this.coordsAt(cursor2.head, -1), after = this.coordsAt(cursor2.head, 1);
+    let before = this.coordsAt(cursor.head, -1), after = this.coordsAt(cursor.head, 1);
     if (!before || !after || before.bottom > after.top)
       return;
-    let dom = this.domAtPos(cursor2.head + cursor2.assoc, cursor2.assoc);
+    let dom = this.domAtPos(cursor.head + cursor.assoc, cursor.assoc);
     sel.collapse(dom.node, dom.offset);
-    sel.modify("move", cursor2.assoc < 0 ? "forward" : "backward", "lineboundary");
+    sel.modify("move", cursor.assoc < 0 ? "forward" : "backward", "lineboundary");
     view.observer.readSelectionRange();
     let newRange = view.observer.selectionRange;
-    if (view.docView.posFromDOM(newRange.anchorNode, newRange.anchorOffset) != cursor2.from)
+    if (view.docView.posFromDOM(newRange.anchorNode, newRange.anchorOffset) != cursor.from)
       sel.collapse(anchorNode, anchorOffset);
   }
   posFromDOM(node, offset) {
@@ -9319,8 +9319,8 @@ function selectionFromPoints(points, base2) {
   let anchor = points[0].pos, head = points.length == 2 ? points[1].pos : anchor;
   return anchor > -1 && head > -1 ? EditorSelection.single(anchor + base2, head + base2) : null;
 }
-function sameSelPos(selection2, range) {
-  return range.head == selection2.main.head && range.anchor == selection2.main.anchor;
+function sameSelPos(selection, range) {
+  return range.head == selection.main.head && range.anchor == selection.main.anchor;
 }
 var InputState = class {
   setSelectionOrigin(origin) {
@@ -9599,10 +9599,10 @@ var MouseSelection = class {
       this.select(this.lastEvent);
   }
   select(event) {
-    let { view } = this, selection2 = skipAtomsForSelection(this.atoms, this.style.get(event, this.extend, this.multiple));
-    if (this.mustSelect || !selection2.eq(view.state.selection, this.dragging === false))
+    let { view } = this, selection = skipAtomsForSelection(this.atoms, this.style.get(event, this.extend, this.multiple));
+    if (this.mustSelect || !selection.eq(view.state.selection, this.dragging === false))
       this.view.dispatch({
-        selection: selection2,
+        selection,
         userEvent: "select.pointer"
       });
     this.mustSelect = false;
@@ -11881,10 +11881,10 @@ var DOMObserver = class {
   }
   readSelectionRange() {
     let { view } = this;
-    let selection2 = getSelection2(view.root);
-    if (!selection2)
+    let selection = getSelection2(view.root);
+    if (!selection)
       return false;
-    let range = browser.safari && view.root.nodeType == 11 && view.root.activeElement == this.dom && safariSelectionRangeHack(this.view, selection2) || selection2;
+    let range = browser.safari && view.root.nodeType == 11 && view.root.activeElement == this.dom && safariSelectionRangeHack(this.view, selection) || selection;
     if (!range || this.selectionRange.eq(range))
       return false;
     let local = hasSelection(this.dom, range);
@@ -12168,9 +12168,9 @@ function buildSelectionRangeFromRange(view, range) {
     [anchorNode, anchorOffset, focusNode, focusOffset] = [focusNode, focusOffset, anchorNode, anchorOffset];
   return { anchorNode, anchorOffset, focusNode, focusOffset };
 }
-function safariSelectionRangeHack(view, selection2) {
-  if (selection2.getComposedRanges) {
-    let range = selection2.getComposedRanges(view.root)[0];
+function safariSelectionRangeHack(view, selection) {
+  if (selection.getComposedRanges) {
+    let range = selection.getComposedRanges(view.root)[0];
     if (range)
       return buildSelectionRangeFromRange(view, range);
   }
@@ -13835,8 +13835,8 @@ var cursorLayer = /* @__PURE__ */ layer({
       let prim = r2 == state.selection.main;
       if (r2.empty || conf.drawRangeCursor && !(prim && browser.ios && conf.iosSelectionHandles)) {
         let className = prim ? "cm-cursor cm-cursor-primary" : "cm-cursor cm-cursor-secondary";
-        let cursor2 = r2.empty ? r2 : EditorSelection.cursor(r2.head, r2.assoc);
-        for (let piece of RectangleMarker.forRange(view, className, cursor2))
+        let cursor = r2.empty ? r2 : EditorSelection.cursor(r2.head, r2.assoc);
+        for (let piece of RectangleMarker.forRange(view, className, cursor))
           cursors.push(piece);
       }
     }
@@ -13988,9 +13988,9 @@ function dropCursor() {
 }
 function iterMatches(doc4, re2, from2, to, f) {
   re2.lastIndex = 0;
-  for (let cursor2 = doc4.iterRange(from2, to), pos = from2, m2; !cursor2.next().done; pos += cursor2.value.length) {
-    if (!cursor2.lineBreak)
-      while (m2 = re2.exec(cursor2.value))
+  for (let cursor = doc4.iterRange(from2, to), pos = from2, m2; !cursor.next().done; pos += cursor.value.length) {
+    if (!cursor.lineBreak)
+      while (m2 = re2.exec(cursor.value))
         f(pos + m2.index, m2);
   }
 }
@@ -15497,11 +15497,11 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
 function asArray2(val) {
   return Array.isArray(val) ? val : [val];
 }
-function advanceCursor(cursor2, collect, pos) {
-  while (cursor2.value && cursor2.from <= pos) {
-    if (cursor2.from == pos)
-      collect.push(cursor2.value);
-    cursor2.next();
+function advanceCursor(cursor, collect, pos) {
+  while (cursor.value && cursor.from <= pos) {
+    if (cursor.from == pos)
+      collect.push(cursor.value);
+    cursor.next();
   }
 }
 var UpdateContext = class {
@@ -16033,10 +16033,10 @@ var Tree = class _Tree {
   */
   cursorAt(pos, side = 0, mode = 0) {
     let scope = CachedNode.get(this) || this.topNode;
-    let cursor2 = new TreeCursor(scope);
-    cursor2.moveTo(pos, side);
-    CachedNode.set(this, cursor2._tree);
-    return cursor2;
+    let cursor = new TreeCursor(scope);
+    cursor.moveTo(pos, side);
+    CachedNode.set(this, cursor._tree);
+    return cursor;
   }
   /**
   Get a [syntax node](#common.SyntaxNode) object for the top of the
@@ -17013,14 +17013,14 @@ function hasChild(tree) {
 function buildTree(data2) {
   var _a2;
   let { buffer, nodeSet, maxBufferLength = DefaultBufferLength, reused = [], minRepeatType = nodeSet.types.length } = data2;
-  let cursor2 = Array.isArray(buffer) ? new FlatBufferCursor(buffer, buffer.length) : buffer;
+  let cursor = Array.isArray(buffer) ? new FlatBufferCursor(buffer, buffer.length) : buffer;
   let types2 = nodeSet.types;
   let contextHash = 0, lookAhead = 0;
   function takeNode(parentStart, minPos, children2, positions2, inRepeat, depth) {
-    let { id: id2, start, end, size } = cursor2;
+    let { id: id2, start, end, size } = cursor;
     let lookAheadAtStart = lookAhead, contextAtStart = contextHash;
     if (size < 0) {
-      cursor2.next();
+      cursor.next();
       if (size == -1) {
         let node2 = reused[id2];
         children2.push(node2);
@@ -17038,27 +17038,27 @@ function buildTree(data2) {
     }
     let type = types2[id2], node, buffer2;
     let startPos = start - parentStart;
-    if (end - start <= maxBufferLength && (buffer2 = findBufferSize(cursor2.pos - minPos, inRepeat))) {
+    if (end - start <= maxBufferLength && (buffer2 = findBufferSize(cursor.pos - minPos, inRepeat))) {
       let data3 = new Uint16Array(buffer2.size - buffer2.skip);
-      let endPos = cursor2.pos - buffer2.size, index = data3.length;
-      while (cursor2.pos > endPos)
+      let endPos = cursor.pos - buffer2.size, index = data3.length;
+      while (cursor.pos > endPos)
         index = copyToBuffer(buffer2.start, data3, index);
       node = new TreeBuffer(data3, end - buffer2.start, nodeSet);
       startPos = buffer2.start - parentStart;
     } else {
-      let endPos = cursor2.pos - size;
-      cursor2.next();
+      let endPos = cursor.pos - size;
+      cursor.next();
       let localChildren = [], localPositions = [];
       let localInRepeat = id2 >= minRepeatType ? id2 : -1;
       let lastGroup = 0, lastEnd = end;
-      while (cursor2.pos > endPos) {
-        if (localInRepeat >= 0 && cursor2.id == localInRepeat && cursor2.size >= 0) {
-          if (cursor2.end <= lastEnd - maxBufferLength) {
-            makeRepeatLeaf(localChildren, localPositions, start, lastGroup, cursor2.end, lastEnd, localInRepeat, lookAheadAtStart, contextAtStart);
+      while (cursor.pos > endPos) {
+        if (localInRepeat >= 0 && cursor.id == localInRepeat && cursor.size >= 0) {
+          if (cursor.end <= lastEnd - maxBufferLength) {
+            makeRepeatLeaf(localChildren, localPositions, start, lastGroup, cursor.end, lastEnd, localInRepeat, lookAheadAtStart, contextAtStart);
             lastGroup = localChildren.length;
-            lastEnd = cursor2.end;
+            lastEnd = cursor.end;
           }
-          cursor2.next();
+          cursor.next();
         } else if (depth > 2500) {
           takeFlatNode(start, endPos, localChildren, localPositions);
         } else {
@@ -17082,10 +17082,10 @@ function buildTree(data2) {
   function takeFlatNode(parentStart, minPos, children2, positions2) {
     let nodes = [];
     let nodeCount = 0, stopAt = -1;
-    while (cursor2.pos > minPos) {
-      let { id: id2, start, end, size } = cursor2;
+    while (cursor.pos > minPos) {
+      let { id: id2, start, end, size } = cursor;
       if (size > 4) {
-        cursor2.next();
+        cursor.next();
       } else if (stopAt > -1 && start < stopAt) {
         break;
       } else {
@@ -17093,7 +17093,7 @@ function buildTree(data2) {
           stopAt = end - maxBufferLength;
         nodes.push(id2, start, end);
         nodeCount++;
-        cursor2.next();
+        cursor.next();
       }
     }
     if (nodeCount) {
@@ -17142,7 +17142,7 @@ function buildTree(data2) {
     return new Tree(type, children2, positions2, length2, props);
   }
   function findBufferSize(maxSize, inRepeat) {
-    let fork = cursor2.fork();
+    let fork = cursor.fork();
     let size = 0, start = 0, skip = 0, minStart = fork.end - maxBufferLength;
     let result = { size: 0, start: 0, skip: 0 };
     scan: for (let minPos = fork.pos - maxSize; fork.pos > minPos; ) {
@@ -17185,13 +17185,13 @@ function buildTree(data2) {
     return result.size > 4 ? result : void 0;
   }
   function copyToBuffer(bufferStart, buffer2, index) {
-    let { id: id2, start, end, size } = cursor2;
-    cursor2.next();
+    let { id: id2, start, end, size } = cursor;
+    cursor.next();
     if (size >= 0 && id2 < minRepeatType) {
       let startIndex = index;
       if (size > 4) {
-        let endPos = cursor2.pos - (size - 4);
-        while (cursor2.pos > endPos)
+        let endPos = cursor.pos - (size - 4);
+        while (cursor.pos > endPos)
           index = copyToBuffer(bufferStart, buffer2, index);
       }
       buffer2[--index] = startIndex;
@@ -17206,7 +17206,7 @@ function buildTree(data2) {
     return index;
   }
   let children = [], positions = [];
-  while (cursor2.pos > 0)
+  while (cursor.pos > 0)
     takeNode(data2.start || 0, data2.bufferStart || 0, children, positions, -1, 0);
   let length = (_a2 = data2.length) !== null && _a2 !== void 0 ? _a2 : children.length ? positions[0] + children[0].length : 0;
   return new Tree(types2[data2.topID], children.reverse(), positions.reverse(), length);
@@ -17297,18 +17297,18 @@ var NodeWeakMap = class {
   /**
   Set the value for the node that a cursor currently points to.
   */
-  cursorSet(cursor2, value) {
-    if (cursor2.buffer)
-      this.setBuffer(cursor2.buffer.buffer, cursor2.index, value);
+  cursorSet(cursor, value) {
+    if (cursor.buffer)
+      this.setBuffer(cursor.buffer.buffer, cursor.index, value);
     else
-      this.map.set(cursor2.tree, value);
+      this.map.set(cursor.tree, value);
   }
   /**
   Retrieve the value for the node that a cursor currently points
   to.
   */
-  cursorGet(cursor2) {
-    return cursor2.buffer ? this.getBuffer(cursor2.buffer.buffer, cursor2.index) : this.map.get(cursor2.tree);
+  cursorGet(cursor) {
+    return cursor.buffer ? this.getBuffer(cursor.buffer.buffer, cursor.index) : this.map.get(cursor.tree);
   }
 };
 var TreeFragment = class _TreeFragment {
@@ -17529,49 +17529,49 @@ var MixedParse = class {
     let fragmentCursor = new FragmentCursor(this.fragments);
     let overlay = null;
     let covered = null;
-    let cursor2 = new TreeCursor(new TreeNode(this.baseTree, this.ranges[0].from, 0, null), IterMode.IncludeAnonymous | IterMode.IgnoreMounts);
+    let cursor = new TreeCursor(new TreeNode(this.baseTree, this.ranges[0].from, 0, null), IterMode.IncludeAnonymous | IterMode.IgnoreMounts);
     scan: for (let nest, isCovered; ; ) {
       let enter2 = true, range;
-      if (this.stoppedAt != null && cursor2.from >= this.stoppedAt) {
+      if (this.stoppedAt != null && cursor.from >= this.stoppedAt) {
         enter2 = false;
-      } else if (fragmentCursor.hasNode(cursor2)) {
+      } else if (fragmentCursor.hasNode(cursor)) {
         if (overlay) {
-          let match = overlay.mounts.find((m2) => m2.frag.from <= cursor2.from && m2.frag.to >= cursor2.to && m2.mount.overlay);
+          let match = overlay.mounts.find((m2) => m2.frag.from <= cursor.from && m2.frag.to >= cursor.to && m2.mount.overlay);
           if (match)
             for (let r2 of match.mount.overlay) {
               let from2 = r2.from + match.pos, to = r2.to + match.pos;
-              if (from2 >= cursor2.from && to <= cursor2.to && !overlay.ranges.some((r3) => r3.from < to && r3.to > from2))
+              if (from2 >= cursor.from && to <= cursor.to && !overlay.ranges.some((r3) => r3.from < to && r3.to > from2))
                 overlay.ranges.push({ from: from2, to });
             }
         }
         enter2 = false;
-      } else if (covered && (isCovered = checkCover(covered.ranges, cursor2.from, cursor2.to))) {
+      } else if (covered && (isCovered = checkCover(covered.ranges, cursor.from, cursor.to))) {
         enter2 = isCovered != 2;
-      } else if (!cursor2.type.isAnonymous && (nest = this.nest(cursor2, this.input)) && (cursor2.from < cursor2.to || !nest.overlay)) {
-        if (!cursor2.tree) {
-          materialize(cursor2);
+      } else if (!cursor.type.isAnonymous && (nest = this.nest(cursor, this.input)) && (cursor.from < cursor.to || !nest.overlay)) {
+        if (!cursor.tree) {
+          materialize(cursor);
           if (overlay)
             overlay.depth++;
           if (covered)
             covered.depth++;
         }
-        let oldMounts = fragmentCursor.findMounts(cursor2.from, nest.parser);
+        let oldMounts = fragmentCursor.findMounts(cursor.from, nest.parser);
         if (typeof nest.overlay == "function") {
-          overlay = new ActiveOverlay(nest.parser, nest.overlay, oldMounts, this.inner.length, cursor2.from, !!nest.bracketed, cursor2.tree, overlay);
+          overlay = new ActiveOverlay(nest.parser, nest.overlay, oldMounts, this.inner.length, cursor.from, !!nest.bracketed, cursor.tree, overlay);
         } else {
-          let ranges = punchRanges(this.ranges, nest.overlay || (cursor2.from < cursor2.to ? [new Range2(cursor2.from, cursor2.to)] : []));
+          let ranges = punchRanges(this.ranges, nest.overlay || (cursor.from < cursor.to ? [new Range2(cursor.from, cursor.to)] : []));
           if (ranges.length)
             checkRanges(ranges);
           if (ranges.length || !nest.overlay)
-            this.inner.push(new InnerParse(nest.parser, ranges.length ? nest.parser.startParse(this.input, enterFragments(oldMounts, ranges), ranges) : nest.parser.startParse(""), nest.overlay ? nest.overlay.map((r2) => new Range2(r2.from - cursor2.from, r2.to - cursor2.from)) : null, !!nest.bracketed, cursor2.tree, ranges.length ? ranges[0].from : cursor2.from));
+            this.inner.push(new InnerParse(nest.parser, ranges.length ? nest.parser.startParse(this.input, enterFragments(oldMounts, ranges), ranges) : nest.parser.startParse(""), nest.overlay ? nest.overlay.map((r2) => new Range2(r2.from - cursor.from, r2.to - cursor.from)) : null, !!nest.bracketed, cursor.tree, ranges.length ? ranges[0].from : cursor.from));
           if (!nest.overlay)
             enter2 = false;
           else if (ranges.length)
             covered = { ranges, depth: 0, prev: covered };
         }
-      } else if (overlay && (range = overlay.predicate(cursor2))) {
+      } else if (overlay && (range = overlay.predicate(cursor))) {
         if (range === true)
-          range = new Range2(cursor2.from, cursor2.to);
+          range = new Range2(cursor.from, cursor.to);
         if (range.from < range.to) {
           let last = overlay.ranges.length - 1;
           if (last >= 0 && overlay.ranges[last].to == range.from)
@@ -17580,16 +17580,16 @@ var MixedParse = class {
             overlay.ranges.push(range);
         }
       }
-      if (enter2 && cursor2.firstChild()) {
+      if (enter2 && cursor.firstChild()) {
         if (overlay)
           overlay.depth++;
         if (covered)
           covered.depth++;
       } else {
         for (; ; ) {
-          if (cursor2.nextSibling())
+          if (cursor.nextSibling())
             break;
-          if (!cursor2.parent())
+          if (!cursor.parent())
             break scan;
           if (overlay && !--overlay.depth) {
             let ranges = punchRanges(this.ranges, overlay.ranges);
@@ -17622,14 +17622,14 @@ function sliceBuf(buf, startI, endI, nodes, positions, off) {
     positions.push(from2 - off);
   }
 }
-function materialize(cursor2) {
-  let { node } = cursor2, stack = [];
+function materialize(cursor) {
+  let { node } = cursor, stack = [];
   let buffer = node.context.buffer;
   do {
-    stack.push(cursor2.index);
-    cursor2.parent();
-  } while (!cursor2.tree);
-  let base2 = cursor2.tree, i = base2.children.indexOf(buffer);
+    stack.push(cursor.index);
+    cursor.parent();
+  } while (!cursor.tree);
+  let base2 = cursor.tree, i = base2.children.indexOf(buffer);
   let buf = base2.children[i], b2 = buf.buffer, newStack = [i];
   function split2(startI, endI, type, innerOffset, length, stackPos) {
     let targetI = stack[stackPos];
@@ -17645,8 +17645,8 @@ function materialize(cursor2) {
   }
   base2.children[i] = split2(0, b2.length, NodeType.none, 0, buf.length, stack.length - 1);
   for (let index of newStack) {
-    let tree = cursor2.tree.children[index], pos = cursor2.tree.positions[index];
-    cursor2.yield(new TreeNode(tree, pos + cursor2.from, index, cursor2._tree));
+    let tree = cursor.tree.children[index], pos = cursor.tree.positions[index];
+    cursor.yield(new TreeNode(tree, pos + cursor.from, index, cursor._tree));
   }
 }
 var StructureCursor = class {
@@ -17657,18 +17657,18 @@ var StructureCursor = class {
   }
   // Move to the first node (in pre-order) that starts at or after `pos`.
   moveTo(pos) {
-    let { cursor: cursor2 } = this, p = pos - this.offset;
-    while (!this.done && cursor2.from < p) {
-      if (cursor2.to >= pos && cursor2.enter(p, 1, IterMode.IgnoreOverlays | IterMode.ExcludeBuffers)) ;
-      else if (!cursor2.next(false))
+    let { cursor } = this, p = pos - this.offset;
+    while (!this.done && cursor.from < p) {
+      if (cursor.to >= pos && cursor.enter(p, 1, IterMode.IgnoreOverlays | IterMode.ExcludeBuffers)) ;
+      else if (!cursor.next(false))
         this.done = true;
     }
   }
-  hasNode(cursor2) {
-    this.moveTo(cursor2.from);
-    if (!this.done && this.cursor.from + this.offset == cursor2.from && this.cursor.tree) {
+  hasNode(cursor) {
+    this.moveTo(cursor.from);
+    if (!this.done && this.cursor.from + this.offset == cursor.from && this.cursor.tree) {
       for (let tree = this.cursor.tree; ; ) {
-        if (tree == cursor2.tree)
+        if (tree == cursor.tree)
           return true;
         if (tree.children.length && tree.positions[0] == 0 && tree.children[0] instanceof Tree)
           tree = tree.children[0];
@@ -17815,7 +17815,7 @@ function enterFragments(mounts, ranges) {
   return result;
 }
 
-// node_modules/.pnpm/@lezer+highlight@1.2.3/node_modules/@lezer/highlight/dist/index.js
+// node_modules/.pnpm/@lezer+highlight@1.2.5/node_modules/@lezer/highlight/dist/index.js
 var nextTagID = 0;
 var Tag = class _Tag {
   /**
@@ -17948,7 +17948,7 @@ var ruleNodeProp = new NodeProp({
   combine(a, b2) {
     let cur2, root, take;
     while (a || b2) {
-      if (!a || b2 && a.depth >= b2.depth) {
+      if (!a || b2 && a.depth <= b2.depth) {
         take = b2;
         b2 = b2.next;
       } else {
@@ -18053,14 +18053,14 @@ var HighlightBuilder = class {
     if (to > this.at && this.class)
       this.span(this.at, to, this.class);
   }
-  highlightRange(cursor2, from2, to, inheritedClass, highlighters) {
-    let { type, from: start, to: end } = cursor2;
+  highlightRange(cursor, from2, to, inheritedClass, highlighters) {
+    let { type, from: start, to: end } = cursor;
     if (start >= to || end <= from2)
       return;
     if (type.isTop)
       highlighters = this.highlighters.filter((h2) => !h2.scope || h2.scope(type));
     let cls = inheritedClass;
-    let rule = getStyleTags(cursor2) || Rule.empty;
+    let rule = getStyleTags(cursor) || Rule.empty;
     let tagCls = highlightTags(highlighters, rule.tags);
     if (tagCls) {
       if (cls)
@@ -18072,20 +18072,20 @@ var HighlightBuilder = class {
     this.startSpan(Math.max(from2, start), cls);
     if (rule.opaque)
       return;
-    let mounted = cursor2.tree && cursor2.tree.prop(NodeProp.mounted);
+    let mounted = cursor.tree && cursor.tree.prop(NodeProp.mounted);
     if (mounted && mounted.overlay) {
-      let inner = cursor2.node.enter(mounted.overlay[0].from + start, 1);
+      let inner = cursor.node.enter(mounted.overlay[0].from + start, 1);
       let innerHighlighters = this.highlighters.filter((h2) => !h2.scope || h2.scope(mounted.tree.type));
-      let hasChild2 = cursor2.firstChild();
+      let hasChild2 = cursor.firstChild();
       for (let i = 0, pos = start; ; i++) {
         let next = i < mounted.overlay.length ? mounted.overlay[i] : null;
         let nextPos = next ? next.from + start : end;
         let rangeFrom2 = Math.max(from2, pos), rangeTo2 = Math.min(to, nextPos);
         if (rangeFrom2 < rangeTo2 && hasChild2) {
-          while (cursor2.from < rangeTo2) {
-            this.highlightRange(cursor2, rangeFrom2, rangeTo2, inheritedClass, highlighters);
-            this.startSpan(Math.min(rangeTo2, cursor2.to), cls);
-            if (cursor2.to >= nextPos || !cursor2.nextSibling())
+          while (cursor.from < rangeTo2) {
+            this.highlightRange(cursor, rangeFrom2, rangeTo2, inheritedClass, highlighters);
+            this.startSpan(Math.min(rangeTo2, cursor.to), cls);
+            if (cursor.to >= nextPos || !cursor.nextSibling())
               break;
           }
         }
@@ -18098,19 +18098,19 @@ var HighlightBuilder = class {
         }
       }
       if (hasChild2)
-        cursor2.parent();
-    } else if (cursor2.firstChild()) {
+        cursor.parent();
+    } else if (cursor.firstChild()) {
       if (mounted)
         inheritedClass = "";
       do {
-        if (cursor2.to <= from2)
+        if (cursor.to <= from2)
           continue;
-        if (cursor2.from >= to)
+        if (cursor.from >= to)
           break;
-        this.highlightRange(cursor2, from2, to, inheritedClass, highlighters);
-        this.startSpan(Math.min(to, cursor2.to), cls);
-      } while (cursor2.nextSibling());
-      cursor2.parent();
+        this.highlightRange(cursor, from2, to, inheritedClass, highlighters);
+        this.startSpan(Math.min(to, cursor.to), cls);
+      } while (cursor.nextSibling());
+      cursor.parent();
     }
   }
 };
@@ -20052,18 +20052,18 @@ function matchBrackets(state, pos, dir, config2 = {}) {
 }
 function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, brackets) {
   let parent = token.parent, firstToken = { from: handle.from, to: handle.to };
-  let depth = 0, cursor2 = parent === null || parent === void 0 ? void 0 : parent.cursor();
-  if (cursor2 && (dir < 0 ? cursor2.childBefore(token.from) : cursor2.childAfter(token.to)))
+  let depth = 0, cursor = parent === null || parent === void 0 ? void 0 : parent.cursor();
+  if (cursor && (dir < 0 ? cursor.childBefore(token.from) : cursor.childAfter(token.to)))
     do {
-      if (dir < 0 ? cursor2.to <= token.from : cursor2.from >= token.to) {
-        if (depth == 0 && matching.indexOf(cursor2.type.name) > -1 && cursor2.from < cursor2.to) {
-          let endHandle = findHandle(cursor2);
+      if (dir < 0 ? cursor.to <= token.from : cursor.from >= token.to) {
+        if (depth == 0 && matching.indexOf(cursor.type.name) > -1 && cursor.from < cursor.to) {
+          let endHandle = findHandle(cursor);
           return { start: firstToken, end: endHandle ? { from: endHandle.from, to: endHandle.to } : void 0, matched: true };
-        } else if (matchingNodes(cursor2.type, dir, brackets)) {
+        } else if (matchingNodes(cursor.type, dir, brackets)) {
           depth++;
-        } else if (matchingNodes(cursor2.type, -dir, brackets)) {
+        } else if (matchingNodes(cursor.type, -dir, brackets)) {
           if (depth == 0) {
-            let endHandle = findHandle(cursor2);
+            let endHandle = findHandle(cursor);
             return {
               start: firstToken,
               end: endHandle && endHandle.from < endHandle.to ? { from: endHandle.from, to: endHandle.to } : void 0,
@@ -20073,7 +20073,7 @@ function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, bracket
           depth--;
         }
       }
-    } while (dir < 0 ? cursor2.prevSibling() : cursor2.nextSibling());
+    } while (dir < 0 ? cursor.prevSibling() : cursor.nextSibling());
   return { start: firstToken, matched: false };
 }
 function matchPlainBrackets(state, pos, dir, tree, tokenType, maxScanDistance, brackets) {
@@ -20403,14 +20403,14 @@ function history(config2 = {}) {
     })
   ];
 }
-function cmd(side, selection2) {
+function cmd(side, selection) {
   return function({ state, dispatch }) {
-    if (!selection2 && state.readOnly)
+    if (!selection && state.readOnly)
       return false;
     let historyState = state.field(historyField_, false);
     if (!historyState)
       return false;
-    let tr2 = historyState.pop(side, state, selection2);
+    let tr2 = historyState.pop(side, state, selection);
     if (!tr2)
       return false;
     dispatch(tr2);
@@ -20447,7 +20447,7 @@ var HistEvent = class _HistEvent {
   // This does not check `addToHistory` and such, it assumes the
   // transaction needs to be converted to an item. Returns null when
   // there are no changes or effects in the transaction.
-  static fromTransaction(tr2, selection2) {
+  static fromTransaction(tr2, selection) {
     let effects = none2;
     for (let invert of tr2.startState.facet(invertedEffects)) {
       let result = invert(tr2);
@@ -20456,7 +20456,7 @@ var HistEvent = class _HistEvent {
     }
     if (!effects.length && tr2.changes.empty)
       return null;
-    return new _HistEvent(tr2.changes.invert(tr2.startState.doc), effects, void 0, selection2 || tr2.startState.selection, none2);
+    return new _HistEvent(tr2.changes.invert(tr2.startState.doc), effects, void 0, selection || tr2.startState.selection, none2);
   }
   static selection(selections) {
     return new _HistEvent(void 0, none2, void 0, void 0, selections);
@@ -20488,15 +20488,15 @@ function conc(a, b2) {
 }
 var none2 = [];
 var MaxSelectionsPerEvent = 200;
-function addSelection(branch, selection2) {
+function addSelection(branch, selection) {
   if (!branch.length) {
-    return [HistEvent.selection([selection2])];
+    return [HistEvent.selection([selection])];
   } else {
     let lastEvent = branch[branch.length - 1];
     let sels = lastEvent.selectionsAfter.slice(Math.max(0, lastEvent.selectionsAfter.length - MaxSelectionsPerEvent));
-    if (sels.length && sels[sels.length - 1].eq(selection2))
+    if (sels.length && sels[sels.length - 1].eq(selection))
       return branch;
-    sels.push(selection2);
+    sels.push(selection);
     return updateBranch(branch, branch.length - 1, 1e9, lastEvent.setSelAfter(sels));
   }
 }
@@ -20553,11 +20553,11 @@ var HistoryState = class _HistoryState {
     }
     return new _HistoryState(done, none2, time, userEvent);
   }
-  addSelection(selection2, time, userEvent, newGroupDelay) {
+  addSelection(selection, time, userEvent, newGroupDelay) {
     let last = this.done.length ? this.done[this.done.length - 1].selectionsAfter : none2;
-    if (last.length > 0 && time - this.prevTime < newGroupDelay && userEvent == this.prevUserEvent && userEvent && /^select($|\.)/.test(userEvent) && eqSelectionShape(last[last.length - 1], selection2))
+    if (last.length > 0 && time - this.prevTime < newGroupDelay && userEvent == this.prevUserEvent && userEvent && /^select($|\.)/.test(userEvent) && eqSelectionShape(last[last.length - 1], selection))
       return this;
-    return new _HistoryState(addSelection(this.done, selection2), this.undone, time, userEvent);
+    return new _HistoryState(addSelection(this.done, selection), this.undone, time, userEvent);
   }
   addMapping(mapping) {
     return new _HistoryState(addMappingToBranch(this.done, mapping), addMappingToBranch(this.undone, mapping), this.prevTime, this.prevUserEvent);
@@ -20566,11 +20566,11 @@ var HistoryState = class _HistoryState {
     let branch = side == 0 ? this.done : this.undone;
     if (branch.length == 0)
       return null;
-    let event = branch[branch.length - 1], selection2 = event.selectionsAfter[0] || (event.startSelection ? event.startSelection.map(event.changes.invertedDesc, 1) : state.selection);
+    let event = branch[branch.length - 1], selection = event.selectionsAfter[0] || (event.startSelection ? event.startSelection.map(event.changes.invertedDesc, 1) : state.selection);
     if (onlySelection && event.selectionsAfter.length) {
       return state.update({
         selection: event.selectionsAfter[event.selectionsAfter.length - 1],
-        annotations: fromHistory.of({ side, rest: popSelection(branch), selection: selection2 }),
+        annotations: fromHistory.of({ side, rest: popSelection(branch), selection }),
         userEvent: side == 0 ? "select.undo" : "select.redo",
         scrollIntoView: true
       });
@@ -20584,7 +20584,7 @@ var HistoryState = class _HistoryState {
         changes: event.changes,
         selection: event.startSelection,
         effects: event.effects,
-        annotations: fromHistory.of({ side, rest, selection: selection2 }),
+        annotations: fromHistory.of({ side, rest, selection }),
         filter: false,
         userEvent: side == 0 ? "undo" : "redo",
         scrollIntoView: true
@@ -20603,14 +20603,14 @@ var historyKeymap = [
 function updateSel(sel, by) {
   return EditorSelection.create(sel.ranges.map(by), sel.mainIndex);
 }
-function setSel(state, selection2) {
-  return state.update({ selection: selection2, scrollIntoView: true, userEvent: "select" });
+function setSel(state, selection) {
+  return state.update({ selection, scrollIntoView: true, userEvent: "select" });
 }
 function moveSel({ state, dispatch }, how) {
-  let selection2 = updateSel(state.selection, how);
-  if (selection2.eq(state.selection, true))
+  let selection = updateSel(state.selection, how);
+  if (selection.eq(state.selection, true))
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state, selection));
   return true;
 }
 function rangeEnd(range, forward) {
@@ -20691,10 +20691,10 @@ function pageInfo(view) {
 }
 function cursorByPage(view, forward) {
   let page = pageInfo(view);
-  let { state } = view, selection2 = updateSel(state.selection, (range) => {
+  let { state } = view, selection = updateSel(state.selection, (range) => {
     return range.empty ? view.moveVertically(range, forward, page.height) : rangeEnd(range, forward);
   });
-  if (selection2.eq(state.selection))
+  if (selection.eq(state.selection))
     return false;
   let effect;
   if (page.selfScroll) {
@@ -20702,9 +20702,9 @@ function cursorByPage(view, forward) {
     let scrollRect = view.scrollDOM.getBoundingClientRect();
     let scrollTop = scrollRect.top + page.marginTop, scrollBottom = scrollRect.bottom - page.marginBottom;
     if (startPos && startPos.top > scrollTop && startPos.bottom < scrollBottom)
-      effect = EditorView.scrollIntoView(selection2.main.head, { y: "start", yMargin: startPos.top - scrollTop });
+      effect = EditorView.scrollIntoView(selection.main.head, { y: "start", yMargin: startPos.top - scrollTop });
   }
-  view.dispatch(setSel(state, selection2), { effects: effect });
+  view.dispatch(setSel(state, selection), { effects: effect });
   return true;
 }
 var cursorPageUp = (view) => cursorByPage(view, false);
@@ -20727,7 +20727,7 @@ var cursorLineBoundaryRight = (view) => moveSel(view, (range) => moveByLineBound
 var cursorLineStart = (view) => moveSel(view, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).from, 1));
 var cursorLineEnd = (view) => moveSel(view, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).to, -1));
 function toMatchingBracket(state, dispatch, extend) {
-  let found2 = false, selection2 = updateSel(state.selection, (range) => {
+  let found2 = false, selection = updateSel(state.selection, (range) => {
     let matching = matchBrackets(state, range.head, -1) || matchBrackets(state, range.head, 1) || range.head > 0 && matchBrackets(state, range.head - 1, 1) || range.head < state.doc.length && matchBrackets(state, range.head + 1, -1);
     if (!matching || !matching.end)
       return range;
@@ -20737,18 +20737,18 @@ function toMatchingBracket(state, dispatch, extend) {
   });
   if (!found2)
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state, selection));
   return true;
 }
 var cursorMatchingBracket = ({ state, dispatch }) => toMatchingBracket(state, dispatch, false);
 function extendSel(target, how) {
-  let selection2 = updateSel(target.state.selection, (range) => {
+  let selection = updateSel(target.state.selection, (range) => {
     let head = how(range);
     return EditorSelection.range(range.anchor, head.head, head.goalColumn, head.bidiLevel || void 0, head.assoc);
   });
-  if (selection2.eq(target.state.selection))
+  if (selection.eq(target.state.selection))
     return false;
-  target.dispatch(setSel(target.state, selection2));
+  target.dispatch(setSel(target.state, selection));
   return true;
 }
 function selectByChar(view, forward) {
@@ -20805,7 +20805,7 @@ var selectLine = ({ state, dispatch }) => {
   return true;
 };
 var selectParentSyntax = ({ state, dispatch }) => {
-  let selection2 = updateSel(state.selection, (range) => {
+  let selection = updateSel(state.selection, (range) => {
     let tree = syntaxTree(state), stack = tree.resolveStack(range.from, 1);
     if (range.empty) {
       let stackBefore = tree.resolveStack(range.from, -1);
@@ -20819,9 +20819,9 @@ var selectParentSyntax = ({ state, dispatch }) => {
     }
     return range;
   });
-  if (selection2.eq(state.selection))
+  if (selection.eq(state.selection))
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state, selection));
   return true;
 };
 function addCursorVertically(view, forward) {
@@ -20850,14 +20850,14 @@ function addCursorVertically(view, forward) {
 var addCursorAbove = (view) => addCursorVertically(view, false);
 var addCursorBelow = (view) => addCursorVertically(view, true);
 var simplifySelection = ({ state, dispatch }) => {
-  let cur2 = state.selection, selection2 = null;
+  let cur2 = state.selection, selection = null;
   if (cur2.ranges.length > 1)
-    selection2 = EditorSelection.create([cur2.main]);
+    selection = EditorSelection.create([cur2.main]);
   else if (!cur2.main.empty)
-    selection2 = EditorSelection.create([EditorSelection.cursor(cur2.main.head)]);
-  if (!selection2)
+    selection = EditorSelection.create([EditorSelection.cursor(cur2.main.head)]);
+  if (!selection)
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state, selection));
   return true;
 };
 function deleteBy(target, by) {
@@ -21065,7 +21065,7 @@ var deleteLine = (view) => {
       to++;
     return { from: from2, to };
   }));
-  let selection2 = updateSel(state.selection, (range) => {
+  let selection = updateSel(state.selection, (range) => {
     let dist2 = void 0;
     if (view.lineWrapping) {
       let block = view.lineBlockAt(range.head), pos = view.coordsAtPos(range.head, range.assoc || 1);
@@ -21074,7 +21074,7 @@ var deleteLine = (view) => {
     }
     return view.moveVertically(range, true, dist2);
   }).map(changes);
-  view.dispatch({ changes, selection: selection2, scrollIntoView: true, userEvent: "delete.line" });
+  view.dispatch({ changes, selection, scrollIntoView: true, userEvent: "delete.line" });
   return true;
 };
 function isBetweenBrackets(state, pos) {
@@ -21557,10 +21557,10 @@ var gotoLine = (view) => {
       line2 = line2 * (sign == "-" ? -1 : 1) + startLine.number;
     }
     let docLine = state.doc.line(Math.max(1, Math.min(state.doc.lines, line2)));
-    let selection2 = EditorSelection.cursor(docLine.from + Math.max(0, Math.min(col, docLine.length)));
+    let selection = EditorSelection.cursor(docLine.from + Math.max(0, Math.min(col, docLine.length)));
     view.dispatch({
-      effects: [close2, EditorView.scrollIntoView(selection2.from, { y: "center" })],
-      selection: selection2
+      effects: [close2, EditorView.scrollIntoView(selection.from, { y: "center" })],
+      selection
     });
   });
   return true;
@@ -21633,9 +21633,9 @@ var matchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
     }
     let deco = [];
     for (let part of view.visibleRanges) {
-      let cursor2 = new SearchCursor(state.doc, query, part.from, part.to);
-      while (!cursor2.next().done) {
-        let { from: from2, to } = cursor2.value;
+      let cursor = new SearchCursor(state.doc, query, part.from, part.to);
+      while (!cursor.next().done) {
+        let { from: from2, to } = cursor.value;
         if (!check || insideWordBoundaries(check, state, from2, to)) {
           if (range.empty && from2 <= range.from && to >= range.to)
             deco.push(mainMatchDeco.range(from2, to));
@@ -21656,9 +21656,9 @@ var defaultTheme = /* @__PURE__ */ EditorView.baseTheme({
   ".cm-searchMatch .cm-selectionMatch": { backgroundColor: "transparent" }
 });
 var selectWord = ({ state, dispatch }) => {
-  let { selection: selection2 } = state;
-  let newSel = EditorSelection.create(selection2.ranges.map((range) => state.wordAt(range.head) || EditorSelection.cursor(range.head)), selection2.mainIndex);
-  if (newSel.eq(selection2))
+  let { selection } = state;
+  let newSel = EditorSelection.create(selection.ranges.map((range) => state.wordAt(range.head) || EditorSelection.cursor(range.head)), selection.mainIndex);
+  if (newSel.eq(selection))
     return false;
   dispatch(state.update({ selection: newSel }));
   return true;
@@ -21666,22 +21666,22 @@ var selectWord = ({ state, dispatch }) => {
 function findNextOccurrence(state, query) {
   let { main, ranges } = state.selection;
   let word = state.wordAt(main.head), fullWord = word && word.from == main.from && word.to == main.to;
-  for (let cycled = false, cursor2 = new SearchCursor(state.doc, query, ranges[ranges.length - 1].to); ; ) {
-    cursor2.next();
-    if (cursor2.done) {
+  for (let cycled = false, cursor = new SearchCursor(state.doc, query, ranges[ranges.length - 1].to); ; ) {
+    cursor.next();
+    if (cursor.done) {
       if (cycled)
         return null;
-      cursor2 = new SearchCursor(state.doc, query, 0, Math.max(0, ranges[ranges.length - 1].from - 1));
+      cursor = new SearchCursor(state.doc, query, 0, Math.max(0, ranges[ranges.length - 1].from - 1));
       cycled = true;
     } else {
-      if (cycled && ranges.some((r2) => r2.from == cursor2.value.from))
+      if (cycled && ranges.some((r2) => r2.from == cursor.value.from))
         continue;
       if (fullWord) {
-        let word2 = state.wordAt(cursor2.value.from);
-        if (!word2 || word2.from != cursor2.value.from || word2.to != cursor2.value.to)
+        let word2 = state.wordAt(cursor.value.from);
+        if (!word2 || word2.from != cursor.value.from || word2.to != cursor.value.to)
           continue;
       }
-      return cursor2.value;
+      return cursor.value;
     }
   }
 }
@@ -21793,21 +21793,21 @@ var StringQuery = class extends QueryType2 {
     super(spec);
   }
   nextMatch(state, curFrom, curTo) {
-    let cursor2 = stringCursor(this.spec, state, curTo, state.doc.length).nextOverlapping();
-    if (cursor2.done) {
+    let cursor = stringCursor(this.spec, state, curTo, state.doc.length).nextOverlapping();
+    if (cursor.done) {
       let end = Math.min(state.doc.length, curFrom + this.spec.unquoted.length);
-      cursor2 = stringCursor(this.spec, state, 0, end).nextOverlapping();
+      cursor = stringCursor(this.spec, state, 0, end).nextOverlapping();
     }
-    return cursor2.done || cursor2.value.from == curFrom && cursor2.value.to == curTo ? null : cursor2.value;
+    return cursor.done || cursor.value.from == curFrom && cursor.value.to == curTo ? null : cursor.value;
   }
   // Searching in reverse is, rather than implementing an inverted search
   // cursor, done by scanning chunk after chunk forward.
   prevMatchInRange(state, from2, to) {
     for (let pos = to; ; ) {
       let start = Math.max(from2, pos - 1e4 - this.spec.unquoted.length);
-      let cursor2 = stringCursor(this.spec, state, start, pos), range = null;
-      while (!cursor2.nextOverlapping().done)
-        range = cursor2.value;
+      let cursor = stringCursor(this.spec, state, start, pos), range = null;
+      while (!cursor.nextOverlapping().done)
+        range = cursor.value;
       if (range)
         return range;
       if (start == from2)
@@ -21825,18 +21825,18 @@ var StringQuery = class extends QueryType2 {
     return this.spec.unquote(this.spec.replace);
   }
   matchAll(state, limit) {
-    let cursor2 = stringCursor(this.spec, state, 0, state.doc.length), ranges = [];
-    while (!cursor2.next().done) {
+    let cursor = stringCursor(this.spec, state, 0, state.doc.length), ranges = [];
+    while (!cursor.next().done) {
       if (ranges.length >= limit)
         return null;
-      ranges.push(cursor2.value);
+      ranges.push(cursor.value);
     }
     return ranges;
   }
   highlight(state, from2, to, add2) {
-    let cursor2 = stringCursor(this.spec, state, Math.max(0, from2 - this.spec.unquoted.length), Math.min(to + this.spec.unquoted.length, state.doc.length));
-    while (!cursor2.next().done)
-      add2(cursor2.value.from, cursor2.value.to);
+    let cursor = stringCursor(this.spec, state, Math.max(0, from2 - this.spec.unquoted.length), Math.min(to + this.spec.unquoted.length, state.doc.length));
+    while (!cursor.next().done)
+      add2(cursor.value.from, cursor.value.to);
   }
 };
 function wrapRegexpTest(test, state, inner) {
@@ -21863,10 +21863,10 @@ function regexpWordTest(categorizer) {
 }
 var RegExpQuery = class extends QueryType2 {
   nextMatch(state, curFrom, curTo) {
-    let cursor2 = regexpCursor(this.spec, state, curTo, state.doc.length).next();
-    if (cursor2.done)
-      cursor2 = regexpCursor(this.spec, state, 0, curFrom).next();
-    return cursor2.done ? null : cursor2.value;
+    let cursor = regexpCursor(this.spec, state, curTo, state.doc.length).next();
+    if (cursor.done)
+      cursor = regexpCursor(this.spec, state, 0, curFrom).next();
+    return cursor.done ? null : cursor.value;
   }
   prevMatchInRange(state, from2, to) {
     for (let size = 1; ; size++) {
@@ -21875,9 +21875,9 @@ var RegExpQuery = class extends QueryType2 {
         to - size * 1e4
         /* FindPrev.ChunkSize */
       );
-      let cursor2 = regexpCursor(this.spec, state, start, to), range = null;
-      while (!cursor2.next().done)
-        range = cursor2.value;
+      let cursor = regexpCursor(this.spec, state, start, to), range = null;
+      while (!cursor.next().done)
+        range = cursor.value;
       if (range && (start == from2 || range.from > start + 10))
         return range;
       if (start == from2)
@@ -21902,22 +21902,22 @@ var RegExpQuery = class extends QueryType2 {
     });
   }
   matchAll(state, limit) {
-    let cursor2 = regexpCursor(this.spec, state, 0, state.doc.length), ranges = [];
-    while (!cursor2.next().done) {
+    let cursor = regexpCursor(this.spec, state, 0, state.doc.length), ranges = [];
+    while (!cursor.next().done) {
       if (ranges.length >= limit)
         return null;
-      ranges.push(cursor2.value);
+      ranges.push(cursor.value);
     }
     return ranges;
   }
   highlight(state, from2, to, add2) {
-    let cursor2 = regexpCursor(this.spec, state, Math.max(
+    let cursor = regexpCursor(this.spec, state, Math.max(
       0,
       from2 - 250
       /* RegExp.HighlightMargin */
     ), Math.min(to + 250, state.doc.length));
-    while (!cursor2.next().done)
-      add2(cursor2.value.from, cursor2.value.to);
+    while (!cursor.next().done)
+      add2(cursor.value.from, cursor.value.to);
   }
 };
 var setSearchQuery = /* @__PURE__ */ StateEffect.define();
@@ -21985,11 +21985,11 @@ var findNext = /* @__PURE__ */ searchCommand((view, { query }) => {
   let next = query.nextMatch(view.state, to, to);
   if (!next)
     return false;
-  let selection2 = EditorSelection.single(next.from, next.to);
+  let selection = EditorSelection.single(next.from, next.to);
   let config2 = view.state.facet(searchConfigFacet);
   view.dispatch({
-    selection: selection2,
-    effects: [announceMatch(view, next), config2.scrollToMatch(selection2.main, view)],
+    selection,
+    effects: [announceMatch(view, next), config2.scrollToMatch(selection.main, view)],
     userEvent: "select.search"
   });
   selectSearchInput(view);
@@ -22000,11 +22000,11 @@ var findPrevious = /* @__PURE__ */ searchCommand((view, { query }) => {
   let prev = query.prevMatch(state, from2, from2);
   if (!prev)
     return false;
-  let selection2 = EditorSelection.single(prev.from, prev.to);
+  let selection = EditorSelection.single(prev.from, prev.to);
   let config2 = view.state.facet(searchConfigFacet);
   view.dispatch({
-    selection: selection2,
-    effects: [announceMatch(view, prev), config2.scrollToMatch(selection2.main, view)],
+    selection,
+    effects: [announceMatch(view, prev), config2.scrollToMatch(selection.main, view)],
     userEvent: "select.search"
   });
   selectSearchInput(view);
@@ -22047,7 +22047,7 @@ var replaceNext = /* @__PURE__ */ searchCommand((view, { query }) => {
   if (!match)
     return false;
   let next = match;
-  let changes = [], selection2, replacement;
+  let changes = [], selection, replacement;
   let effects = [];
   if (next.from == from2 && next.to == to) {
     replacement = state.toText(query.getReplacement(next));
@@ -22057,13 +22057,13 @@ var replaceNext = /* @__PURE__ */ searchCommand((view, { query }) => {
   }
   let changeSet = view.state.changes(changes);
   if (next) {
-    selection2 = EditorSelection.single(next.from, next.to).map(changeSet);
+    selection = EditorSelection.single(next.from, next.to).map(changeSet);
     effects.push(announceMatch(view, next));
-    effects.push(state.facet(searchConfigFacet).scrollToMatch(selection2.main, view));
+    effects.push(state.facet(searchConfigFacet).scrollToMatch(selection.main, view));
   }
   view.dispatch({
     changes: changeSet,
-    selection: selection2,
+    selection,
     effects,
     userEvent: "input.replace"
   });
@@ -24609,13 +24609,13 @@ var LintPanel = class _LintPanel {
     if (this.selectedIndex < 0)
       return;
     let field = this.view.state.field(lintState);
-    let selection2 = findDiagnostic(field.diagnostics, this.items[selectedIndex].diagnostic);
-    if (!selection2)
+    let selection = findDiagnostic(field.diagnostics, this.items[selectedIndex].diagnostic);
+    if (!selection)
       return;
     this.view.dispatch({
-      selection: { anchor: selection2.from, head: selection2.to },
+      selection: { anchor: selection.from, head: selection.to },
       scrollIntoView: true,
-      effects: movePanelSelection.of(selection2)
+      effects: movePanelSelection.of(selection)
     });
   }
   static open(view) {
@@ -27746,24 +27746,24 @@ function overrides(token, prev, tableData, tableOffset) {
 var verbose = typeof process != "undefined" && process.env && /\bparse\b/.test(process.env.LOG);
 var stackIDs = null;
 function cutAt(tree, pos, side) {
-  let cursor2 = tree.cursor(IterMode.IncludeAnonymous);
-  cursor2.moveTo(pos);
+  let cursor = tree.cursor(IterMode.IncludeAnonymous);
+  cursor.moveTo(pos);
   for (; ; ) {
-    if (!(side < 0 ? cursor2.childBefore(pos) : cursor2.childAfter(pos)))
+    if (!(side < 0 ? cursor.childBefore(pos) : cursor.childAfter(pos)))
       for (; ; ) {
-        if ((side < 0 ? cursor2.to < pos : cursor2.from > pos) && !cursor2.type.isError)
+        if ((side < 0 ? cursor.to < pos : cursor.from > pos) && !cursor.type.isError)
           return side < 0 ? Math.max(0, Math.min(
-            cursor2.to - 1,
+            cursor.to - 1,
             pos - 25
             /* Lookahead.Margin */
           )) : Math.min(tree.length, Math.max(
-            cursor2.from + 1,
+            cursor.from + 1,
             pos + 25
             /* Lookahead.Margin */
           ));
-        if (side < 0 ? cursor2.prevSibling() : cursor2.nextSibling())
+        if (side < 0 ? cursor.prevSibling() : cursor.nextSibling())
           break;
-        if (!cursor2.parent())
+        if (!cursor.parent())
           return side < 0 ? 0 : tree.length;
       }
   }
@@ -29898,15 +29898,15 @@ function variableNames(doc4, node, isVariable) {
     let known = VariablesByNode.get(node);
     if (known)
       return known;
-    let result = [], seen = /* @__PURE__ */ new Set(), cursor2 = node.cursor(IterMode.IncludeAnonymous);
-    if (cursor2.firstChild())
+    let result = [], seen = /* @__PURE__ */ new Set(), cursor = node.cursor(IterMode.IncludeAnonymous);
+    if (cursor.firstChild())
       do {
-        for (let option of variableNames(doc4, cursor2.node, isVariable))
+        for (let option of variableNames(doc4, cursor.node, isVariable))
           if (!seen.has(option.label)) {
             seen.add(option.label);
             result.push(option);
           }
-      } while (cursor2.nextSibling());
+      } while (cursor.nextSibling());
     VariablesByNode.set(node, result);
     return result;
   } else {
@@ -31653,149 +31653,69 @@ var pasteURLAsLink = /* @__PURE__ */ EditorView.domEventHandlers({
   }
 });
 
-// node_modules/.pnpm/@codemirror+theme-one-dark@6.1.3/node_modules/@codemirror/theme-one-dark/dist/index.js
-var chalky = "#e5c07b";
-var coral = "#e06c75";
-var cyan = "#56b6c2";
-var invalid = "#ffffff";
-var ivory = "#abb2bf";
-var stone = "#7d8799";
-var malibu = "#61afef";
-var sage = "#98c379";
-var whiskey = "#d19a66";
-var violet = "#c678dd";
-var darkBackground = "#21252b";
-var highlightBackground = "#2c313a";
-var background = "#282c34";
-var tooltipBackground = "#353a42";
-var selection = "#3E4451";
-var cursor = "#528bff";
-var oneDarkTheme = /* @__PURE__ */ EditorView.theme({
-  "&": {
-    color: ivory,
-    backgroundColor: background
+// js/source-theme.js
+var tint = (percent2) => `color-mix(in srgb, var(--accent) ${percent2}%, transparent)`;
+var theme2 = EditorView.theme({
+  "&": { color: "var(--text-primary)", backgroundColor: "var(--bg-primary)" },
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": {
+    fontFamily: "var(--font-editor, var(--font-mono))",
+    lineHeight: "var(--line-height)"
   },
-  ".cm-content": {
-    caretColor: cursor
-  },
-  ".cm-cursor, .cm-dropCursor": { borderLeftColor: cursor },
-  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: selection },
-  ".cm-panels": { backgroundColor: darkBackground, color: ivory },
-  ".cm-panels.cm-panels-top": { borderBottom: "2px solid black" },
-  ".cm-panels.cm-panels-bottom": { borderTop: "2px solid black" },
-  ".cm-searchMatch": {
-    backgroundColor: "#72a1ff59",
-    outline: "1px solid #457dff"
-  },
-  ".cm-searchMatch.cm-searchMatch-selected": {
-    backgroundColor: "#6199ff2f"
-  },
-  ".cm-activeLine": { backgroundColor: "#6699ff0b" },
-  ".cm-selectionMatch": { backgroundColor: "#aafe661a" },
-  "&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket": {
-    backgroundColor: "#bad0f847"
-  },
+  ".cm-content": { caretColor: "var(--accent)" },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--accent)" },
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: tint(30) },
+  ".cm-activeLine": { backgroundColor: tint(7) },
   ".cm-gutters": {
-    backgroundColor: background,
-    color: stone,
+    backgroundColor: "var(--bg-secondary)",
+    color: "var(--text-muted)",
+    borderRight: "1px solid var(--border)"
+  },
+  ".cm-activeLineGutter": { backgroundColor: tint(12), color: "var(--text-primary)" },
+  ".cm-selectionMatch": { backgroundColor: tint(18) },
+  "&.cm-focused .cm-matchingBracket": { backgroundColor: tint(25) },
+  "&.cm-focused .cm-nonmatchingBracket": { color: "var(--error)", backgroundColor: "transparent" },
+  ".cm-searchMatch": { backgroundColor: tint(22) },
+  ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: tint(45) },
+  ".cm-foldPlaceholder": {
+    backgroundColor: "var(--bg-tertiary)",
+    color: "var(--text-secondary)",
     border: "none"
   },
-  ".cm-activeLineGutter": {
-    backgroundColor: highlightBackground
+  ".cm-panels": { backgroundColor: "var(--bg-secondary)", color: "var(--text-primary)" },
+  ".cm-panels.cm-panels-bottom": { borderTop: "1px solid var(--border)" },
+  ".cm-textfield": {
+    backgroundColor: "var(--bg-primary)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border)"
   },
-  ".cm-foldPlaceholder": {
-    backgroundColor: "transparent",
-    border: "none",
-    color: "#ddd"
+  ".cm-button": {
+    backgroundImage: "none",
+    backgroundColor: "var(--bg-tertiary)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border)"
   },
+  ".cm-panel button[name=close]": { color: "var(--text-secondary)" },
   ".cm-tooltip": {
-    border: "none",
-    backgroundColor: tooltipBackground
-  },
-  ".cm-tooltip .cm-tooltip-arrow:before": {
-    borderTopColor: "transparent",
-    borderBottomColor: "transparent"
-  },
-  ".cm-tooltip .cm-tooltip-arrow:after": {
-    borderTopColor: tooltipBackground,
-    borderBottomColor: tooltipBackground
-  },
-  ".cm-tooltip-autocomplete": {
-    "& > ul > li[aria-selected]": {
-      backgroundColor: highlightBackground,
-      color: ivory
-    }
+    backgroundColor: "var(--bg-primary)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border)"
   }
-}, { dark: true });
-var oneDarkHighlightStyle = /* @__PURE__ */ HighlightStyle.define([
-  {
-    tag: tags.keyword,
-    color: violet
-  },
-  {
-    tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName],
-    color: coral
-  },
-  {
-    tag: [/* @__PURE__ */ tags.function(tags.variableName), tags.labelName],
-    color: malibu
-  },
-  {
-    tag: [tags.color, /* @__PURE__ */ tags.constant(tags.name), /* @__PURE__ */ tags.standard(tags.name)],
-    color: whiskey
-  },
-  {
-    tag: [/* @__PURE__ */ tags.definition(tags.name), tags.separator],
-    color: ivory
-  },
-  {
-    tag: [tags.typeName, tags.className, tags.number, tags.changed, tags.annotation, tags.modifier, tags.self, tags.namespace],
-    color: chalky
-  },
-  {
-    tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape, tags.regexp, tags.link, /* @__PURE__ */ tags.special(tags.string)],
-    color: cyan
-  },
-  {
-    tag: [tags.meta, tags.comment],
-    color: stone
-  },
-  {
-    tag: tags.strong,
-    fontWeight: "bold"
-  },
-  {
-    tag: tags.emphasis,
-    fontStyle: "italic"
-  },
-  {
-    tag: tags.strikethrough,
-    textDecoration: "line-through"
-  },
-  {
-    tag: tags.link,
-    color: stone,
-    textDecoration: "underline"
-  },
-  {
-    tag: tags.heading,
-    fontWeight: "bold",
-    color: coral
-  },
-  {
-    tag: [tags.atom, tags.bool, /* @__PURE__ */ tags.special(tags.variableName)],
-    color: whiskey
-  },
-  {
-    tag: [tags.processingInstruction, tags.string, tags.inserted],
-    color: sage
-  },
-  {
-    tag: tags.invalid,
-    color: invalid
-  }
+});
+var highlight = HighlightStyle.define([
+  { tag: tags.heading, color: "var(--accent)", fontWeight: "700" },
+  { tag: tags.strong, fontWeight: "700" },
+  { tag: tags.emphasis, fontStyle: "italic" },
+  { tag: tags.strikethrough, textDecoration: "line-through" },
+  { tag: [tags.link, tags.url], color: "var(--accent)" },
+  { tag: tags.monospace, color: "var(--alert-important)" },
+  { tag: [tags.quote, tags.meta, tags.processingInstruction, tags.contentSeparator], color: "var(--text-secondary)" },
+  { tag: tags.labelName, color: "var(--text-secondary)" },
+  { tag: tags.comment, color: "var(--text-muted)", fontStyle: "italic" },
+  { tag: tags.keyword, color: "var(--accent)" },
+  { tag: tags.string, color: "var(--alert-tip)" }
 ]);
-var oneDark = [oneDarkTheme, /* @__PURE__ */ syntaxHighlighting(oneDarkHighlightStyle)];
+var sourceTheme = [theme2, syntaxHighlighting(highlight)];
 
 // node_modules/.pnpm/orderedmap@2.1.1/node_modules/orderedmap/dist/index.js
 function OrderedMap(content2) {
@@ -37445,10 +37365,10 @@ var Transaction2 = class extends Transform {
   Update the transaction's current selection. Will determine the
   selection that the editor gets when the transaction is applied.
   */
-  setSelection(selection2) {
-    if (selection2.$from.doc != this.doc)
+  setSelection(selection) {
+    if (selection.$from.doc != this.doc)
       throw new RangeError("Selection passed to setSelection must point at the current document");
-    this.curSelection = selection2;
+    this.curSelection = selection;
     this.curSelectionFor = this.steps.length;
     this.updated = (this.updated | UPDATED_SEL) & ~UPDATED_MARKS;
     this.storedMarks = null;
@@ -37524,10 +37444,10 @@ var Transaction2 = class extends Transform {
   place where it is inserted.
   */
   replaceSelectionWith(node, inheritMarks = true) {
-    let selection2 = this.selection;
+    let selection = this.selection;
     if (inheritMarks)
-      node = node.mark(this.storedMarks || (selection2.empty ? selection2.$from.marks() : selection2.$from.marksAcross(selection2.$to) || Mark.none));
-    selection2.replaceWith(this, node);
+      node = node.mark(this.storedMarks || (selection.empty ? selection.$from.marks() : selection.$from.marksAcross(selection.$to) || Mark.none));
+    selection.replaceWith(this, node);
     return this;
   }
   /**
@@ -40528,7 +40448,7 @@ function selectionFromDOM(view, origin = null) {
   let head = view.docView.posFromDOM(domSel.focusNode, domSel.focusOffset, 1);
   if (head < 0)
     return null;
-  let $head = doc4.resolve(head), anchor, selection2;
+  let $head = doc4.resolve(head), anchor, selection;
   if (selectionCollapsed(domSel)) {
     anchor = head;
     while (nearestDesc && !nearestDesc.node)
@@ -40536,7 +40456,7 @@ function selectionFromDOM(view, origin = null) {
     let nearestDescNode = nearestDesc.node;
     if (nearestDesc && nearestDescNode.isAtom && NodeSelection.isSelectable(nearestDescNode) && nearestDesc.parent && !(nearestDescNode.isInline && isOnEdge(domSel.focusNode, domSel.focusOffset, nearestDesc.dom))) {
       let pos = nearestDesc.posBefore;
-      selection2 = new NodeSelection(head == pos ? $head : doc4.resolve(pos));
+      selection = new NodeSelection(head == pos ? $head : doc4.resolve(pos));
     }
   } else {
     if (domSel instanceof view.dom.ownerDocument.defaultView.Selection && domSel.rangeCount > 1) {
@@ -40557,11 +40477,11 @@ function selectionFromDOM(view, origin = null) {
       return null;
   }
   let $anchor = doc4.resolve(anchor);
-  if (!selection2) {
+  if (!selection) {
     let bias = origin == "pointer" || view.state.selection.head < $head.pos && !inWidget ? 1 : -1;
-    selection2 = selectionBetween(view, $anchor, $head, bias);
+    selection = selectionBetween(view, $anchor, $head, bias);
   }
-  return selection2;
+  return selection;
 }
 function editorOwnsSelection(view) {
   return view.editable ? view.hasFocus() : hasSelection2(view) && document.activeElement && document.activeElement.contains(view.dom);
@@ -41423,12 +41343,12 @@ function runHandlerOnContext(view, propName, pos, inside, event) {
   }
   return false;
 }
-function updateSelection(view, selection2, origin) {
+function updateSelection(view, selection, origin) {
   if (!view.focused)
     view.focus();
-  if (view.state.selection.eq(selection2))
+  if (view.state.selection.eq(selection))
     return;
-  let tr2 = view.state.tr.setSelection(selection2);
+  let tr2 = view.state.tr.setSelection(selection);
   if (origin == "pointer")
     tr2.setMeta("pointer", true);
   view.dispatch(tr2);
@@ -41552,8 +41472,8 @@ var MouseDown = class {
     const target = flushed ? null : event.target;
     const targetDesc = target ? view.docView.nearestDesc(target, true) : null;
     this.target = targetDesc && targetDesc.nodeDOM.nodeType == 1 ? targetDesc.nodeDOM : null;
-    let { selection: selection2 } = view.state;
-    if (event.button == 0 && targetNode.type.spec.draggable && targetNode.type.spec.selectable !== false || selection2 instanceof NodeSelection && selection2.from <= targetPos && selection2.to > targetPos)
+    let { selection } = view.state;
+    if (event.button == 0 && targetNode.type.spec.draggable && targetNode.type.spec.selectable !== false || selection instanceof NodeSelection && selection.from <= targetPos && selection.to > targetPos)
       this.mightDrag = {
         node: targetNode,
         pos: targetPos,
@@ -42914,9 +42834,9 @@ function rangeToSelectionRange(view, range) {
     [anchorNode, anchorOffset, focusNode, focusOffset] = [focusNode, focusOffset, anchorNode, anchorOffset];
   return { anchorNode, anchorOffset, focusNode, focusOffset };
 }
-function safariShadowSelectionRange(view, selection2) {
-  if (selection2.getComposedRanges) {
-    let range = selection2.getComposedRanges(view.root)[0];
+function safariShadowSelectionRange(view, selection) {
+  if (selection.getComposedRanges) {
+    let range = selection.getComposedRanges(view.root)[0];
     if (range)
       return rangeToSelectionRange(view, range);
   }
@@ -43862,7 +43782,7 @@ var __export = (target, all) => {
 };
 function createChainableState(config2) {
   const { state, transaction } = config2;
-  let { selection: selection2 } = transaction;
+  let { selection } = transaction;
   let { doc: doc4 } = transaction;
   let { storedMarks } = transaction;
   return {
@@ -43877,13 +43797,13 @@ function createChainableState(config2) {
       return storedMarks;
     },
     get selection() {
-      return selection2;
+      return selection;
     },
     get doc() {
       return doc4;
     },
     get tr() {
-      selection2 = transaction.selection;
+      selection = transaction.selection;
       doc4 = transaction.doc;
       storedMarks = transaction.storedMarks;
       return transaction;
@@ -44072,8 +43992,8 @@ var clearContent = (emitUpdate = true) => ({ commands }) => {
   return commands.setContent("", { emitUpdate });
 };
 var clearNodes = () => ({ state, tr: tr2, dispatch }) => {
-  const { selection: selection2 } = tr2;
-  const { ranges } = selection2;
+  const { selection } = tr2;
+  const { ranges } = selection;
   if (!dispatch) {
     return true;
   }
@@ -44117,8 +44037,8 @@ var cut = (originRange, targetPos) => ({ editor, tr: tr2 }) => {
   return true;
 };
 var deleteCurrentNode = () => ({ tr: tr2, dispatch }) => {
-  const { selection: selection2 } = tr2;
-  const currentNode = selection2.$anchor.node();
+  const { selection } = tr2;
+  const currentNode = selection.$anchor.node();
   if (currentNode.content.size > 0) {
     return false;
   }
@@ -44256,8 +44176,8 @@ function getMarkType(nameOrType, schema) {
 }
 var extendMarkRange = (typeOrName, attributes) => ({ tr: tr2, state, dispatch }) => {
   const type = getMarkType(typeOrName, state.schema);
-  const { doc: doc4, selection: selection2 } = tr2;
-  const { $from, from: from2, to } = selection2;
+  const { doc: doc4, selection } = tr2;
+  const { $from, from: from2, to } = selection;
   if (dispatch) {
     const range = getMarkRange($from, type, attributes);
     if (range && range.from <= from2 && range.to >= to) {
@@ -44345,11 +44265,11 @@ var focus = (position = null, options = {}) => ({ editor, view, tr: tr2, dispatc
     delayedFocus();
     return true;
   }
-  const selection2 = resolveFocusPosition(tr2.doc, position) || editor.state.selection;
-  const isSameSelection = editor.state.selection.eq(selection2);
+  const selection = resolveFocusPosition(tr2.doc, position) || editor.state.selection;
+  const isSameSelection = editor.state.selection.eq(selection);
   if (dispatch) {
     if (!isSameSelection) {
-      tr2.setSelection(selection2);
+      tr2.setSelection(selection);
     }
     if (isSameSelection && tr2.storedMarks) {
       tr2.setStoredMarks(tr2.storedMarks);
@@ -44815,8 +44735,8 @@ var scrollIntoView3 = () => ({ tr: tr2, dispatch }) => {
 };
 var selectAll3 = () => ({ tr: tr2, dispatch }) => {
   if (dispatch) {
-    const selection2 = new AllSelection(tr2.doc);
-    tr2.setSelection(selection2);
+    const selection = new AllSelection(tr2.doc);
+    tr2.setSelection(selection);
   }
   return true;
 };
@@ -44937,7 +44857,7 @@ function findParentNodeClosestToPos($pos, predicate) {
   }
 }
 function findParentNode(predicate) {
-  return (selection2) => findParentNodeClosestToPos(selection2.$from, predicate);
+  return (selection) => findParentNodeClosestToPos(selection.$from, predicate);
 }
 function getExtensionField(extension, field, context) {
   if (extension.config[field] === void 0 && extension.parent) {
@@ -45772,17 +45692,17 @@ function createMappablePosition(position) {
 }
 function canSetMark(state, tr2, newMarkType) {
   var _a2;
-  const { selection: selection2 } = tr2;
-  let cursor2 = null;
-  if (isTextSelection(selection2)) {
-    cursor2 = selection2.$cursor;
+  const { selection } = tr2;
+  let cursor = null;
+  if (isTextSelection(selection)) {
+    cursor = selection.$cursor;
   }
-  if (cursor2) {
-    const currentMarks = (_a2 = state.storedMarks) != null ? _a2 : cursor2.marks();
-    const parentAllowsMarkType = cursor2.parent.type.allowsMarkType(newMarkType);
+  if (cursor) {
+    const currentMarks = (_a2 = state.storedMarks) != null ? _a2 : cursor.marks();
+    const parentAllowsMarkType = cursor.parent.type.allowsMarkType(newMarkType);
     return parentAllowsMarkType && (!!newMarkType.isInSet(currentMarks) || !currentMarks.some((mark) => mark.type.excludes(newMarkType)));
   }
-  const { ranges } = selection2;
+  const { ranges } = selection;
   return ranges.some(({ $from, $to }) => {
     let someNodeSupportsMark = $from.depth === 0 ? state.doc.inlineContent && state.doc.type.allowsMarkType(newMarkType) : false;
     state.doc.nodesBetween($from.pos, $to.pos, (node, _pos, parent) => {
@@ -45800,8 +45720,8 @@ function canSetMark(state, tr2, newMarkType) {
   });
 }
 var setMark = (typeOrName, attributes = {}) => ({ tr: tr2, state, dispatch }) => {
-  const { selection: selection2 } = tr2;
-  const { empty: empty3, ranges } = selection2;
+  const { selection } = tr2;
+  const { empty: empty3, ranges } = selection;
   const type = getMarkType(typeOrName, state.schema);
   if (dispatch) {
     if (empty3) {
@@ -45870,13 +45790,13 @@ var setNodeSelection = (position) => ({ tr: tr2, dispatch }) => {
   if (dispatch) {
     const { doc: doc4 } = tr2;
     const from2 = minMax(position, 0, doc4.content.size);
-    const selection2 = NodeSelection.create(doc4, from2);
-    tr2.setSelection(selection2);
+    const selection = NodeSelection.create(doc4, from2);
+    tr2.setSelection(selection);
   }
   return true;
 };
 var setTextDirection = (direction, position) => ({ tr: tr2, state, dispatch }) => {
-  const { selection: selection2 } = state;
+  const { selection } = state;
   let from2;
   let to;
   if (typeof position === "number") {
@@ -45886,8 +45806,8 @@ var setTextDirection = (direction, position) => ({ tr: tr2, state, dispatch }) =
     from2 = position.from;
     to = position.to;
   } else {
-    from2 = selection2.from;
-    to = selection2.to;
+    from2 = selection.from;
+    to = selection.to;
   }
   if (dispatch) {
     tr2.doc.nodesBetween(from2, to, (node, pos) => {
@@ -45910,8 +45830,8 @@ var setTextSelection = (position) => ({ tr: tr2, dispatch }) => {
     const maxPos = TextSelection.atEnd(doc4).to;
     const resolvedFrom = minMax(from2, minPos, maxPos);
     const resolvedEnd = minMax(to, minPos, maxPos);
-    const selection2 = TextSelection.create(doc4, resolvedFrom, resolvedEnd);
-    tr2.setSelection(selection2);
+    const selection = TextSelection.create(doc4, resolvedFrom, resolvedEnd);
+    tr2.setSelection(selection);
   }
   return true;
 };
@@ -45927,11 +45847,11 @@ function ensureMarks(state, splittableMarks) {
   }
 }
 var splitBlock2 = ({ keepMarks = true } = {}) => ({ tr: tr2, state, dispatch, editor }) => {
-  const { selection: selection2, doc: doc4 } = tr2;
-  const { $from, $to } = selection2;
+  const { selection, doc: doc4 } = tr2;
+  const { $from, $to } = selection;
   const extensionAttributes = editor.extensionManager.attributes;
   const newAttributes = getSplittedAttributes(extensionAttributes, $from.node().type.name, $from.node().attrs);
-  if (selection2 instanceof NodeSelection && selection2.node.isBlock) {
+  if (selection instanceof NodeSelection && selection.node.isBlock) {
     if (!$from.parentOffset || !canSplit(doc4, $from.pos)) {
       return false;
     }
@@ -45966,7 +45886,7 @@ var splitBlock2 = ({ keepMarks = true } = {}) => ({ tr: tr2, state, dispatch, ed
   }
   if (dispatch) {
     if (can) {
-      if (selection2 instanceof TextSelection) {
+      if (selection instanceof TextSelection) {
         tr2.deleteSelection();
       }
       tr2.split(tr2.mapping.map($from.pos), 1, types2);
@@ -46054,9 +45974,9 @@ var splitListItem = (typeOrName, overrideAttrs = {}) => ({ tr: tr2, state, dispa
     return false;
   }
   if (dispatch) {
-    const { selection: selection2, storedMarks } = state;
+    const { selection, storedMarks } = state;
     const { splittableMarks } = editor.extensionManager;
-    const marks2 = storedMarks || selection2.$to.parentOffset && selection2.$from.marks();
+    const marks2 = storedMarks || selection.$to.parentOffset && selection.$from.marks();
     tr2.split($from.pos, 2, types2).scrollIntoView();
     if (!marks2 || !dispatch) {
       return true;
@@ -46104,14 +46024,14 @@ var toggleList = (listTypeOrName, itemTypeOrName, keepMarks, attributes = {}) =>
   const { extensions, splittableMarks } = editor.extensionManager;
   const listType = getNodeType(listTypeOrName, state.schema);
   const itemType = getNodeType(itemTypeOrName, state.schema);
-  const { selection: selection2, storedMarks } = state;
-  const { $from, $to } = selection2;
+  const { selection, storedMarks } = state;
+  const { $from, $to } = selection;
   const range = $from.blockRange($to);
-  const marks2 = storedMarks || selection2.$to.parentOffset && selection2.$from.marks();
+  const marks2 = storedMarks || selection.$to.parentOffset && selection.$from.marks();
   if (!range) {
     return false;
   }
-  const parentList = findParentNode((node) => isList2(node.type.name, extensions))(selection2);
+  const parentList = findParentNode((node) => isList2(node.type.name, extensions))(selection);
   if (range.depth >= 1 && parentList && range.depth - parentList.depth <= 1) {
     if (parentList.node.type === listType) {
       return commands.liftListItem(itemType);
@@ -46197,8 +46117,8 @@ var undoInputRule = () => ({ state, dispatch }) => {
   return false;
 };
 var unsetAllMarks = () => ({ tr: tr2, dispatch }) => {
-  const { selection: selection2 } = tr2;
-  const { empty: empty3, ranges } = selection2;
+  const { selection } = tr2;
+  const { empty: empty3, ranges } = selection;
   if (empty3) {
     return true;
   }
@@ -46212,14 +46132,14 @@ var unsetAllMarks = () => ({ tr: tr2, dispatch }) => {
 var unsetMark = (typeOrName, options = {}) => ({ tr: tr2, state, dispatch }) => {
   var _a2;
   const { extendEmptyMarkRange = false } = options;
-  const { selection: selection2 } = tr2;
+  const { selection } = tr2;
   const type = getMarkType(typeOrName, state.schema);
-  const { $from, empty: empty3, ranges } = selection2;
+  const { $from, empty: empty3, ranges } = selection;
   if (!dispatch) {
     return true;
   }
   if (empty3 && extendEmptyMarkRange) {
-    let { from: from2, to } = selection2;
+    let { from: from2, to } = selection;
     const attrs = (_a2 = $from.marks().find((mark) => mark.type === type)) == null ? void 0 : _a2.attrs;
     const range = getMarkRange($from, type, attrs);
     if (range) {
@@ -46236,7 +46156,7 @@ var unsetMark = (typeOrName, options = {}) => ({ tr: tr2, state, dispatch }) => 
   return true;
 };
 var unsetTextDirection = (position) => ({ tr: tr2, state, dispatch }) => {
-  const { selection: selection2 } = state;
+  const { selection } = state;
   let from2;
   let to;
   if (typeof position === "number") {
@@ -46246,8 +46166,8 @@ var unsetTextDirection = (position) => ({ tr: tr2, state, dispatch }) => {
     from2 = position.from;
     to = position.to;
   } else {
-    from2 = selection2.from;
-    to = selection2.to;
+    from2 = selection.from;
+    to = selection.to;
   }
   if (dispatch) {
     tr2.doc.nodesBetween(from2, to, (node, pos) => {
@@ -46870,9 +46790,9 @@ function pasteRulesPlugin(props) {
               const dragFromOtherEditor = tiptapDragFromOtherEditor;
               if (dragFromOtherEditor == null ? void 0 : dragFromOtherEditor.isEditable) {
                 setTimeout(() => {
-                  const selection2 = dragFromOtherEditor.state.selection;
-                  if (selection2) {
-                    dragFromOtherEditor.commands.deleteRange({ from: selection2.from, to: selection2.to });
+                  const selection = dragFromOtherEditor.state.selection;
+                  if (selection) {
+                    dragFromOtherEditor.commands.deleteRange({ from: selection.from, to: selection.to });
                   }
                 }, 10);
               }
@@ -47298,8 +47218,8 @@ var ClipboardTextSerializer = Extension.create({
           clipboardTextSerializer: () => {
             const { editor } = this;
             const { state, schema } = editor;
-            const { doc: doc4, selection: selection2 } = state;
-            const { ranges } = selection2;
+            const { doc: doc4, selection } = state;
+            const { ranges } = selection;
             const from2 = Math.min(...ranges.map((range2) => range2.$from.pos));
             const to = Math.max(...ranges.map((range2) => range2.$to.pos));
             const textSerializers = getTextSerializersFromSchema(schema);
@@ -47461,8 +47381,8 @@ var Keymap = Extension.create({
       () => commands.undoInputRule(),
       // maybe convert first text block node to default node
       () => commands.command(({ tr: tr2 }) => {
-        const { selection: selection2, doc: doc4 } = tr2;
-        const { empty: empty3, $anchor } = selection2;
+        const { selection, doc: doc4 } = tr2;
+        const { empty: empty3, $anchor } = selection;
         const { pos, parent } = $anchor;
         const $parentPos = $anchor.parent.isTextblock && pos > 0 ? tr2.doc.resolve(pos - 1) : $anchor;
         const parentIsIsolating = $parentPos.parent.type.spec.isolating;
@@ -47987,11 +47907,11 @@ var Editor = class extends EventEmitter {
     this.on("paste", ({ event, slice: slice2 }) => this.options.onPaste(event, slice2));
     this.on("delete", this.options.onDelete);
     const initialDoc = this.createDoc();
-    const selection2 = resolveFocusPosition(initialDoc, this.options.autofocus);
+    const selection = resolveFocusPosition(initialDoc, this.options.autofocus);
     this.editorState = EditorState2.create({
       doc: initialDoc,
       schema: this.schema,
-      selection: selection2 || void 0
+      selection: selection || void 0
     });
     if (this.options.element) {
       this.mount(this.options.element);
@@ -48572,9 +48492,9 @@ function wrappingInputRule(config2) {
       }
       tr2.wrap(blockRange, wrapping);
       if (config2.keepMarks && config2.editor) {
-        const { selection: selection2, storedMarks } = state;
+        const { selection, storedMarks } = state;
         const { splittableMarks } = config2.editor.extensionManager;
-        const marks2 = storedMarks || selection2.$to.parentOffset && selection2.$from.marks();
+        const marks2 = storedMarks || selection.$to.parentOffset && selection.$from.marks();
         if (marks2) {
           const filteredMarks = marks2.filter((mark) => splittableMarks.includes(mark.type.name));
           tr2.ensureMarks(filteredMarks);
@@ -48593,9 +48513,9 @@ function wrappingInputRule(config2) {
   });
 }
 function canInsertNode(state, nodeType) {
-  const { selection: selection2 } = state;
-  const { $from } = selection2;
-  if (selection2 instanceof NodeSelection) {
+  const { selection } = state;
+  const { $from } = selection;
+  if (selection instanceof NodeSelection) {
     const index = $from.index();
     const parent = $from.parent;
     return parent.canReplaceWith(index, index + 1, nodeType);
@@ -49620,8 +49540,8 @@ var CodeBlock = Node3.create({
         }
         const tabSize = (_a2 = this.options.tabSize) != null ? _a2 : DEFAULT_TAB_SIZE;
         const { state } = editor;
-        const { selection: selection2 } = state;
-        const { $from, empty: empty3 } = selection2;
+        const { selection } = state;
+        const { $from, empty: empty3 } = selection;
         if ($from.parent.type !== this.type) {
           return false;
         }
@@ -49630,7 +49550,7 @@ var CodeBlock = Node3.create({
           return editor.commands.insertContent(indent);
         }
         return editor.commands.command(({ tr: tr2 }) => {
-          const { from: from2, to } = selection2;
+          const { from: from2, to } = selection;
           const text = state.doc.textBetween(from2, to, "\n", "\n");
           const lines = text.split("\n");
           const indentedText = lines.map((line) => indent + line).join("\n");
@@ -49646,8 +49566,8 @@ var CodeBlock = Node3.create({
         }
         const tabSize = (_a2 = this.options.tabSize) != null ? _a2 : DEFAULT_TAB_SIZE;
         const { state } = editor;
-        const { selection: selection2 } = state;
-        const { $from, empty: empty3 } = selection2;
+        const { selection } = state;
+        const { $from, empty: empty3 } = selection;
         if ($from.parent.type !== this.type) {
           return false;
         }
@@ -49688,7 +49608,7 @@ var CodeBlock = Node3.create({
           });
         }
         return editor.commands.command(({ tr: tr2 }) => {
-          const { from: from2, to } = selection2;
+          const { from: from2, to } = selection;
           const text = state.doc.textBetween(from2, to, "\n", "\n");
           const lines = text.split("\n");
           const reverseIndentText = lines.map((line) => {
@@ -49707,8 +49627,8 @@ var CodeBlock = Node3.create({
           return false;
         }
         const { state } = editor;
-        const { selection: selection2 } = state;
-        const { $from, empty: empty3 } = selection2;
+        const { selection } = state;
+        const { $from, empty: empty3 } = selection;
         if (!empty3 || $from.parent.type !== this.type) {
           return false;
         }
@@ -49728,8 +49648,8 @@ var CodeBlock = Node3.create({
           return false;
         }
         const { state } = editor;
-        const { selection: selection2, doc: doc4 } = state;
-        const { $from, empty: empty3 } = selection2;
+        const { selection, doc: doc4 } = state;
+        const { $from, empty: empty3 } = selection;
         if (!empty3 || $from.parent.type !== this.type) {
           return false;
         }
@@ -49856,13 +49776,13 @@ var HardBreak = Node3.create({
         return commands.first([
           () => commands.exitCode(),
           () => commands.command(() => {
-            const { selection: selection2, storedMarks } = state;
-            if (selection2.$from.parent.type.spec.isolating) {
+            const { selection, storedMarks } = state;
+            if (selection.$from.parent.type.spec.isolating) {
               return false;
             }
             const { keepMarks } = this.options;
             const { splittableMarks } = editor.extensionManager;
-            const marks2 = storedMarks || selection2.$to.parentOffset && selection2.$from.marks();
+            const marks2 = storedMarks || selection.$to.parentOffset && selection.$from.marks();
             return chain().insertContent({ type: this.name }).command(({ tr: tr2, dispatch }) => {
               if (dispatch && marks2 && keepMarks) {
                 const filteredMarks = marks2.filter((mark) => splittableMarks.includes(mark.type.name));
@@ -49995,10 +49915,10 @@ var HorizontalRule = Node3.create({
         if (!canInsertNode(state, state.schema.nodes[this.name])) {
           return false;
         }
-        const { selection: selection2 } = state;
-        const { $to: $originTo } = selection2;
+        const { selection } = state;
+        const { $to: $originTo } = selection;
         const currentChain = chain();
-        if (isNodeSelection(selection2)) {
+        if (isNodeSelection(selection)) {
           currentChain.insertContentAt($originTo.pos, {
             type: this.name
           });
@@ -50644,7 +50564,7 @@ function run$1(start, str) {
   const iterable = stringToArray(str.replace(/[A-Z]/g, (c2) => c2.toLowerCase()));
   const charCount = iterable.length;
   const tokens = [];
-  let cursor2 = 0;
+  let cursor = 0;
   let charCursor = 0;
   while (charCursor < charCount) {
     let state = start;
@@ -50664,20 +50584,20 @@ function run$1(start, str) {
         charsSinceAccepts++;
       }
       tokenLength += iterable[charCursor].length;
-      cursor2 += iterable[charCursor].length;
+      cursor += iterable[charCursor].length;
       charCursor++;
     }
-    cursor2 -= sinceAccepts;
+    cursor -= sinceAccepts;
     charCursor -= charsSinceAccepts;
     tokenLength -= sinceAccepts;
     tokens.push({
       t: latestAccepting.t,
       // token type/name
-      v: str.slice(cursor2 - tokenLength, cursor2),
+      v: str.slice(cursor - tokenLength, cursor),
       // string value
-      s: cursor2 - tokenLength,
+      s: cursor - tokenLength,
       // start index
-      e: cursor2
+      e: cursor
       // end index (excluding)
     });
   }
@@ -51151,20 +51071,20 @@ function init$1({
 }
 function run3(start, input, tokens) {
   let len = tokens.length;
-  let cursor2 = 0;
+  let cursor = 0;
   let multis = [];
   let textTokens = [];
-  while (cursor2 < len) {
+  while (cursor < len) {
     let state = start;
     let secondState = null;
     let nextState = null;
     let multiLength = 0;
     let latestAccepting = null;
     let sinceAccepts = -1;
-    while (cursor2 < len && !(secondState = state.go(tokens[cursor2].t))) {
-      textTokens.push(tokens[cursor2++]);
+    while (cursor < len && !(secondState = state.go(tokens[cursor].t))) {
+      textTokens.push(tokens[cursor++]);
     }
-    while (cursor2 < len && (nextState = secondState || state.go(tokens[cursor2].t))) {
+    while (cursor < len && (nextState = secondState || state.go(tokens[cursor].t))) {
       secondState = null;
       state = nextState;
       if (state.accepts()) {
@@ -51173,24 +51093,24 @@ function run3(start, input, tokens) {
       } else if (sinceAccepts >= 0) {
         sinceAccepts++;
       }
-      cursor2++;
+      cursor++;
       multiLength++;
     }
     if (sinceAccepts < 0) {
-      cursor2 -= multiLength;
-      if (cursor2 < len) {
-        textTokens.push(tokens[cursor2]);
-        cursor2++;
+      cursor -= multiLength;
+      if (cursor < len) {
+        textTokens.push(tokens[cursor]);
+        cursor++;
       }
     } else {
       if (textTokens.length > 0) {
         multis.push(initMultiToken(Text2, input, textTokens));
         textTokens = [];
       }
-      cursor2 -= sinceAccepts;
+      cursor -= sinceAccepts;
       multiLength -= sinceAccepts;
       const Multi = latestAccepting.t;
-      const subtokens = tokens.slice(cursor2 - multiLength, cursor2);
+      const subtokens = tokens.slice(cursor - multiLength, cursor);
       multis.push(initMultiToken(Multi, input, subtokens));
     }
   }
@@ -51427,8 +51347,8 @@ function pasteHandler(options) {
       handlePaste: (view, _event, slice2) => {
         const { shouldAutoLink } = options;
         const { state } = view;
-        const { selection: selection2 } = state;
-        const { empty: empty3 } = selection2;
+        const { selection } = state;
+        const { empty: empty3 } = selection;
         if (empty3) {
           return false;
         }
@@ -52018,9 +51938,9 @@ var handleDelete = (editor, name2) => {
   if (!isAtEndOfNode(editor.state, name2)) {
     return false;
   }
-  const { selection: selection2 } = editor.state;
-  const { $from, $to } = selection2;
-  if (!selection2.empty && $from.sameParent($to)) {
+  const { selection } = editor.state;
+  const { $from, $to } = selection;
+  if (!selection.empty && $from.sameParent($to)) {
     return false;
   }
   if (nextListIsDeeper(name2, editor.state)) {
@@ -53438,7 +53358,7 @@ var Branch = class _Branch {
       mapFrom = remap.maps.length;
     }
     let transform = state.tr;
-    let selection2, remaining;
+    let selection, remaining;
     let addAfter = [], addBefore = [];
     this.items.forEach((item, i) => {
       if (!item.step) {
@@ -53464,20 +53384,20 @@ var Branch = class _Branch {
         transform.maybeStep(item.step);
       }
       if (item.selection) {
-        selection2 = remap ? item.selection.map(remap.slice(mapFrom)) : item.selection;
+        selection = remap ? item.selection.map(remap.slice(mapFrom)) : item.selection;
         remaining = new _Branch(this.items.slice(0, end).append(addBefore.reverse().concat(addAfter)), this.eventCount - 1);
         return false;
       }
     }, this.items.length, 0);
-    return { remaining, transform, selection: selection2 };
+    return { remaining, transform, selection };
   }
   // Create a new branch with the given transform added.
-  addTransform(transform, selection2, histOptions, preserveItems) {
+  addTransform(transform, selection, histOptions, preserveItems) {
     let newItems = [], eventCount = this.eventCount;
     let oldItems = this.items, lastItem = !preserveItems && oldItems.length ? oldItems.get(oldItems.length - 1) : null;
     for (let i = 0; i < transform.steps.length; i++) {
       let step = transform.steps[i].invert(transform.docs[i]);
-      let item = new Item(transform.mapping.maps[i], step, selection2), merged;
+      let item = new Item(transform.mapping.maps[i], step, selection), merged;
       if (merged = lastItem && lastItem.merge(item)) {
         item = merged;
         if (i)
@@ -53486,9 +53406,9 @@ var Branch = class _Branch {
           oldItems = oldItems.slice(0, oldItems.length - 1);
       }
       newItems.push(item);
-      if (selection2) {
+      if (selection) {
         eventCount++;
-        selection2 = void 0;
+        selection = void 0;
       }
       if (!preserveItems)
         lastItem = item;
@@ -53537,10 +53457,10 @@ var Branch = class _Branch {
       let map2 = mapping.maps[pos];
       if (item.step) {
         let step = rebasedTransform.steps[pos].invert(rebasedTransform.docs[pos]);
-        let selection2 = item.selection && item.selection.map(mapping.slice(iRebased + 1, pos));
-        if (selection2)
+        let selection = item.selection && item.selection.map(mapping.slice(iRebased + 1, pos));
+        if (selection)
           eventCount++;
-        rebasedItems.push(new Item(map2, step, selection2));
+        rebasedItems.push(new Item(map2, step, selection));
       } else {
         rebasedItems.push(new Item(map2));
       }
@@ -53582,10 +53502,10 @@ var Branch = class _Branch {
         if (map2)
           remap.appendMap(map2, mapFrom);
         if (step) {
-          let selection2 = item.selection && item.selection.map(remap.slice(mapFrom));
-          if (selection2)
+          let selection = item.selection && item.selection.map(remap.slice(mapFrom));
+          if (selection)
             events++;
-          let newItem = new Item(map2.invert(), step, selection2), merged, last = items.length - 1;
+          let newItem = new Item(map2.invert(), step, selection), merged, last = items.length - 1;
           if (merged = items.length && items[last].merge(newItem))
             items[last] = merged;
           else
@@ -53610,10 +53530,10 @@ function cutOffEvents(items, n) {
   return items.slice(cutPoint);
 }
 var Item = class _Item {
-  constructor(map2, step, selection2, mirrorOffset) {
+  constructor(map2, step, selection, mirrorOffset) {
     this.map = map2;
     this.step = step;
-    this.selection = selection2;
+    this.selection = selection;
     this.mirrorOffset = mirrorOffset;
   }
   merge(other) {
@@ -53695,10 +53615,10 @@ function histTransaction(history3, state, redo3) {
   let pop = (redo3 ? history3.undone : history3.done).popEvent(state, preserveItems);
   if (!pop)
     return null;
-  let selection2 = pop.selection.resolve(pop.transform.doc);
+  let selection = pop.selection.resolve(pop.transform.doc);
   let added = (redo3 ? history3.done : history3.undone).addTransform(pop.transform, state.selection.getBookmark(), histOptions, preserveItems);
   let newHist = new HistoryState2(redo3 ? added : pop.remaining, redo3 ? pop.remaining : added, null, 0, -1);
-  return pop.transform.setSelection(selection2).setMeta(historyKey, { redo: redo3, historyState: newHist });
+  return pop.transform.setSelection(selection).setMeta(historyKey, { redo: redo3, historyState: newHist });
 }
 var cachedPreserveItems = false;
 var cachedPreserveItemsPlugins = null;
@@ -53887,9 +53807,9 @@ var Focus = Extension.create({
       new Plugin({
         key: new PluginKey("focus"),
         props: {
-          decorations: ({ doc: doc4, selection: selection2 }) => {
+          decorations: ({ doc: doc4, selection }) => {
             const { isEditable, isFocused } = this.editor;
-            const { anchor } = selection2;
+            const { anchor } = selection;
             const decorations2 = [];
             if (!isEditable || !isFocused) {
               return DecorationSet.create(doc4, []);
@@ -53974,9 +53894,9 @@ var Placeholder = Extension.create({
       new Plugin({
         key: new PluginKey("placeholder"),
         props: {
-          decorations: ({ doc: doc4, selection: selection2 }) => {
+          decorations: ({ doc: doc4, selection }) => {
             const active = this.editor.isEditable || !this.options.showOnlyWhenEditable;
-            const { anchor } = selection2;
+            const { anchor } = selection;
             const decorations2 = [];
             if (!active) {
               return null;
@@ -55621,9 +55541,9 @@ var handleKeyDown2 = keydownHandler({
   Delete: deleteCellSelection,
   "Mod-Delete": deleteCellSelection
 });
-function maybeSetSelection(state, dispatch, selection2) {
-  if (selection2.eq(state.selection)) return false;
-  if (dispatch) dispatch(state.tr.setSelection(selection2).scrollIntoView());
+function maybeSetSelection(state, dispatch, selection) {
+  if (selection.eq(state.selection)) return false;
+  if (dispatch) dispatch(state.tr.setSelection(selection).scrollIntoView());
   return true;
 }
 function arrow2(axis, dir) {
@@ -55709,9 +55629,9 @@ function handleMouseDown$1(view, startEvent) {
     const starting = tableEditingKey.getState(view.state) == null;
     if (!$head || !inSameTable($anchor$1, $head)) if (starting) $head = $anchor$1;
     else return;
-    const selection2 = new CellSelection($anchor$1, $head);
-    if (starting || !view.state.selection.eq(selection2)) {
-      const tr2 = view.state.tr.setSelection(selection2);
+    const selection = new CellSelection($anchor$1, $head);
+    if (starting || !view.state.selection.eq(selection)) {
+      const tr2 = view.state.tr.setSelection(selection);
       if (starting) tr2.setMeta(tableEditingKey, $anchor$1.pos);
       view.dispatch(tr2);
     }
@@ -56357,12 +56277,12 @@ function isCellSelection(value) {
   return value instanceof CellSelection;
 }
 var deleteTableWhenAllCellsSelected = ({ editor }) => {
-  const { selection: selection2 } = editor.state;
-  if (!isCellSelection(selection2)) {
+  const { selection } = editor.state;
+  if (!isCellSelection(selection)) {
     return false;
   }
   let cellCount = 0;
-  const table = findParentNodeClosestToPos(selection2.ranges[0].$from, (node) => {
+  const table = findParentNodeClosestToPos(selection.ranges[0].$from, (node) => {
     return node.type.name === "table";
   });
   table == null ? void 0 : table.node.descendants((node) => {
@@ -56373,7 +56293,7 @@ var deleteTableWhenAllCellsSelected = ({ editor }) => {
       cellCount += 1;
     }
   });
-  const allCellsSelected = cellCount === selection2.ranges.length;
+  const allCellsSelected = cellCount === selection.ranges.length;
   if (!allCellsSelected) {
     return false;
   }
@@ -56610,8 +56530,8 @@ var Table2 = Node3.create({
       },
       setCellSelection: (position) => ({ tr: tr2, dispatch }) => {
         if (dispatch) {
-          const selection2 = CellSelection.create(tr2.doc, position.anchorCell, position.headCell);
-          tr2.setSelection(selection2);
+          const selection = CellSelection.create(tr2.doc, position.anchorCell, position.headCell);
+          tr2.setSelection(selection);
         }
         return true;
       }
@@ -72295,14 +72215,14 @@ function createLowlight(grammars2) {
     register(grammars2);
   }
   return {
-    highlight,
+    highlight: highlight2,
     highlightAuto,
     listLanguages,
     register,
     registerAlias,
     registered: registered2
   };
-  function highlight(language2, value, options) {
+  function highlight2(language2, value, options) {
     ok(typeof language2 === "string", "expected `string` as `name`");
     ok(typeof value === "string", "expected `string` as `value`");
     const settings = options || emptyOptions;
@@ -72339,7 +72259,7 @@ function createLowlight(grammars2) {
     while (++index < subset.length) {
       const name2 = subset[index];
       if (!high.getLanguage(name2)) continue;
-      const current = highlight(name2, value, options);
+      const current = highlight2(name2, value, options);
       if (current.data && current.data.relevance !== void 0 && current.data.relevance > relevance) {
         relevance = current.data.relevance;
         result = current;
@@ -73006,17 +72926,17 @@ function updateTipTap(handle, content2) {
 
 // js/bridge-src.js
 window.RustyNotesBridge = {
-  mountCodeMirror(element, content2, options, onChange) {
+  mountCodeMirror(element, content2, _options, onChange) {
     const extensions = [
       basicSetup,
       markdown(),
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
       history(),
+      sourceTheme,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) onChange(update.state.doc.toString());
       })
     ];
-    if (options.theme === "dark") extensions.push(oneDark);
     const newState = (doc4) => EditorState.create({ doc: doc4, extensions });
     return { view: new EditorView({ state: newState(content2), parent: element }), newState };
   },

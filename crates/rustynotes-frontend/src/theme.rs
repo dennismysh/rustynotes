@@ -1,4 +1,4 @@
-use rustynotes_common::{ThemeData, ThemeOverrides};
+use rustynotes_common::{AppConfig, ThemeData, ThemeOverrides};
 use wasm_bindgen::JsCast;
 
 const LIGHT_THEME_JSON: &str = include_str!("../../../styles/themes/default-light.json");
@@ -41,6 +41,38 @@ fn typography_css_prop(key: &str) -> String {
         "mono-font" => "--font-mono".to_string(),
         "line-height" => "--line-height".to_string(),
         other => format!("--{other}"),
+    }
+}
+
+/// Turn the Editor Font setting into a `font-family` value. A bare family name
+/// is quoted; a list or an already quoted name is used as typed.
+fn editor_font_family(setting: &str) -> String {
+    let font = setting.trim();
+    if font.is_empty() {
+        "var(--font-mono)".to_string()
+    } else if font.contains([',', '"', '\'']) {
+        format!("{font}, var(--font-mono)")
+    } else {
+        format!("\"{font}\", var(--font-mono)")
+    }
+}
+
+/// Apply everything in the config that affects appearance.
+pub fn apply_config(config: &AppConfig) {
+    apply_theme(&resolve_theme(&config.theme.active), Some(&config.theme.overrides));
+
+    let window = web_sys::window().expect("no global `window`");
+    let document = window.document().expect("no document");
+    let root = document.document_element().expect("no document element");
+    let style = root.unchecked_ref::<web_sys::HtmlElement>().style();
+    let _ = style.set_property("--font-editor", &editor_font_family(&config.editor_font));
+    if !config.theme.overrides.typography.contains_key("line-height") {
+        let _ = style.set_property("--line-height", &config.line_height.to_string());
+    }
+
+    // CodeMirror caches line positions and measures again on resize.
+    if let Ok(event) = web_sys::Event::new("resize") {
+        let _ = window.dispatch_event(&event);
     }
 }
 
@@ -92,5 +124,25 @@ pub fn apply_theme(theme: &ThemeData, overrides: Option<&ThemeOverrides>) {
         if let Ok(Some(meta)) = document.query_selector(r#"meta[name="theme-color"]"#) {
             let _ = meta.set_attribute("content", color);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::editor_font_family;
+
+    #[test]
+    fn blank_editor_font_uses_the_theme_monospace() {
+        assert_eq!(editor_font_family("  "), "var(--font-mono)");
+    }
+
+    #[test]
+    fn bare_editor_font_is_quoted() {
+        assert_eq!(editor_font_family("0xProto"), "\"0xProto\", var(--font-mono)");
+    }
+
+    #[test]
+    fn editor_font_list_is_kept() {
+        assert_eq!(editor_font_family("Menlo, Monaco"), "Menlo, Monaco, var(--font-mono)");
     }
 }

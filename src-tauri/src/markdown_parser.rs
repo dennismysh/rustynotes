@@ -1,12 +1,15 @@
 use crate::math::render_math;
 use comrak::{markdown_to_html, Options};
 use once_cell::sync::Lazy;
-use syntect::highlighting::ThemeSet;
-use syntect::html::highlighted_html_for_string;
-use syntect::parsing::SyntaxSet;
+use syntect::html::{ClassStyle, ClassedHTMLGenerator};
+use syntect::parsing::{SyntaxReference, SyntaxSet};
+use syntect::util::LinesWithEndings;
 
 static SYNTAX_SET: Lazy<SyntaxSet> = Lazy::new(SyntaxSet::load_defaults_newlines);
-static THEME_SET: Lazy<ThemeSet> = Lazy::new(ThemeSet::load_defaults);
+
+/// Classes rather than inline colours, so code follows the app theme. The
+/// colours are in `styles/code.css`.
+const CLASS_STYLE: ClassStyle = ClassStyle::SpacedPrefixed { prefix: "syn-" };
 
 pub struct MarkdownParser;
 
@@ -62,15 +65,23 @@ fn highlight_code_blocks(html: &str) -> String {
         let syntax = SYNTAX_SET
             .find_syntax_by_token(lang)
             .unwrap_or_else(|| SYNTAX_SET.find_syntax_plain_text());
-        let theme = &THEME_SET.themes["base16-ocean.dark"];
-        match highlighted_html_for_string(&code, &SYNTAX_SET, syntax, theme) {
+        match highlight(&code, syntax) {
             Ok(highlighted) => {
-                format!(r#"<div class="shiki-wrapper">{}</div>"#, highlighted)
+                format!(r#"<div class="shiki-wrapper"><pre><code>{highlighted}</code></pre></div>"#)
             }
             Err(_) => caps[0].to_string(),
         }
     })
     .to_string()
+}
+
+fn highlight(code: &str, syntax: &SyntaxReference) -> Result<String, syntect::Error> {
+    let mut generator =
+        ClassedHTMLGenerator::new_with_class_style(syntax, &SYNTAX_SET, CLASS_STYLE);
+    for line in LinesWithEndings::from(code) {
+        generator.parse_html_for_line_which_includes_newline(line)?;
+    }
+    Ok(generator.finalize())
 }
 
 #[cfg(test)]
@@ -119,6 +130,15 @@ mod tests {
         let md = "```rust\nfn main() {}\n```";
         let html = MarkdownParser::parse(md);
         assert!(html.contains("shiki-wrapper"));
+    }
+
+    #[test]
+    fn test_highlighted_code_has_no_inline_colours() {
+        let html = MarkdownParser::parse("```rust\n// note\nlet a = \"<b>\";\n```");
+        assert!(html.contains("syn-comment"));
+        assert!(html.contains("syn-string"));
+        assert!(html.contains("&lt;b&gt;"));
+        assert!(!html.contains("style="));
     }
 
     #[test]

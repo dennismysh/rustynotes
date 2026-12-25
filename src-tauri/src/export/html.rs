@@ -7,7 +7,13 @@ impl HtmlExporter {
     fn default_css() -> &'static str {
         concat!(
             include_str!("../../../styles/math.css"),
+            include_str!("../../../styles/code.css"),
             r#"
+        :root {
+            --text-muted: #6e6e73; --accent: #007aff;
+            --alert-tip: #2da44e; --alert-important: #8957e5;
+            --alert-warning: #d29922; --alert-caution: #cf222e;
+        }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
             font-size: 16px; line-height: 1.6; color: #1d1d1f;
@@ -110,6 +116,20 @@ mod tests {
         let html = String::from_utf8(HtmlExporter.export("$x^2$", &options).unwrap()).unwrap();
         assert!(html.contains("<msup>"));
         assert!(html.contains(".math-display"));
+    }
+
+    #[test]
+    fn test_html_export_styles_code() {
+        let options = ExportOptions {
+            format: "html".into(),
+            include_theme: true,
+        };
+        let html = String::from_utf8(
+            HtmlExporter.export("```rust\nfn main() {}\n```", &options).unwrap(),
+        )
+        .unwrap();
+        assert!(html.contains("class=\"syn-"));
+        assert!(html.contains(".syn-storage"));
     }
 
     #[test]

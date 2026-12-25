@@ -322,12 +322,14 @@ pub fn Toolbar() -> impl IntoView {
         tauri_ipc::toggle_maximize_current_window();
     };
     let handle_drag = move |ev: web_sys::MouseEvent| {
-        if ev.button() == 0 {
+        if ev.button() == 0 && !tauri_ipc::is_on_button(&ev) {
             tauri_ipc::start_dragging();
         }
     };
-    let handle_dblclick = move |_: web_sys::MouseEvent| {
-        tauri_ipc::toggle_maximize_current_window();
+    let handle_dblclick = move |ev: web_sys::MouseEvent| {
+        if !tauri_ipc::is_on_button(&ev) {
+            tauri_ipc::toggle_maximize_current_window();
+        }
     };
 
     view! {
@@ -343,7 +345,7 @@ pub fn Toolbar() -> impl IntoView {
                 let s = update_status.get();
                 s != "idle" && s != "checking"
             }>
-                <div class="update-banner">
+                <div class="update-banner" class:error=move || update_status.get() == "error">
                     {move || {
                         let s = update_status.get();
                         match s.as_str() {
@@ -369,7 +371,7 @@ pub fn Toolbar() -> impl IntoView {
                             }
                             "error" => {
                                 let msg = update_error_msg.get().unwrap_or_else(|| "Update failed".to_string());
-                                view! { <span class="update-text update-error">{msg}</span> }.into_any()
+                                view! { <span class="update-text">{msg}</span> }.into_any()
                             }
                             _ => view! { <span /> }.into_any()
                         }

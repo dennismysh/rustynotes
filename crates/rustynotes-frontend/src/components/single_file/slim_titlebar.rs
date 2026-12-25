@@ -22,12 +22,14 @@ pub fn SlimTitleBar() -> impl IntoView {
         tauri_ipc::toggle_maximize_current_window();
     };
     let handle_drag = move |ev: web_sys::MouseEvent| {
-        if ev.button() == 0 {
+        if ev.button() == 0 && !tauri_ipc::is_on_button(&ev) {
             tauri_ipc::start_dragging();
         }
     };
-    let handle_dblclick = move |_: web_sys::MouseEvent| {
-        tauri_ipc::toggle_maximize_current_window();
+    let handle_dblclick = move |ev: web_sys::MouseEvent| {
+        if !tauri_ipc::is_on_button(&ev) {
+            tauri_ipc::toggle_maximize_current_window();
+        }
     };
 
     view! {

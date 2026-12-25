@@ -61,8 +61,7 @@ fn MainView() -> impl IntoView {
                 match tauri_ipc::get_config().await {
                     Ok(config) => {
                         // Apply theme before showing window to prevent flash
-                        let theme = crate::theme::resolve_theme(&config.theme.active);
-                        crate::theme::apply_theme(&theme, Some(&config.theme.overrides));
+                        crate::theme::apply_config(&config);
                         sync_modes_from_config(&state, &config);
                         // Auto-open last folder if available
                         let last_folder = config.recent_folders.first().cloned();
@@ -86,8 +85,7 @@ fn MainView() -> impl IntoView {
     {
         let state = state.clone();
         tauri_ipc::listen_config_changed(move |config| {
-            let theme = crate::theme::resolve_theme(&config.theme.active);
-            crate::theme::apply_theme(&theme, Some(&config.theme.overrides));
+            crate::theme::apply_config(&config);
             sync_modes_from_config(&state, &config);
             state.app_config.set(Some(config));
         });
@@ -115,7 +113,11 @@ fn MainView() -> impl IntoView {
     let editor_mode = state.editor_mode;
 
     view! {
-        <div class="app-shell">
+        <div
+            class="app-shell"
+            class:nav-miller=move || nav_mode.get() == NavMode::Miller
+            class:nav-breadcrumb=move || nav_mode.get() == NavMode::Breadcrumb
+        >
             <Toolbar />
             <div class="app-body" style:display=move || if has_folder() { "flex" } else { "none" }>
                 {move || match nav_mode.get() {

@@ -7,7 +7,7 @@ use crate::components::settings::shared::{
     SettingColorPicker, SettingRow, SettingSelect, SettingSlider,
 };
 use crate::tauri_ipc;
-use crate::theme::{apply_theme, resolve_theme};
+use crate::theme::apply_config;
 
 #[component]
 pub fn AppearanceSettings() -> impl IntoView {
@@ -30,8 +30,7 @@ pub fn AppearanceSettings() -> impl IntoView {
         if let Some(mut c) = config.get_untracked() {
             updater(&mut c);
             config.set(Some(c.clone()));
-            let theme = resolve_theme(&c.theme.active);
-            apply_theme(&theme, Some(&c.theme.overrides));
+            apply_config(&c);
             leptos::task::spawn_local(async move {
                 if let Err(e) = tauri_ipc::save_config_cmd(c).await {
                     web_sys::console::error_1(&format!("save_config: {e}").into());
