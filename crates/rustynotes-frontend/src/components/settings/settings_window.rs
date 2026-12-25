@@ -3,6 +3,7 @@
 
 use leptos::prelude::*;
 
+use crate::components::icon::IconName;
 use crate::components::settings::categories::{
     AdvancedSettings, AppearanceSettings, EditorSettings, PreviewSettings, SavingSettings,
     UpdateSettings,
@@ -14,13 +15,13 @@ use crate::theme::apply_config;
 
 fn categories() -> Vec<SettingsCategory> {
     vec![
-        SettingsCategory { id: "appearance", label: "Appearance", icon: "\u{1F3A8}" },
-        SettingsCategory { id: "editor",     label: "Editor",     icon: "\u{270F}\u{FE0F}" },
-        SettingsCategory { id: "saving",     label: "Saving",     icon: "\u{1F4BE}" },
+        SettingsCategory { id: "appearance", label: "Appearance", icon: IconName::Palette },
+        SettingsCategory { id: "editor",     label: "Editor",     icon: IconName::Pencil },
+        SettingsCategory { id: "saving",     label: "Saving",     icon: IconName::Save },
         // "Preview" (math, front matter, line numbers, wikilinks)
         // is hidden until the preview actually reads those toggles.
-        SettingsCategory { id: "advanced",   label: "Advanced",   icon: "\u{1F50C}" },
-        SettingsCategory { id: "updates",    label: "Updates",    icon: "\u{1F504}" },
+        SettingsCategory { id: "advanced",   label: "Advanced",   icon: IconName::Sliders },
+        SettingsCategory { id: "updates",    label: "Updates",    icon: IconName::Refresh },
     ]
 }
 

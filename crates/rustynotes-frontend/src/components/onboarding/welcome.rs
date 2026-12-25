@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+use crate::components::icon::{Icon, IconName};
 use crate::state::use_app_state;
 use crate::tauri_ipc;
 use crate::state::AppState;
@@ -27,7 +28,7 @@ fn file_name_and_parent(path: &str) -> (String, String) {
 }
 
 /// Detect macOS via `navigator.platform`.
-fn is_mac() -> bool {
+pub(super) fn is_mac() -> bool {
     js_sys::eval("navigator.platform.includes('Mac')")
         .ok()
         .and_then(|v| v.as_bool())
@@ -91,9 +92,7 @@ fn RecentSection(
                                                 on:click=handle_recent
                                                 title=folder_for_title.clone()
                                             >
-                                                <span class="recent-folder-icon" aria-hidden="true">
-                                                    "\u{2013}"
-                                                </span>
+                                                <Icon name=IconName::FolderOpen />
                                                 <span class="recent-folder-name">
                                                     {display_name}
                                                 </span>
@@ -144,9 +143,7 @@ fn RecentSection(
                                         on:click=handle_file_click
                                         title=file_for_title.clone()
                                     >
-                                        <span class="recent-folder-icon" aria-hidden="true">
-                                            "\u{2013}"
-                                        </span>
+                                        <Icon name=IconName::File />
                                         <span class="recent-folder-name">
                                             {display_name}
                                         </span>

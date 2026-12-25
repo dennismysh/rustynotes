@@ -2,6 +2,7 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use rustynotes_common::EditorMode;
 
+use crate::components::icon::{Icon, IconName};
 use crate::state::use_app_state;
 use crate::tauri_ipc;
 
@@ -128,7 +129,7 @@ pub fn OverflowMenu() -> impl IntoView {
                 title="More"
                 on:click=toggle_menu
             >
-                {"\u{22EF}"}
+                <Icon name=IconName::Ellipsis />
             </button>
             <Show when=move || open.get()>
                 <div class="overflow-menu" on:click=|ev: web_sys::MouseEvent| ev.stop_propagation()>

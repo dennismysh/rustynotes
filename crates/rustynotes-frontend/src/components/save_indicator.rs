@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use crate::components::icon::{Icon, IconName};
 use crate::state::{use_app_state, SaveStatus};
 
 fn filename_from_path(path: &str) -> &str {
@@ -22,28 +23,30 @@ pub fn SaveIndicator() -> impl IntoView {
 
     view! {
         <div class="toolbar-filename">
-            {move || {
-                let status = save_status.get();
-                let dirty = is_dirty.get();
-                match status {
-                    SaveStatus::Saving => {
-                        view! { <span class="save-indicator saving" aria-label="Saving">{"\u{21BB}"}</span> }.into_any()
+            <span class="status-slot">
+                {move || {
+                    let status = save_status.get();
+                    let dirty = is_dirty.get();
+                    match status {
+                        SaveStatus::Saving => {
+                            view! { <span class="save-indicator saving" aria-label="Saving"><Icon name=IconName::Refresh /></span> }.into_any()
+                        }
+                        SaveStatus::Saved => {
+                            view! { <span class="save-indicator saved" aria-label="Saved"><Icon name=IconName::Check /></span> }.into_any()
+                        }
+                        SaveStatus::Error(ref msg) => {
+                            let title = msg.clone();
+                            view! { <span class="save-indicator error" title=title aria-label="Save error"><Icon name=IconName::Alert /></span> }.into_any()
+                        }
+                        SaveStatus::Idle if dirty => {
+                            view! { <span class="dirty-indicator" aria-label="Unsaved changes" /> }.into_any()
+                        }
+                        _ => {
+                            view! { <span /> }.into_any()
+                        }
                     }
-                    SaveStatus::Saved => {
-                        view! { <span class="save-indicator saved" aria-label="Saved">{"\u{2713}"}</span> }.into_any()
-                    }
-                    SaveStatus::Error(ref msg) => {
-                        let title = msg.clone();
-                        view! { <span class="save-indicator error" title=title aria-label="Save error">{"\u{26A0}"}</span> }.into_any()
-                    }
-                    SaveStatus::Idle if dirty => {
-                        view! { <span class="dirty-indicator" aria-label="Unsaved changes" /> }.into_any()
-                    }
-                    _ => {
-                        view! { <span /> }.into_any()
-                    }
-                }
-            }}
+                }}
+            </span>
             <span
                 class="toolbar-filename-text"
                 title=move || active_file_path.get().unwrap_or_default()

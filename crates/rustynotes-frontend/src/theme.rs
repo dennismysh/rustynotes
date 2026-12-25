@@ -44,6 +44,25 @@ fn typography_css_prop(key: &str) -> String {
     }
 }
 
+/// Relative luminance (WCAG) of a `#rrggbb` colour.
+fn luminance(hex: &str) -> Option<f64> {
+    let digits = hex.strip_prefix('#').filter(|d| d.len() == 6 && d.is_ascii())?;
+    let channel = |i: usize| {
+        let value = f64::from(u8::from_str_radix(&digits[i..i + 2], 16).ok()?) / 255.0;
+        Some(if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) })
+    };
+    Some(0.2126 * channel(0)? + 0.7152 * channel(2)? + 0.0722 * channel(4)?)
+}
+
+/// Dark or white text, whichever contrasts more with `background`.
+fn text_on(background: &str) -> Option<&'static str> {
+    const DARK: &str = "#1e1e2e";
+    let bg = luminance(background)?;
+    let on_white = 1.05 / (bg + 0.05);
+    let on_dark = (bg + 0.05) / (luminance(DARK)? + 0.05);
+    Some(if on_dark > on_white { DARK } else { "#ffffff" })
+}
+
 /// Turn the Editor Font setting into a `font-family` value. A bare family name
 /// is quoted; a list or an already quoted name is used as typed.
 fn editor_font_family(setting: &str) -> String {
@@ -107,6 +126,12 @@ pub fn apply_theme(theme: &ThemeData, overrides: Option<&ThemeOverrides>) {
         for (k, v) in &ov.colors {
             let _ = style.set_property(&format!("--{k}"), v);
         }
+        // Keep text on a custom accent readable.
+        if !ov.colors.contains_key("accent-fg") {
+            if let Some(fg) = ov.colors.get("accent").and_then(|accent| text_on(accent)) {
+                let _ = style.set_property("--accent-fg", fg);
+            }
+        }
         for (k, v) in &ov.typography {
             let prop = typography_css_prop(k);
             let _ = style.set_property(&prop, v);
@@ -115,6 +140,14 @@ pub fn apply_theme(theme: &ThemeData, overrides: Option<&ThemeOverrides>) {
             let _ = style.set_property(&format!("--{k}"), v);
         }
     }
+
+    // --- native controls and scrollbars ---
+    let is_dark = overrides
+        .and_then(|ov| ov.colors.get("bg-primary"))
+        .or_else(|| theme.colors.get("bg-primary"))
+        .and_then(|bg| luminance(bg))
+        .is_some_and(|l| l < 0.18);
+    let _ = style.set_property("color-scheme", if is_dark { "dark" } else { "light" });
 
     // --- sync meta theme-color ---
     let bg_secondary = overrides
@@ -129,7 +162,14 @@ pub fn apply_theme(theme: &ThemeData, overrides: Option<&ThemeOverrides>) {
 
 #[cfg(test)]
 mod tests {
-    use super::editor_font_family;
+    use super::{editor_font_family, text_on};
+
+    #[test]
+    fn text_on_accent_contrasts() {
+        assert_eq!(text_on("#f9e2af"), Some("#1e1e2e"));
+        assert_eq!(text_on("#B0502A"), Some("#ffffff"));
+        assert_eq!(text_on("tomato"), None);
+    }
 
     #[test]
     fn blank_editor_font_uses_the_theme_monospace() {

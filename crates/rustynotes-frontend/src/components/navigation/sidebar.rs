@@ -3,6 +3,7 @@ use rustynotes_common::FileNode;
 use wasm_bindgen::JsCast;
 use web_sys::KeyboardEvent;
 
+use crate::components::icon::{Icon, IconName};
 use crate::save;
 use crate::state::use_app_state;
 
@@ -174,17 +175,7 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
     let capped_depth = depth.min(6);
     let padding_left = format!("{}px", 12 + capped_depth * 14);
 
-    let icon = move || {
-        if entry_is_dir {
-            if is_open() {
-                "\u{25BE}" // down triangle
-            } else {
-                "\u{25B8}" // right triangle
-            }
-        } else {
-            "\u{2013}" // en-dash
-        }
-    };
+    let icon = if entry_is_dir { IconName::ChevronRight } else { IconName::File };
 
     let aria_label = format!(
         "{}: {}",
@@ -201,6 +192,8 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
         >
             <div
                 class="tree-item"
+                class:folder=entry_is_dir
+                class:open=is_open
                 class:active=move || state.active_file_path.get().as_deref() == Some(&path_for_active)
                 style:padding-left=padding_left
                 on:click=handle_click
@@ -209,7 +202,7 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
                 role="button"
                 aria-label=aria_label_clone
             >
-                <span class="icon" aria-hidden="true">{icon}</span>
+                <Icon name=icon />
                 {
                     let title = entry_name.clone();
                     view! { <span class="name" title=title>{entry_name}</span> }

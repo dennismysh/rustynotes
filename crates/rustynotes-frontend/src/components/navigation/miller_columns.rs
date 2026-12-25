@@ -4,6 +4,7 @@ use web_sys::KeyboardEvent;
 
 use wasm_bindgen::prelude::*;
 
+use crate::components::icon::{Icon, IconName};
 use crate::save;
 use crate::state::{use_app_state, AppState};
 
@@ -273,11 +274,9 @@ pub fn MillerColumns() -> impl IntoView {
                                                     aria-selected=move || is_active.get().to_string()
                                                     aria-label=aria_label
                                                 >
-                                                    <span>{entry_name}</span>
+                                                    <span class="name" title=entry_name.clone()>{entry_name.clone()}</span>
                                                     <Show when=move || entry_is_dir>
-                                                        <span class="chevron" aria-hidden="true">
-                                                            "\u{25B8}"
-                                                        </span>
+                                                        <Icon name=IconName::ChevronRight />
                                                     </Show>
                                                 </div>
                                             }

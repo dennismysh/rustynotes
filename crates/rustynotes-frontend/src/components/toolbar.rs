@@ -5,6 +5,7 @@ use web_sys::KeyboardEvent;
 
 use rustynotes_common::EditorMode;
 
+use crate::components::icon::{Icon, IconName};
 use crate::state::{use_app_state, PendingAction, SaveStatus};
 use crate::tauri_ipc;
 
@@ -334,111 +335,122 @@ pub fn Toolbar() -> impl IntoView {
 
     view! {
         <div class="toolbar" on:mousedown=handle_drag on:dblclick=handle_dblclick>
-            <div class="titlebar-buttons">
-                <button class="titlebar-btn close" on:click=handle_close aria-label="Close" />
-                <button class="titlebar-btn minimize" on:click=handle_minimize aria-label="Minimize" />
-                <button class="titlebar-btn maximize" on:click=handle_maximize aria-label="Maximize" />
-            </div>
-            <button on:click=handle_open_folder>"Open Folder"</button>
-            // Update banner
-            <Show when=move || {
-                let s = update_status.get();
-                s != "idle" && s != "checking"
-            }>
-                <div class="update-banner" class:error=move || update_status.get() == "error">
-                    {move || {
-                        let s = update_status.get();
-                        match s.as_str() {
-                            "available" => {
-                                let v = update_version.get().unwrap_or_default();
-                                view! {
-                                    <span class="update-text">{format!("v{v} available")}</span>
-                                    <button class="update-btn" on:click=handle_update_click>"Update"</button>
-                                    <button class="update-dismiss" on:click=handle_dismiss_update>{"\u{00D7}"}</button>
-                                }.into_any()
-                            }
-                            "downloading" => {
-                                view! { <span class="update-text">"Downloading..."</span> }.into_any()
-                            }
-                            "installing" => {
-                                view! { <span class="update-text">"Installing..."</span> }.into_any()
-                            }
-                            "ready" => {
-                                view! {
-                                    <span class="update-text">"Update ready"</span>
-                                    <button class="update-btn" on:click=handle_restart_click>"Restart"</button>
-                                }.into_any()
-                            }
-                            "error" => {
-                                let msg = update_error_msg.get().unwrap_or_else(|| "Update failed".to_string());
-                                view! { <span class="update-text">{msg}</span> }.into_any()
-                            }
-                            _ => view! { <span /> }.into_any()
-                        }
-                    }}
+            <div class="toolbar-group">
+                <div class="titlebar-buttons">
+                    <button class="titlebar-btn close" on:click=handle_close aria-label="Close" />
+                    <button class="titlebar-btn minimize" on:click=handle_minimize aria-label="Minimize" />
+                    <button class="titlebar-btn maximize" on:click=handle_maximize aria-label="Maximize" />
                 </div>
-            </Show>
-            <div class="spacer" />
+                <button
+                    class="toolbar-icon-btn"
+                    on:click=handle_open_folder
+                    title="Open Folder"
+                    aria-label="Open Folder"
+                >
+                    <Icon name=IconName::FolderOpen />
+                </button>
+                // Update banner
+                <Show when=move || {
+                    let s = update_status.get();
+                    s != "idle" && s != "checking"
+                }>
+                    <div class="update-banner" class:error=move || update_status.get() == "error">
+                        {move || {
+                            let s = update_status.get();
+                            match s.as_str() {
+                                "available" => {
+                                    let v = update_version.get().unwrap_or_default();
+                                    view! {
+                                        <span class="update-text">{format!("v{v} available")}</span>
+                                        <button class="update-btn" on:click=handle_update_click>"Update"</button>
+                                        <button class="update-dismiss" on:click=handle_dismiss_update aria-label="Dismiss update"><Icon name=IconName::Close /></button>
+                                    }.into_any()
+                                }
+                                "downloading" => {
+                                    view! { <span class="update-text">"Downloading..."</span> }.into_any()
+                                }
+                                "installing" => {
+                                    view! { <span class="update-text">"Installing..."</span> }.into_any()
+                                }
+                                "ready" => {
+                                    view! {
+                                        <span class="update-text">"Update ready"</span>
+                                        <button class="update-btn" on:click=handle_restart_click>"Restart"</button>
+                                    }.into_any()
+                                }
+                                "error" => {
+                                    let msg = update_error_msg.get().unwrap_or_else(|| "Update failed".to_string());
+                                    view! { <span class="update-text">{msg}</span> }.into_any()
+                                }
+                                _ => view! { <span /> }.into_any()
+                            }
+                        }}
+                    </div>
+                </Show>
+            </div>
             <crate::components::save_indicator::SaveIndicator />
-            <div class="spacer" />
-            <div class="mode-switcher">
+            <div class="toolbar-group end">
+                <div class="mode-switcher">
+                    <button
+                        class:active=move || editor_mode.get() == EditorMode::Source
+                        on:click=move |_| editor_mode.set(EditorMode::Source)
+                        title="Source (\u{2318}1)"
+                    >
+                        "Source"
+                    </button>
+                    <button
+                        class:active=move || editor_mode.get() == EditorMode::Wysiwyg
+                        on:click=move |_| editor_mode.set(EditorMode::Wysiwyg)
+                        title="Rich Text (\u{2318}2)"
+                    >
+                        "Rich"
+                    </button>
+                    <button
+                        class:active=move || editor_mode.get() == EditorMode::Split
+                        on:click=move |_| editor_mode.set(EditorMode::Split)
+                        title="Split View (\u{2318}3)"
+                    >
+                        "Split"
+                    </button>
+                    <button
+                        class:active=move || editor_mode.get() == EditorMode::Preview
+                        on:click=move |_| editor_mode.set(EditorMode::Preview)
+                        title="Preview (\u{2318}4)"
+                    >
+                        "Preview"
+                    </button>
+                </div>
+                <Show when=move || export_status.get().is_some()>
+                    <span class="toolbar-status">
+                        {move || export_status.get().unwrap_or_default()}
+                    </span>
+                </Show>
                 <button
-                    class:active=move || editor_mode.get() == EditorMode::Source
-                    on:click=move |_| editor_mode.set(EditorMode::Source)
-                    title="Source (\u{2318}1)"
+                    class="toolbar-icon-btn"
+                    class:active=move || show_search.get()
+                    on:click=handle_search_toggle
+                    title=format!("Filter files ({search_shortcut})")
+                    aria-label="Filter files"
                 >
-                    "Source"
+                    <Icon name=IconName::Search />
                 </button>
                 <button
-                    class:active=move || editor_mode.get() == EditorMode::Wysiwyg
-                    on:click=move |_| editor_mode.set(EditorMode::Wysiwyg)
-                    title="Rich Text (\u{2318}2)"
+                    class="toolbar-icon-btn"
+                    on:click=handle_export
+                    title="Export as HTML"
+                    aria-label="Export as HTML"
                 >
-                    "Rich"
+                    <Icon name=IconName::Export />
                 </button>
                 <button
-                    class:active=move || editor_mode.get() == EditorMode::Split
-                    on:click=move |_| editor_mode.set(EditorMode::Split)
-                    title="Split View (\u{2318}3)"
+                    class="toolbar-icon-btn"
+                    on:click=handle_settings
+                    title="Settings"
+                    aria-label="Settings"
                 >
-                    "Split"
-                </button>
-                <button
-                    class:active=move || editor_mode.get() == EditorMode::Preview
-                    on:click=move |_| editor_mode.set(EditorMode::Preview)
-                    title="Preview (\u{2318}4)"
-                >
-                    "Preview"
+                    <Icon name=IconName::Settings />
                 </button>
             </div>
-            <Show when=move || export_status.get().is_some()>
-                <span class="toolbar-status">
-                    {move || export_status.get().unwrap_or_default()}
-                </span>
-            </Show>
-            <button
-                class="toolbar-icon-btn"
-                class:active=move || show_search.get()
-                on:click=handle_search_toggle
-                title=format!("Filter files ({search_shortcut})")
-                aria-label="Filter files"
-            >
-                "\u{2315}"
-            </button>
-            <button
-                class="toolbar-icon-btn"
-                on:click=handle_export
-                title="Export as HTML"
-            >
-                "\u{21E5}"
-            </button>
-            <button
-                class="toolbar-icon-btn"
-                on:click=handle_settings
-                title="Settings"
-            >
-                "\u{2699}"
-            </button>
         </div>
     }
 }

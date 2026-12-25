@@ -5,7 +5,7 @@ use rustynotes_common::{AppConfig, EditorMode, NavMode};
 
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
-use crate::components::onboarding::WelcomeEmptyState;
+use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::preview::preview::Preview;
 use crate::components::settings::SettingsWindow;
 use crate::components::single_file::SingleFileView;
@@ -132,6 +132,7 @@ fn MainView() -> impl IntoView {
                         EditorMode::Split => view! { <SplitPane /> }.into_any(),
                         EditorMode::Preview => view! { <Preview /> }.into_any(),
                     }}
+                    <NoFileHint />
                 </div>
             </div>
             <Show when=move || !has_folder()>

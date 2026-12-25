@@ -7,7 +7,7 @@ use leptos::prelude::*;
 fn reset_onboarding() {
     if let Some(window) = web_sys::window() {
         if let Ok(Some(storage)) = window.local_storage() {
-            let _ = storage.remove_item("rustynotes-onboarding");
+            let _ = storage.remove_item("rustynotes:onboarding");
         }
     }
 }
