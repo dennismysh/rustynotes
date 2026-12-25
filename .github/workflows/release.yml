@@ -13,7 +13,9 @@ permissions:
 
 jobs:
   build-macos:
-    runs-on: macos-latest
+    # Intel, because GitHub often has no free Apple silicon Mac (macos-latest)
+    # and then fails the build. The app is built for both either way.
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
