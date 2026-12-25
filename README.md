@@ -101,7 +101,7 @@ js/
   tiptap-session.js     Keeps a note's own text until it is really edited
   keep-source.js        Keeps the text of blocks the Rich editor did not change
   *.test.mjs            Tests for the files above (`pnpm test`)
-  bridge.bundle.js      Bundled output (esbuild)
+  bridge.bundle.js      Bundled output (esbuild, minified)
   bundle-vendor.sh      Build script for JS bundle
 ```
 

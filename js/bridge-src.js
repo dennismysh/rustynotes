@@ -6,7 +6,7 @@ import { keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { searchKeymap } from '@codemirror/search';
 import { sourceTheme } from './source-theme.js';
-import { openTipTap, tiptapText, updateTipTap } from './tiptap-session.js';
+import { openTipTap, updateTipTap } from './tiptap-session.js';
 
 window.RustyNotesBridge = {
   mountCodeMirror(element, content, _options, onChange) {
@@ -33,10 +33,6 @@ window.RustyNotesBridge = {
     }
   },
 
-  focusCodeMirror(handle) {
-    handle.view.focus();
-  },
-
   destroyCodeMirror(handle) {
     handle.view.destroy();
   },
@@ -44,12 +40,6 @@ window.RustyNotesBridge = {
   mountTipTap: openTipTap,
 
   updateTipTap,
-
-  getTipTapMarkdown: tiptapText,
-
-  focusTipTap(handle) {
-    handle.editor.commands.focus();
-  },
 
   destroyTipTap(handle) {
     handle.editor.destroy();
