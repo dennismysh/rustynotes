@@ -1,4 +1,5 @@
 pub mod source_editor;
+mod source_view;
 pub mod split_pane;
 pub mod wysiwyg_editor;
 

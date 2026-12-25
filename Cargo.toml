@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/rustynotes-common",
+    "crates/rustynotes-editor",
     "crates/rustynotes-frontend",
     "src-tauri",
 ]

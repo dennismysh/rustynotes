@@ -58,6 +58,9 @@ jobs:
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
 
+      - name: Run Source editor tests
+        run: cargo test --locked -p rustynotes-editor -p rustynotes-frontend
+
       - name: Check the frontend compiles
         run: cargo check --locked -p rustynotes-frontend --target wasm32-unknown-unknown
 
