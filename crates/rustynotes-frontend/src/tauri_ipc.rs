@@ -313,6 +313,15 @@ pub fn toggle_maximize_current_window() {
     call_current_window("toggleMaximize");
 }
 
+/// Whether a mouse event landed on a button inside a title bar, rather than on
+/// the bar itself. Dragging and double-click zoom belong to the bar only.
+pub fn is_on_button(ev: &web_sys::MouseEvent) -> bool {
+    ev.target()
+        .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+        .and_then(|el| el.closest("button").ok().flatten())
+        .is_some()
+}
+
 pub fn start_dragging() {
     call_current_window("startDragging");
 }

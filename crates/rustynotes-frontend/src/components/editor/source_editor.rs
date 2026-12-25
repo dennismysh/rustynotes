@@ -51,7 +51,6 @@ pub fn SourceEditor() -> impl IntoView {
             }) as Box<dyn Fn(String)>);
 
             let options = js_sys::Object::new();
-            let _ = js_sys::Reflect::set(&options, &"theme".into(), &"dark".into());
             let _ = js_sys::Reflect::set(&options, &"lineNumbers".into(), &true.into());
 
             let el_html: &web_sys::HtmlElement = el.unchecked_ref();

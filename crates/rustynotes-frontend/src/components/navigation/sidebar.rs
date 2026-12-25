@@ -40,35 +40,23 @@ fn filter_md_entries(entries: &[FileNode]) -> Vec<FileNode> {
         .collect()
 }
 
-/// Recursively filter entries whose name contains the query (case-insensitive).
+/// Whether a file's name, or any file inside a folder, contains the query
+/// (case-insensitive). An empty query matches everything.
+fn matches_query(entry: &FileNode, query: &str) -> bool {
+    if query.is_empty() {
+        true
+    } else if entry.is_dir {
+        entry
+            .children
+            .as_ref()
+            .is_some_and(|children| children.iter().any(|c| matches_query(c, query)))
+    } else {
+        entry.name.to_lowercase().contains(&query.to_lowercase())
+    }
+}
+
 fn filter_by_query(entries: &[FileNode], query: &str) -> Vec<FileNode> {
-    let q = query.to_lowercase();
-    entries
-        .iter()
-        .filter_map(|entry| {
-            if entry.is_dir {
-                let filtered = entry
-                    .children
-                    .as_ref()
-                    .map(|c| filter_by_query(c, &q))
-                    .unwrap_or_default();
-                if filtered.is_empty() {
-                    None
-                } else {
-                    Some(FileNode {
-                        name: entry.name.clone(),
-                        path: entry.path.clone(),
-                        is_dir: true,
-                        children: Some(filtered),
-                    })
-                }
-            } else if entry.name.to_lowercase().contains(&q) {
-                Some(entry.clone())
-            } else {
-                None
-            }
-        })
-        .collect()
+    entries.iter().filter(|e| matches_query(e, query)).cloned().collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -79,6 +67,14 @@ fn filter_by_query(entries: &[FileNode], query: &str) -> Vec<FileNode> {
 fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
     let state = use_app_state();
     let expanded = RwSignal::new(false);
+    let search_query = state.search_query;
+    // While a filter is active, folders stay open so that matches are visible.
+    let is_open = move || expanded.get() || !search_query.get().is_empty();
+    let toggle = move || {
+        if search_query.get_untracked().is_empty() {
+            expanded.update(|v| *v = !*v);
+        }
+    };
 
     let entry_path = entry.path.clone();
     let entry_name = entry.name.clone();
@@ -92,7 +88,7 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
     let state_for_click = state.clone();
     let handle_click = move |_| {
         if entry_is_dir {
-            expanded.update(|v| *v = !*v);
+            toggle();
         } else {
             save::guard_file_switch(&state_for_click, path_for_click.clone());
         }
@@ -105,7 +101,7 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
             ev.prevent_default();
             // Simulate click by dispatching the same logic
             if entry_is_dir {
-                expanded.update(|v| *v = !*v);
+                toggle();
             } else {
                 save::guard_file_switch(&state_for_keydown, entry_path.clone());
             }
@@ -180,7 +176,7 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
 
     let icon = move || {
         if entry_is_dir {
-            if expanded.get() {
+            if is_open() {
                 "\u{25BE}" // down triangle
             } else {
                 "\u{25B8}" // right triangle
@@ -201,7 +197,7 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
     view! {
         <div
             role="treeitem"
-            aria-expanded=move || if entry_is_dir { Some(expanded.get().to_string()) } else { None }
+            aria-expanded=move || if entry_is_dir { Some(is_open().to_string()) } else { None }
         >
             <div
                 class="tree-item"
@@ -219,13 +215,18 @@ fn TreeNode(entry: FileNode, depth: usize) -> AnyView {
                     view! { <span class="name" title=title>{entry_name}</span> }
                 }
             </div>
-            <Show when=move || entry_is_dir && expanded.get()>
+            <Show when=move || entry_is_dir && is_open()>
                 {
                     let children_inner = children.clone();
                     view! {
                         <div class="tree-children" role="group">
                             <For
-                                each=move || children_inner.clone().unwrap_or_default()
+                                each=move || {
+                                    filter_by_query(
+                                        children_inner.as_deref().unwrap_or_default(),
+                                        &search_query.get(),
+                                    )
+                                }
                                 key=|item| item.path.clone()
                                 children=move |item| {
                                     view! { <TreeNode entry=item depth=depth+1 /> }
@@ -250,12 +251,7 @@ pub fn Sidebar() -> impl IntoView {
 
     let filtered_tree = Memo::new(move |_| {
         let tree = filter_md_entries(&state.file_tree.get());
-        let q = state.search_query.get();
-        if q.is_empty() {
-            tree
-        } else {
-            filter_by_query(&tree, &q)
-        }
+        filter_by_query(&tree, &state.search_query.get())
     });
 
     view! {
@@ -317,5 +313,34 @@ pub fn Sidebar() -> impl IntoView {
                 </Show>
             </div>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(name: &str, children: Option<Vec<FileNode>>) -> FileNode {
+        FileNode {
+            name: name.into(),
+            path: name.into(),
+            is_dir: children.is_some(),
+            children,
+        }
+    }
+
+    #[test]
+    fn filter_keeps_folders_with_a_match_inside() {
+        let tree = vec![
+            node("Papers", Some(vec![node("2026", Some(vec![node("Reading.md", None)]))])),
+            node("Projects", Some(vec![node("roadmap.md", None)])),
+            node("log.md", None),
+        ];
+        let names = |q: &str| -> Vec<String> {
+            filter_by_query(&tree, q).into_iter().map(|e| e.name).collect()
+        };
+        assert_eq!(names("reading"), ["Papers"]);
+        assert_eq!(names("LOG"), ["log.md"]);
+        assert_eq!(names(""), ["Papers", "Projects", "log.md"]);
     }
 }

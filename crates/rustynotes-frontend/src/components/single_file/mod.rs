@@ -47,8 +47,7 @@ pub fn SingleFileView() -> impl IntoView {
                 match tauri_ipc::get_config().await {
                     Ok(config) => {
                         // Apply theme before showing window to prevent flash
-                        let theme = crate::theme::resolve_theme(&config.theme.active);
-                        crate::theme::apply_theme(&theme, Some(&config.theme.overrides));
+                        crate::theme::apply_config(&config);
                         state.app_config.set(Some(config));
                         // Load the file specified in the query param
                         if let Some(path) = read_path_param() {
@@ -91,8 +90,7 @@ pub fn SingleFileView() -> impl IntoView {
     {
         let state = state.clone();
         tauri_ipc::listen_config_changed(move |config| {
-            let theme = crate::theme::resolve_theme(&config.theme.active);
-            crate::theme::apply_theme(&theme, Some(&config.theme.overrides));
+            crate::theme::apply_config(&config);
             state.app_config.set(Some(config));
         });
     }

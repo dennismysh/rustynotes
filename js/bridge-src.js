@@ -2,24 +2,24 @@
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
 import { markdown } from '@codemirror/lang-markdown';
-import { oneDark } from '@codemirror/theme-one-dark';
 import { keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { searchKeymap } from '@codemirror/search';
+import { sourceTheme } from './source-theme.js';
 import { openTipTap, tiptapText, updateTipTap } from './tiptap-session.js';
 
 window.RustyNotesBridge = {
-  mountCodeMirror(element, content, options, onChange) {
+  mountCodeMirror(element, content, _options, onChange) {
     const extensions = [
       basicSetup,
       markdown(),
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
       history(),
+      sourceTheme,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) onChange(update.state.doc.toString());
       }),
     ];
-    if (options.theme === 'dark') extensions.push(oneDark);
     const newState = (doc) => EditorState.create({ doc, extensions });
     return { view: new EditorView({ state: newState(content), parent: element }), newState };
   },

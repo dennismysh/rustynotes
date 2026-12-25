@@ -10,7 +10,7 @@ use crate::components::settings::categories::{
 use crate::components::settings::settings_sidebar::{SettingsCategory, SettingsSidebar};
 use crate::components::titlebar::TitleBar;
 use crate::tauri_ipc;
-use crate::theme::{apply_theme, resolve_theme};
+use crate::theme::apply_config;
 
 fn categories() -> Vec<SettingsCategory> {
     vec![
@@ -33,8 +33,7 @@ pub fn SettingsWindow() -> impl IntoView {
         leptos::task::spawn_local(async move {
             match tauri_ipc::get_config().await {
                 Ok(config) => {
-                    let theme = resolve_theme(&config.theme.active);
-                    apply_theme(&theme, Some(&config.theme.overrides));
+                    apply_config(&config);
                 }
                 Err(e) => {
                     web_sys::console::error_1(&format!("get_config: {e}").into());

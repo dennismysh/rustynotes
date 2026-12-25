@@ -88,7 +88,7 @@ body, #root, main {
   overflow: hidden;
   font-family: var(--font-body);
   font-size: var(--font-size);
-  line-height: var(--line-height);
+  line-height: 1.6;
   color: var(--text-primary);
   background: var(--bg-primary);
 }
@@ -170,7 +170,8 @@ body, #root, main {
   cursor: default;
 }
 
-.toolbar button:not(.titlebar-btn) {
+/* :where() keeps these defaults weaker than the specific buttons below. */
+.toolbar :where(button:not(.titlebar-btn)) {
   background: none;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -181,13 +182,7 @@ body, #root, main {
   font-family: var(--font-body);
 }
 
-.toolbar button:hover { background: var(--bg-tertiary); }
-
-.toolbar button.active {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: var(--accent);
-}
+.toolbar :where(button:not(.titlebar-btn):hover) { background: var(--bg-tertiary); }
 
 .toolbar .spacer { flex: 1; }
 
@@ -259,7 +254,7 @@ body, #root, main {
 
 .toolbar .mode-switcher button:last-child { border-right: none; }
 .toolbar .mode-switcher button:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-.toolbar .mode-switcher button.active { border-color: var(--border); }
+.toolbar .mode-switcher button.active { background: var(--accent); color: var(--accent-fg); }
 
 /* Update banner */
 .update-banner {
@@ -303,7 +298,12 @@ body, #root, main {
 
 .update-dismiss:hover { opacity: 1; }
 
-.update-error { color: var(--error); }
+/* A plain pill: error text is unreadable on the accent colour. */
+.update-banner.error {
+  background: var(--bg-primary);
+  box-shadow: inset 0 0 0 1px var(--error);
+  color: var(--text-primary);
+}
 
 /* ===== Sidebar ===== */
 
@@ -651,13 +651,8 @@ body, #root, main {
 /* ===== CodeMirror ===== */
 
 .source-editor { height: 100%; overflow: hidden; }
-.cm-editor { height: 100%; font-family: var(--font-mono); font-size: var(--font-size); line-height: var(--line-height); }
+.cm-editor { height: 100%; font-size: var(--font-size); }
 .cm-editor .cm-content { padding: var(--space-xl) 40px var(--space-lg); }
-.cm-editor .cm-gutters {
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border);
-  color: var(--text-muted);
-}
 
 /* ===== WYSIWYG Editor ===== */
 
@@ -790,9 +785,10 @@ body, #root, main {
   text-transform: capitalize;
 }
 
-/* ===== Shiki Code Blocks ===== */
+/* ===== Highlighted Code Blocks (token colours are in code.css) ===== */
 
 .shiki-wrapper pre {
+  background: var(--bg-secondary);
   border-radius: 8px;
   padding: 16px;
   overflow-x: auto;
@@ -919,7 +915,9 @@ body, #root, main {
 /* ===== Nav Mode Adjustments ===== */
 
 .app-shell.nav-miller .sidebar { width: min(500px, 50vw); }
-.app-shell.nav-breadcrumb .sidebar { display: none; }
+.app-shell.nav-breadcrumb .app-body { flex-direction: column; }
+.app-shell.nav-breadcrumb .content-area { min-height: 0; }
+.app-shell.nav-breadcrumb .breadcrumb-bar { flex-shrink: 0; }
 
 /* Save status indicators */
 .save-indicator {
@@ -1034,18 +1032,18 @@ body, #root, main {
   padding: 40px;
   height: 100%;
   text-align: center;
-  color: var(--fg-muted, #888);
+  color: var(--text-secondary);
 }
 .single-file-error h2 {
   margin: 0;
   font-size: 18px;
-  color: var(--fg-default, #ddd);
+  color: var(--text-primary);
 }
 .single-file-error button {
   padding: 6px 16px;
-  background: var(--surface-1, #2a2a2a);
-  border: 1px solid var(--border-subtle, #3a3a3a);
-  color: var(--fg-default, #ddd);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
   border-radius: 4px;
   cursor: pointer;
 }
@@ -1067,13 +1065,13 @@ body, #root, main {
   -webkit-app-region: no-drag;
   background: transparent;
   border: 0;
-  color: var(--fg-muted, #888);
+  color: var(--text-secondary);
   font-size: 18px;
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 4px;
 }
-.slim-titlebar-overflow:hover { background: var(--surface-1, #2a2a2a); color: var(--fg-default, #ddd); }
+.slim-titlebar-overflow:hover { background: var(--surface-hover); color: var(--text-primary); }
 
 /* Overflow menu */
 .overflow-menu-wrapper { position: relative; -webkit-app-region: no-drag; }
@@ -1082,10 +1080,10 @@ body, #root, main {
   right: 0;
   top: 32px;
   min-width: 200px;
-  background: var(--surface-1, #2a2a2a);
-  border: 1px solid var(--border-subtle, #3a3a3a);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  box-shadow: 0 8px 24px var(--shadow-color);
   padding: 4px;
   z-index: 100;
 }
@@ -1096,15 +1094,15 @@ body, #root, main {
   padding: 6px 10px;
   border: 0;
   background: transparent;
-  color: var(--fg-default, #ddd);
+  color: var(--text-primary);
   font-size: 13px;
   cursor: pointer;
   border-radius: 4px;
 }
-.overflow-menu .overflow-item:hover { background: var(--surface-2, #333); }
+.overflow-menu .overflow-item:hover { background: var(--surface-hover); }
 .overflow-menu .overflow-sep {
   height: 1px;
-  background: var(--border-subtle, #3a3a3a);
+  background: var(--border);
   margin: 4px 0;
 }
 .empty-state-actions {
@@ -1114,16 +1112,16 @@ body, #root, main {
 }
 .empty-state-cta.secondary {
   background: transparent;
-  border: 1px solid var(--border-subtle, #3a3a3a);
-  color: var(--fg-default, #ddd);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
 }
 .empty-state-cta.secondary:hover {
-  background: var(--surface-1, #2a2a2a);
+  background: var(--surface-hover);
 }
 .recent-subheading {
   font-size: 11px;
   font-weight: 600;
-  color: var(--fg-muted, #888);
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin: 10px 0 4px;
