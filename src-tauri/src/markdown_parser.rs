@@ -2,7 +2,7 @@ use crate::math::render_math;
 use comrak::{markdown_to_html, Options};
 use once_cell::sync::Lazy;
 use syntect::html::{ClassStyle, ClassedHTMLGenerator};
-use syntect::parsing::{SyntaxReference, SyntaxSet};
+use syntect::parsing::{ParseState, ScopeStack, SyntaxReference, SyntaxSet};
 use syntect::util::LinesWithEndings;
 
 static SYNTAX_SET: Lazy<SyntaxSet> = Lazy::new(SyntaxSet::load_defaults_newlines);
@@ -84,9 +84,66 @@ fn highlight(code: &str, syntax: &SyntaxReference) -> Result<String, syntect::Er
     Ok(generator.finalize())
 }
 
+/// The colours of `code` for the Rich editor: how many bytes, and the class
+/// for them, as in Preview. Nothing for an unknown language.
+pub fn code_colours(language: &str, code: &str) -> Vec<(usize, String)> {
+    let Some(syntax) = SYNTAX_SET.find_syntax_by_token(language) else { return Vec::new() };
+    let mut state = ParseState::new(syntax);
+    let mut stack = ScopeStack::new();
+    let mut colours: Vec<(usize, String)> = Vec::new();
+    for line in LinesWithEndings::from(code) {
+        let Ok(changes) = state.parse_line(line, &SYNTAX_SET) else { return Vec::new() };
+        let mut at = 0;
+        // Everything up to a change has the scopes from before it.
+        let end = (line.len(), None);
+        for (to, change) in changes.iter().map(|(to, change)| (*to, Some(change))).chain([end]) {
+            if to > at {
+                let class = class_of(&stack);
+                match colours.last_mut().filter(|(_, last)| *last == class) {
+                    Some((len, _)) => *len += to - at,
+                    None => colours.push((to - at, class)),
+                }
+                at = to;
+            }
+            if change.is_some_and(|change| stack.apply(change).is_err()) {
+                return Vec::new();
+            }
+        }
+    }
+    colours
+}
+
+/// The innermost scope that `styles/code.css` has a colour for.
+fn class_of(stack: &ScopeStack) -> String {
+    const COLOURED: &[&str] = &[
+        "comment", "keyword", "storage", "constant.language", "constant.numeric", "string", "entity.name", "entity.other.attribute-name",
+        "support.function", "support.type",
+    ];
+    let scope = stack.scopes.iter().rev().map(|scope| scope.build_string());
+    let scope = scope.into_iter().find(|scope| COLOURED.iter().any(|coloured| scope.starts_with(coloured)));
+    scope.map_or_else(String::new, |scope| {
+        scope.split('.').map(|part| format!("syn-{part}")).collect::<Vec<_>>().join(" ")
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_code_colours_cover_the_code() {
+        let code = "// é\nlet a = \"<b>\";\n";
+        let colours = code_colours("rust", code);
+        assert_eq!(colours.iter().map(|(len, _)| len).sum::<usize>(), code.len());
+        assert!(colours[0].1.starts_with("syn-comment"));
+        let mut at = 0;
+        let string = colours.iter().find(|(len, class)| {
+            at += len;
+            class.contains("syn-string") && code[at - len..at].contains("<b>")
+        });
+        assert!(string.is_some(), "{colours:?}");
+        assert!(code_colours("nonsense", code).is_empty());
+    }
 
     #[test]
     fn test_basic_markdown() {

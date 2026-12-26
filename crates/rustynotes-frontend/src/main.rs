@@ -1,5 +1,4 @@
 mod app;
-mod bridge;
 mod components;
 mod save;
 mod state;

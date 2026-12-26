@@ -2,6 +2,7 @@
 members = [
     "crates/rustynotes-common",
     "crates/rustynotes-editor",
+    "crates/rustynotes-rich",
     "crates/rustynotes-frontend",
     "src-tauri",
 ]

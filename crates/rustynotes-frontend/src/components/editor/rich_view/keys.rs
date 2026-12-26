@@ -1,0 +1,131 @@
+//! Keyboard shortcuts.
+
+use std::rc::Rc;
+
+use rustynotes_rich::{Format, Kind, ListKind, Pos, Selection};
+use web_sys::KeyboardEvent;
+
+use super::View;
+
+impl View {
+    pub(super) fn key(self: &Rc<Self>, event: &KeyboardEvent) {
+        // 229 is a key that an input method is handling.
+        if event.is_composing() || event.key_code() == 229 {
+            return;
+        }
+        self.follow_selection();
+        let (command, other) =
+            if self.mac { (event.meta_key(), event.ctrl_key()) } else { (event.ctrl_key(), event.meta_key()) };
+        if other {
+            return;
+        }
+        let handled = if command {
+            self.command(event)
+        } else if event.alt_key() {
+            false
+        } else {
+            self.plain_key(event)
+        };
+        if handled {
+            event.prevent_default();
+            // The app has shortcuts with some of the same keys.
+            event.stop_propagation();
+        }
+    }
+
+    fn command(self: &Rc<Self>, event: &KeyboardEvent) -> bool {
+        let (alt, shift) = (event.alt_key(), event.shift_key());
+        // Alt and Shift change what a key types, so go by its place then.
+        let code = event.code();
+        let key = match code.strip_prefix("Digit").filter(|_| alt || shift) {
+            Some(digit) => digit.to_owned(),
+            None if alt => code.strip_prefix("Key").unwrap_or(&code).to_lowercase(),
+            None => event.key().to_lowercase(),
+        };
+        match (key.as_str(), alt, shift) {
+            ("z", false, false) => self.edit(|rich| rich.undo()),
+            ("z", false, true) => self.edit(|rich| rich.redo()),
+            ("y", false, false) if !self.mac => self.edit(|rich| rich.redo()),
+            ("b", false, false) => self.format(Format::Strong),
+            ("i", false, false) => self.format(Format::Emphasis),
+            ("e", false, false) => self.format(Format::Code),
+            ("s", false, true) => self.format(Format::Strike),
+            // There is no markdown for it, and the browser would do it.
+            ("u", false, false) => true,
+            ("b", false, true) => self.edit(|rich| rich.toggle_quote()),
+            ("7", false, true) => self.edit(|rich| rich.toggle_list(ListKind::Numbers)),
+            ("8", false, true) => self.edit(|rich| rich.toggle_list(ListKind::Bullets)),
+            ("9", false, true) => self.edit(|rich| rich.toggle_list(ListKind::Tasks)),
+            ("0", true, false) => self.edit(|rich| rich.set_kind(Kind::Paragraph)),
+            ("1" | "2" | "3" | "4" | "5" | "6", true, false) => {
+                let level = key.as_bytes()[0] - b'0';
+                self.edit(|rich| rich.set_kind(Kind::Heading(level)))
+            }
+            ("c", true, false) => self.edit(|rich| rich.set_kind(Kind::code(""))),
+            ("enter", false, _) => self.edit(|rich| rich.insert_break()),
+            _ => return false,
+        };
+        true
+    }
+
+    fn plain_key(self: &Rc<Self>, event: &KeyboardEvent) -> bool {
+        let shift = event.shift_key();
+        let (kind, selection, just_ran) = {
+            let state = self.state.borrow();
+            let selection = state.rich.selection();
+            (state.rich.leaf(selection.head.leaf).kind.clone(), selection, state.rich.just_ran_shortcut())
+        };
+        match event.key().as_str() {
+            // What a typing shortcut did may not be what was wanted.
+            "Backspace" if just_ran => self.edit(|rich| rich.undo()),
+            "Tab" => self.tab(&kind, shift),
+            // Safari does not always say that it is about to insert a line,
+            // such as at the second Enter after some typing.
+            "Enter" => {
+                self.edit(|rich| if shift { rich.insert_break() } else { rich.split() });
+                true
+            }
+            "ArrowUp" | "ArrowLeft" if kind == Kind::Rule && !shift && selection.head.leaf > 0 => {
+                let leaf = selection.head.leaf - 1;
+                self.go_to(|view| Pos::new(leaf, view.rich.leaf(leaf).text.len()))
+            }
+            "ArrowDown" | "ArrowRight" if kind == Kind::Rule && !shift => {
+                self.go_to(|_| Pos::new(selection.head.leaf + 1, 0))
+            }
+            _ => false,
+        }
+    }
+
+    fn go_to(self: &Rc<Self>, pos: impl FnOnce(&super::State) -> Pos) -> bool {
+        {
+            let mut state = self.state.borrow_mut();
+            let pos = pos(&state);
+            state.rich.select(Selection::cursor(pos));
+            self.show_selection(&mut state);
+        }
+        self.scroll_to_cursor();
+        true
+    }
+
+    fn tab(self: &Rc<Self>, kind: &Kind, shift: bool) -> bool {
+        match kind {
+            Kind::Cell => {
+                self.edit(|rich| rich.move_cell(!shift));
+                true
+            }
+            Kind::Code { .. } | Kind::Raw(_) => shift || self.edit(|rich| rich.insert_text("  ")),
+            // Elsewhere Tab goes on to the next control, as in any page.
+            _ => {
+                let in_list = self.state.borrow().rich.in_list();
+                if in_list {
+                    self.edit(|rich| if shift { rich.outdent() } else { rich.indent() });
+                }
+                in_list
+            }
+        }
+    }
+
+    pub(super) fn format(self: &Rc<Self>, format: Format) -> bool {
+        self.edit(|rich| rich.toggle_format(format))
+    }
+}

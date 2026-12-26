@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 rustynotes-common = { path = "../rustynotes-common" }
 rustynotes-editor = { path = "../rustynotes-editor" }
+rustynotes-rich = { path = "../rustynotes-rich" }
 leptos = { version = "0.7", features = ["csr"] }
 leptos_router = "0.7"
 wasm-bindgen = "0.2"
@@ -17,7 +18,8 @@ web-sys = { version = "0.3", features = [
     "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "CompositionEvent",
     "ClipboardEvent", "DataTransfer", "DragEvent", "DomRect", "DomRectList",
     "Range", "ResizeObserver", "DomTokenList", "Performance", "Navigator",
-    "FocusOptions", "FontFaceSet", "HtmlCollection", "AddEventListenerOptions",
+    "FocusOptions", "Selection", "Text", "CharacterData", "DocumentFragment",
+    "DomParser", "SupportedType", "CaretPosition", "FontFaceSet", "HtmlCollection", "AddEventListenerOptions",
 ] }
 js-sys = "0.3"
 serde = { version = "1", features = ["derive"] }

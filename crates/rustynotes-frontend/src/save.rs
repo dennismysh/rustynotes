@@ -423,23 +423,12 @@ pub fn run_action(state: &AppState, action: PendingAction) {
 
 /// Put freshly read file content into the editor as a clean document.
 pub fn show_document(state: &AppState, path: String, content: String) {
-    // Suppress dirty flag while the editor processes the new content.
-    // TipTap normalizes markdown on parse, which fires onChange even though
-    // the user didn't edit anything.
-    state.suppress_dirty.set(true);
     state.active_file_path.set(Some(path));
     state.disk_content.set(Some(content.clone()));
     state.disk_conflict.set(false);
     state.active_file_content.set(content);
     state.is_dirty.set(false);
     state.save_status.set(SaveStatus::Idle);
-
-    // Clear suppression after a short delay to let the editor's onChange settle.
-    let suppress_dirty = state.suppress_dirty;
-    gloo_timers::callback::Timeout::new(100, move || {
-        suppress_dirty.set(false);
-    })
-    .forget();
 }
 
 /// Load a file by path into the editor state. The current document stays in

@@ -3,4 +3,4 @@ target = "index.html"
 dist = "dist"
 
 [watch]
-watch = ["crates/rustynotes-frontend/src", "js", "styles"]
+watch = ["crates/rustynotes-frontend/src", "crates/rustynotes-editor/src", "crates/rustynotes-rich/src", "styles"]

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use rustynotes_editor::{Change, Changes, EditKind, Range, Selection};
 use web_sys::{ClipboardEvent, CompositionEvent, Event, FocusEvent, InputEvent, KeyboardEvent};
 
-use super::dom::Listener;
+use super::super::dom::Listener;
 use super::{Scroll, State, View};
 
 /// More selected text than this is not put in the text box.

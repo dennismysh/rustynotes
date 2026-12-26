@@ -104,6 +104,7 @@ pub fn run() {
             commands::config::open_settings,
             commands::export::export_file,
             commands::markdown::parse_markdown,
+            commands::markdown::highlight_code,
             watch_folder,
             commands::unsaved::set_window_dirty,
             commands::unsaved::cancel_exit,

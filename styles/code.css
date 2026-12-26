@@ -1,4 +1,4 @@
-/* Token colours for code blocks in Preview and exported HTML. The classes are
+/* Token colours for code blocks in Rich, Preview and exported HTML. The classes are
    syntect scopes, prefixed in src-tauri/src/markdown_parser.rs. */
 .syn-comment { color: var(--text-muted); font-style: italic; }
 .syn-keyword, .syn-storage, .syn-constant.syn-language { color: var(--accent); }
@@ -6,5 +6,5 @@
 .syn-constant.syn-numeric, .syn-entity.syn-other.syn-attribute-name { color: var(--alert-warning); }
 .syn-entity.syn-name.syn-function, .syn-support.syn-function { color: var(--alert-important); }
 .syn-entity.syn-name.syn-tag, .syn-entity.syn-name.syn-type, .syn-support.syn-type { color: var(--alert-caution); }
-/* Operators and punctuation stay plain, as they are in Rich. */
+/* Operators and punctuation stay plain. */
 .syn-keyword.syn-operator { color: inherit; }
