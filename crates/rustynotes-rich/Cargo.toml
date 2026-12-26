@@ -1,0 +1,12 @@
+[package]
+name = "rustynotes-rich"
+version = "0.1.0"
+edition = "2021"
+description = "The Rich editor's document, markdown reading and writing, commands and history, without a screen"
+
+[dependencies]
+pulldown-cmark = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+# What Preview reads notes with.
+comrak = { version = "0.51", default-features = false }
