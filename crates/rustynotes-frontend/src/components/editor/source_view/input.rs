@@ -5,7 +5,7 @@ use std::rc::Rc;
 use rustynotes_editor::{Change, Changes, EditKind, Editor, Range, Selection};
 use web_sys::{ClipboardEvent, CompositionEvent, Event, FocusEvent, InputEvent, KeyboardEvent};
 
-use super::dom::Listener;
+use super::super::dom::Listener;
 use super::{Scroll, State, View};
 
 /// The most text to put in the text box, in bytes. Of a longer selection it

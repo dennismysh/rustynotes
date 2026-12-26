@@ -12,7 +12,7 @@ use rustynotes_editor::{style, Editor, Spans};
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 
-use super::dom::{element, escape_into};
+use super::super::dom::{element, escape_into};
 
 /// Rows in a new chunk. One that grows to over twice this is split.
 const CHUNK: usize = 64;

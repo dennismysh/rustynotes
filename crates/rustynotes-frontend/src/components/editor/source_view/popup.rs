@@ -3,7 +3,7 @@
 use rustynotes_editor::Completions;
 use web_sys::HtmlElement;
 
-use super::dom::{element, escape_into, now};
+use super::super::dom::{element, escape_into, now};
 use super::{Scroll, State, View};
 
 /// Accepting right as the list appears is most likely an accident.

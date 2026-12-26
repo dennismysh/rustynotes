@@ -6,7 +6,7 @@ use gloo_timers::callback::{Interval, Timeout};
 use rustynotes_editor::{EditKind, Editor, Range, Selection};
 use web_sys::{DragEvent, KeyboardEvent, MouseEvent};
 
-use super::dom::{closest, Listener};
+use super::super::dom::{closest, Listener};
 use super::{Scroll, State, View};
 
 /// How far the mouse moves before a press becomes a drag.

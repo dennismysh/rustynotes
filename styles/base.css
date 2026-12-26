@@ -415,42 +415,41 @@ body, #root, main {
 .tree-children { padding-left: 0; }
 
 /* ===== Shared Markdown Content ===== */
-/* These rules apply to both the Comrak preview (.markdown-content)
-   and the TipTap WYSIWYG editor (.wysiwyg-editor .tiptap) so that
-   switching between Rich / Split / Preview looks consistent. */
+/* For Preview (.markdown-content) and the Rich editor (.rich-text), so that
+   switching between Rich, Split and Preview looks the same. */
 
 .markdown-content h1, .markdown-content h2, .markdown-content h3,
 .markdown-content h4, .markdown-content h5, .markdown-content h6,
-.wysiwyg-editor .tiptap h1, .wysiwyg-editor .tiptap h2, .wysiwyg-editor .tiptap h3,
-.wysiwyg-editor .tiptap h4, .wysiwyg-editor .tiptap h5, .wysiwyg-editor .tiptap h6 {
+.rich-text h1, .rich-text h2, .rich-text h3,
+.rich-text h4, .rich-text h5, .rich-text h6 {
   line-height: 1.25;
 }
 
-.markdown-content h1, .wysiwyg-editor .tiptap h1 { font-size: 2.2em; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 1.2em 0 0.5em; }
-.markdown-content h2, .wysiwyg-editor .tiptap h2 { font-size: 1.65em; font-weight: 600; letter-spacing: -0.01em; margin: 1.4em 0 0.45em; }
-.markdown-content h3, .wysiwyg-editor .tiptap h3 { font-size: 1.3em; font-weight: 600; margin: 1.3em 0 0.4em; }
-.markdown-content h4, .wysiwyg-editor .tiptap h4 { font-size: 1.1em; font-weight: 600; margin: 1.2em 0 0.35em; }
-.markdown-content h5, .wysiwyg-editor .tiptap h5 { font-size: 0.9em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 1.2em 0 0.35em; }
-.markdown-content h6, .wysiwyg-editor .tiptap h6 { font-size: 0.85em; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.03em; margin: 1.2em 0 0.35em; }
-.markdown-content p, .wysiwyg-editor .tiptap p { margin: 0.85em 0; }
+.markdown-content h1, .rich-text h1 { font-size: 2.2em; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 1.2em 0 0.5em; }
+.markdown-content h2, .rich-text h2 { font-size: 1.65em; font-weight: 600; letter-spacing: -0.01em; margin: 1.4em 0 0.45em; }
+.markdown-content h3, .rich-text h3 { font-size: 1.3em; font-weight: 600; margin: 1.3em 0 0.4em; }
+.markdown-content h4, .rich-text h4 { font-size: 1.1em; font-weight: 600; margin: 1.2em 0 0.35em; }
+.markdown-content h5, .rich-text h5 { font-size: 0.9em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 1.2em 0 0.35em; }
+.markdown-content h6, .rich-text h6 { font-size: 0.85em; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.03em; margin: 1.2em 0 0.35em; }
+.markdown-content p, .rich-text p { margin: 0.85em 0; }
 .markdown-content ul, .markdown-content ol,
-.wysiwyg-editor .tiptap ul, .wysiwyg-editor .tiptap ol { margin: 0.85em 0; padding-left: 2em; }
+.rich-text ul, .rich-text ol { margin: 0.85em 0; padding-left: 2em; }
 
 /* First child in content should not have top margin */
-.markdown-content > :first-child, .wysiwyg-editor .tiptap > :first-child { margin-top: 0; }
+.markdown-content > :first-child, .rich-text > :first-child { margin-top: 0; }
 /* Rich wraps every item in a paragraph. Only gaps between paragraphs inside one
    item are kept, so lists are as tight as in Preview. */
-.wysiwyg-editor .tiptap li p { margin: 0; }
-.wysiwyg-editor .tiptap li p + p { margin-top: 0.85em; }
+.rich-text li p { margin: 0; }
+.rich-text li p + p { margin-top: 0.85em; }
 
-.markdown-content code, .wysiwyg-editor .tiptap code {
+.markdown-content code, .rich-text code {
   background: var(--bg-tertiary);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
-.markdown-content pre, .wysiwyg-editor .tiptap pre {
+.markdown-content pre, .rich-text pre {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -458,31 +457,31 @@ body, #root, main {
   overflow-x: auto;
   margin: 1em 0;
 }
-.markdown-content pre code, .wysiwyg-editor .tiptap pre code { background: none; padding: 0; }
-.markdown-content blockquote, .wysiwyg-editor .tiptap blockquote {
+.markdown-content pre code { background: none; padding: 0; }
+.markdown-content blockquote, .rich-text blockquote {
   border-left: 3px solid var(--accent);
   padding-left: 16px;
   color: var(--text-secondary);
   font-style: italic;
   margin: 1em 0;
 }
-.markdown-content a, .wysiwyg-editor .tiptap a { color: var(--accent); text-decoration: none; }
-.markdown-content a:hover, .wysiwyg-editor .tiptap a:hover { text-decoration: underline; }
-.markdown-content table, .wysiwyg-editor .tiptap table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+.markdown-content a, .rich-text a { color: var(--accent); text-decoration: none; }
+.markdown-content a:hover, .rich-text a:hover { text-decoration: underline; }
+.markdown-content table, .rich-text table { border-collapse: collapse; width: 100%; margin: 1em 0; }
 .markdown-content th, .markdown-content td,
-.wysiwyg-editor .tiptap th, .wysiwyg-editor .tiptap td {
+.rich-text th, .rich-text td {
   border: 1px solid var(--border);
   padding: 8px 12px;
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
 /* Column alignment (:---:, ---:) arrives as an align attribute. */
-.markdown-content [align="center"] { text-align: center; }
-.markdown-content [align="right"] { text-align: right; }
-.markdown-content th, .wysiwyg-editor .tiptap th { background: var(--bg-secondary); font-weight: 600; }
+.markdown-content [align="center"], .rich-text [align="center"] { text-align: center; }
+.markdown-content [align="right"], .rich-text [align="right"] { text-align: right; }
+.markdown-content th, .rich-text th { background: var(--bg-secondary); font-weight: 600; }
 /* Task items: the checkbox takes the place of the bullet. */
-.markdown-content li:has(> input[type="checkbox"]) { list-style: none; }
-.markdown-content li > input[type="checkbox"] {
+.markdown-content li:has(> input[type="checkbox"]), .rich-text li.task { list-style: none; }
+.markdown-content li > input[type="checkbox"], .rich-text li.task > input {
   width: 13px;
   height: 13px;
   margin: 0 4px 0 -21px;
@@ -490,7 +489,7 @@ body, #root, main {
 }
 .markdown-content li > input[type="checkbox"] + p { display: inline; }
 
-.markdown-content img, .wysiwyg-editor .tiptap img { max-width: 100%; }
+.markdown-content img, .rich-text img { max-width: 100%; }
 
 /* ===== Preview ===== */
 
@@ -910,28 +909,52 @@ body, #root, main {
   padding: var(--space-xl) max(40px, (100% - var(--content-width)) / 2) var(--space-lg);
 }
 
-.wysiwyg-editor .tiptap {
+.rich-text {
   outline: none;
   min-height: 100%;
   font-family: var(--font-body);
   font-size: var(--font-size);
   line-height: var(--line-height);
   color: var(--text-primary);
+  /* What is typed is what there is: every space counts. */
+  white-space: break-spaces;
+  overflow-wrap: break-word;
+  /* The cursor has no place inside a ligature. */
+  font-variant-ligatures: none;
+}
+.rich-text pre {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  /* As high as in Preview, where only the code in the block is smaller. */
+  line-height: calc(var(--line-height) / 0.9);
+  white-space: pre;
+}
+.rich-text a { cursor: text; }
+
+/* The checkbox is out of the text, so that it is not a place to type. */
+.rich-text li.task { position: relative; }
+.rich-text li.task > input {
+  position: absolute;
+  top: calc((var(--line-height) * 1em - 13px) / 2);
+  left: -21px;
+  margin: 0;
 }
 
-/* Raw markdown the WYSIWYG editor keeps verbatim instead of rendering
-   (front matter, math, footnotes, HTML). Quiet, so it reads as source. */
-.wysiwyg-editor .tiptap pre.raw-block {
+.rich-text hr { cursor: default; }
+.rich-text hr.selected { border-color: var(--accent); outline: 1px solid var(--accent); }
+
+/* Markdown that is shown as it is in the file: front matter, math, footnotes,
+   HTML. Quiet, so it reads as source. */
+.rich-text pre.raw-block {
   position: relative;
   padding-top: 28px;
   border-style: dashed;
   color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.9em;
+  line-height: inherit;
   white-space: pre-wrap;
 }
-.wysiwyg-editor .tiptap pre.raw-block::before {
-  content: attr(data-raw-block);
+.rich-text pre.raw-block::before {
+  content: attr(data-raw);
   position: absolute;
   top: 8px;
   left: 16px;
@@ -944,47 +967,10 @@ body, #root, main {
   pointer-events: none;
   user-select: none;
 }
-.wysiwyg-editor .tiptap .raw-inline {
+.rich-text .raw-inline {
   font-family: var(--font-mono);
   font-size: 0.9em;
   color: var(--text-secondary);
-}
-/* Backslash escapes are ordinary prose; only the source form is kept. */
-.wysiwyg-editor .tiptap .raw-inline[data-raw-inline="escape"] {
-  font: inherit;
-  color: inherit;
-}
-
-/* WYSIWYG code block syntax highlighting (lowlight) */
-.wysiwyg-editor .tiptap pre code .hljs-keyword { color: var(--accent); }
-.wysiwyg-editor .tiptap pre code .hljs-string { color: var(--alert-tip); }
-.wysiwyg-editor .tiptap pre code .hljs-comment { color: var(--text-muted); font-style: italic; }
-.wysiwyg-editor .tiptap pre code .hljs-number { color: var(--alert-warning); }
-.wysiwyg-editor .tiptap pre code .hljs-function,
-.wysiwyg-editor .tiptap pre code .hljs-title { color: var(--alert-important); }
-.wysiwyg-editor .tiptap pre code .hljs-type,
-.wysiwyg-editor .tiptap pre code .hljs-built_in { color: var(--alert-caution); }
-.wysiwyg-editor .tiptap pre code .hljs-attr,
-.wysiwyg-editor .tiptap pre code .hljs-attribute { color: var(--alert-warning); }
-.wysiwyg-editor .tiptap pre code .hljs-literal { color: var(--accent); }
-.wysiwyg-editor .tiptap pre code .hljs-tag { color: var(--alert-caution); }
-.wysiwyg-editor .tiptap pre code .hljs-name { color: var(--alert-caution); }
-.wysiwyg-editor .tiptap pre code .hljs-selector-class { color: var(--alert-important); }
-
-/* WYSIWYG-specific: task lists */
-.wysiwyg-editor .tiptap ul[data-type="taskList"] {
-  list-style: none;
-  padding-left: calc(2em - 21px);
-}
-.wysiwyg-editor .tiptap ul[data-type="taskList"] li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.wysiwyg-editor .tiptap ul[data-type="taskList"] li > label {
-  display: flex;
-  align-items: center;
-  height: calc(var(--line-height) * 1em);
 }
 
 /* ===== Split Pane ===== */

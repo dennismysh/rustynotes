@@ -26,30 +26,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Install Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install Node dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run JavaScript tests
-        run: pnpm test
-
-      # The app ships the committed bundle, so it has to match its sources.
-      - name: Check js/bridge.bundle.js is up to date
-        run: |
-          ./js/bundle-vendor.sh
-          if ! git diff --quiet -- js/bridge.bundle.js; then
-            echo "::error file=js/bridge.bundle.js::Out of date. Run ./js/bundle-vendor.sh and commit the result."
-            exit 1
-          fi
-
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -58,8 +34,8 @@ jobs:
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
 
-      - name: Run Source editor tests
-        run: cargo test --locked -p rustynotes-editor -p rustynotes-frontend
+      - name: Run editor tests
+        run: cargo test --locked -p rustynotes-editor -p rustynotes-rich -p rustynotes-frontend
 
       - name: Check the frontend compiles
         run: cargo check --locked -p rustynotes-frontend --target wasm32-unknown-unknown

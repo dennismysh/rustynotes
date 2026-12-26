@@ -1,8 +1,21 @@
-pub mod source_editor;
+mod dom;
+mod note_view;
+mod rich_view;
 mod source_view;
 pub mod split_pane;
-pub mod wysiwyg_editor;
 
-pub use source_editor::SourceEditor;
+use leptos::prelude::*;
+
 pub use split_pane::SplitPane;
-pub use wysiwyg_editor::WysiwygEditor;
+
+/// The Source editor: the note's markdown as text.
+#[component]
+pub fn SourceEditor() -> impl IntoView {
+    note_view::note_view::<source_view::SourceView>("editor-container source-editor")
+}
+
+/// The Rich editor: the note with its formatting, edited in place.
+#[component]
+pub fn WysiwygEditor() -> impl IntoView {
+    note_view::note_view::<rich_view::RichView>("editor-container wysiwyg-editor")
+}

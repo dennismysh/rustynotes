@@ -43,9 +43,6 @@ pub struct AppState {
     pub disk_conflict: RwSignal<bool>,
     pub show_conflict_prompt: RwSignal<bool>,
     pub pending_action: RwSignal<Option<PendingAction>>,
-    /// When true, editor onChange callbacks should not mark the document dirty.
-    /// Set during programmatic content updates (file load, sync effects).
-    pub suppress_dirty: RwSignal<bool>,
 }
 
 impl AppState {
@@ -68,7 +65,6 @@ impl AppState {
             disk_conflict: RwSignal::new(false),
             show_conflict_prompt: RwSignal::new(false),
             pending_action: RwSignal::new(None),
-            suppress_dirty: RwSignal::new(false),
         }
     }
 }
