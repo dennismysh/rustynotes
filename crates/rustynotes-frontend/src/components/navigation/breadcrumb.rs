@@ -1,293 +1,254 @@
 use leptos::prelude::*;
-use rustynotes_common::FileNode;
-use wasm_bindgen::prelude::*;
-use web_sys::KeyboardEvent;
+use wasm_bindgen::JsCast;
+use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 
+use super::file_list::{move_cursor, row_at, row_id, FileList};
+use super::tree::{contents, flat_rows, path_steps, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
-use crate::save;
-use crate::state::{use_app_state, AppState};
-use crate::tauri_ipc;
+use crate::save::{self, FILTER_INPUT_ID};
+use crate::state::use_app_state;
 
-// ---------------------------------------------------------------------------
-// Dropdown-item click helper (free function).
-// All signal args are Copy; AppState is passed by reference.
-// ---------------------------------------------------------------------------
-
-fn do_dropdown_item_click(
-    entry: FileNode,
-    dropdown_index: RwSignal<Option<i32>>,
-    dropdown_items: RwSignal<Vec<FileNode>>,
-    state: &AppState,
-) {
-    // Close the dropdown
-    dropdown_index.set(None);
-    dropdown_items.set(Vec::new());
-
-    if entry.is_dir {
-        let path = entry.path.clone();
-        let cur_idx = dropdown_index.get_untracked();
-        leptos::task::spawn_local(async move {
-            match tauri_ipc::list_directory(&path).await {
-                Ok(entries) => {
-                    dropdown_items.set(entries);
-                    dropdown_index.set(cur_idx);
-                }
-                Err(e) => {
-                    web_sys::console::error_1(
-                        &format!("Failed to list directory: {e}").into(),
-                    );
-                }
-            }
-        });
-    } else {
-        save::guard_file_switch(state, entry.path.clone());
-    }
+/// The open menu: the folder it lists, and how far from the left it is.
+#[derive(Clone, PartialEq)]
+struct Menu {
+    folder: String,
+    left: i32,
 }
 
-// ---------------------------------------------------------------------------
-// Breadcrumb component
-// ---------------------------------------------------------------------------
+fn last_part(path: &str) -> String {
+    path.rsplit('/').next().unwrap_or(path).to_string()
+}
 
+/// The path to the open note. Each step opens a menu of what is next to it.
+/// The menu reads the tree in memory, never the disk.
 #[component]
 pub fn Breadcrumb() -> impl IntoView {
     let state = use_app_state();
-
-    let dropdown_items: RwSignal<Vec<FileNode>> = RwSignal::new(Vec::new());
-    let dropdown_index: RwSignal<Option<i32>> = RwSignal::new(None);
-
-    // Extract Copy signal fields before closures.
     let current_folder = state.current_folder;
-    let active_file_path = state.active_file_path;
+    let show_search = state.show_search;
 
-    // Derive path segments from active_file_path relative to current_folder
-    let path_segments = Memo::new(move |_| {
-        let folder = current_folder.get();
-        let file_path = active_file_path.get();
-        match (folder, file_path) {
-            (Some(folder), Some(file_path)) => {
-                let relative = if file_path.starts_with(&folder) {
-                    file_path[folder.len()..].trim_start_matches('/').to_string()
-                } else {
-                    file_path.clone()
-                };
-                relative
-                    .split('/')
-                    .filter(|s| !s.is_empty())
-                    .map(String::from)
-                    .collect::<Vec<_>>()
+    let menu: RwSignal<Option<Menu>> = RwSignal::new(None);
+    let query = RwSignal::new(String::new());
+    let cursor: RwSignal<Option<String>> = RwSignal::new(None);
+    // Where the keyboard was before the menu opened, usually the editor.
+    let focused_before: StoredValue<Option<HtmlElement>, LocalStorage> = StoredValue::new_local(None);
+
+    let rows = Memo::new(move |_| {
+        let Some(Menu { folder, .. }) = menu.get() else { return Vec::new() };
+        let query = query.with(|q| Query::new(q));
+        let is_root = current_folder.with(|root| root.as_ref() == Some(&folder));
+        state.file_tree.with(|tree| {
+            let entries = if is_root { tree } else { contents(tree, &folder) };
+            if query.is_empty() {
+                flat_rows(entries)
+            } else {
+                search(entries, &query)
             }
-            _ => Vec::new(),
-        }
+        })
     });
 
-    let close_dropdown = move || {
-        dropdown_index.set(None);
-        dropdown_items.set(Vec::new());
+    let first_row = move || rows.with_untracked(|r| r.first().map(|r| r.path.clone()));
+
+    // List `folder` in the menu, with the cursor on `select` or the first row.
+    let show_folder = move |folder: String, left: i32, select: Option<String>| {
+        if menu.with_untracked(Option::is_none) {
+            let focused = document()
+                .active_element()
+                .and_then(|el| el.dyn_into::<HtmlElement>().ok());
+            focused_before.set_value(focused);
+        }
+        query.set(String::new());
+        menu.set(Some(Menu { folder, left }));
+        cursor.set(select.or_else(first_row));
+        save::focus_filter_input();
+    };
+    let close = move || {
+        if menu.with_untracked(Option::is_none) {
+            return;
+        }
+        menu.set(None);
+        if show_search.get_untracked() {
+            show_search.set(false);
+        }
+        if let Some(element) = focused_before.try_update_value(Option::take).flatten() {
+            let _ = element.focus();
+        }
     };
 
-    // Close dropdown on Escape
-    let close_dropdown_for_esc = close_dropdown.clone();
-    let handle_global_keydown = wasm_bindgen::closure::Closure::<dyn Fn(web_sys::Event)>::new(
-        move |ev: web_sys::Event| {
-            if let Ok(kev) = ev.dyn_into::<KeyboardEvent>() {
-                if kev.key() == "Escape" && dropdown_index.get_untracked().is_some() {
-                    kev.prevent_default();
-                    close_dropdown_for_esc();
-                }
+    // The shortcut and the toolbar button open the menu on the whole folder.
+    show_search.set(false);
+    Effect::new(move |was_open: Option<bool>| {
+        let open = show_search.get();
+        if open {
+            if let Some(root) = current_folder.get_untracked() {
+                show_folder(root, 0, None);
             }
-        },
-    );
-    if let Some(document) = web_sys::window().and_then(|w| w.document()) {
-        let _ = document.add_event_listener_with_callback(
-            "keydown",
-            handle_global_keydown.as_ref().unchecked_ref(),
-        );
-    }
-    // Leak the closure since this is a component-lifetime listener.
-    // In practice the navigation component lives for the duration of the app.
-    handle_global_keydown.forget();
+        } else if was_open == Some(true) {
+            close();
+        }
+        open
+    });
 
-    let handle_segment_click = move |segment_index: usize| {
-        let folder = current_folder.get_untracked();
-        let Some(folder) = folder else { return };
-
-        let segments = path_segments.get_untracked();
-        let parent_path = if segment_index == 0 {
-            folder.clone()
+    let go_up = move || {
+        let Some(Menu { folder, left }) = menu.get_untracked() else { return };
+        let is_root = current_folder.with_untracked(|root| root.as_ref() == Some(&folder));
+        if let (false, Some((parent, _))) = (is_root, folder.rsplit_once('/')) {
+            show_folder(parent.to_string(), left, Some(folder.clone()));
+        }
+    };
+    let activate = move |row: Row| {
+        if row.is_dir {
+            let left = menu.with_untracked(|m| m.as_ref().map_or(0, |m| m.left));
+            show_folder(row.path, left, None);
         } else {
-            format!(
-                "{}/{}",
-                folder,
-                segments[..segment_index].join("/")
-            )
+            close();
+            save::guard_file_switch(&state, row.path);
+        }
+    };
+
+    let on_key = move |ev: KeyboardEvent| {
+        if ev.is_composing() || ev.meta_key() || ev.ctrl_key() || ev.alt_key() {
+            return;
+        }
+        let row = rows.with_untracked(|rows| row_at(rows, cursor));
+        let browsing = query.with_untracked(String::is_empty);
+        match ev.key().as_str() {
+            "Escape" | "Tab" => close(),
+            key @ ("ArrowDown" | "ArrowUp") => {
+                rows.with_untracked(|rows| move_cursor(rows, cursor, key, false));
+            }
+            "Enter" => {
+                if let Some(row) = row {
+                    activate(row);
+                }
+            }
+            "ArrowRight" if browsing => {
+                if let Some(row) = row.filter(|row| row.is_dir) {
+                    activate(row);
+                }
+            }
+            "ArrowLeft" | "Backspace" if browsing => go_up(),
+            _ => return,
+        }
+        ev.prevent_default();
+    };
+
+    // Open the menu for a step, or close it when it is already open there.
+    let toggle = move |ev: MouseEvent, folder: String, select: Option<String>| {
+        let left = event_target::<HtmlElement>(&ev).offset_left();
+        let clicked = Menu { folder, left };
+        if menu.with_untracked(|m| m.as_ref() == Some(&clicked)) {
+            close();
+        } else {
+            show_folder(clicked.folder, left, select);
+        }
+    };
+    // Clicking here leaves the keyboard where it is.
+    let keep_focus = |ev: MouseEvent| ev.prevent_default();
+
+    let root_name = move || current_folder.with(|f| f.as_deref().map(last_part).unwrap_or_default());
+    // The name of each step, the folder it is in, and whether it is the last.
+    let steps = move || {
+        let (Some(root), Some(note)) = (current_folder.get(), state.current_note()) else {
+            return Vec::new();
         };
-
-        let seg_idx = segment_index as i32;
-        leptos::task::spawn_local(async move {
-            match tauri_ipc::list_directory(&parent_path).await {
-                Ok(entries) => {
-                    dropdown_items.set(entries);
-                    dropdown_index.set(Some(seg_idx));
-                }
-                Err(e) => {
-                    web_sys::console::error_1(
-                        &format!("Failed to list directory for breadcrumb: {e}").into(),
-                    );
-                }
-            }
-        });
+        let steps = path_steps(&root, &note);
+        let last = steps.len() - 1;
+        steps.into_iter().enumerate().map(|(i, (name, folder))| (name, folder, i == last)).collect()
     };
-
-    let handle_root_click = move |_| {
-        let folder = current_folder.get_untracked();
-        let Some(folder) = folder else { return };
-
-        leptos::task::spawn_local(async move {
-            match tauri_ipc::list_directory(&folder).await {
-                Ok(entries) => {
-                    dropdown_items.set(entries);
-                    dropdown_index.set(Some(-1));
-                }
-                Err(e) => {
-                    web_sys::console::error_1(
-                        &format!("Failed to list root directory: {e}").into(),
-                    );
-                }
-            }
-        });
+    let menu_folder = move || menu.with(|m| m.as_ref().map(|m| m.folder.clone()).unwrap_or_default());
+    let at_root = move || current_folder.with(|root| root.as_ref() == Some(&menu_folder()));
+    let empty_message = move || {
+        if !state.tree_loaded.get() {
+            "Reading folder\u{2026}"
+        } else if query.with(String::is_empty) {
+            "No .md files in this folder"
+        } else {
+            "No files match your search"
+        }
     };
-
-    let close_dropdown_for_overlay = close_dropdown.clone();
-
-    // StoredValue<AppState> is Copy, so it can be captured by multiple closures
-    // without moving AppState out of any single closure's environment.
-    let state_sv = StoredValue::new(state);
 
     view! {
         <nav class="breadcrumb-bar" aria-label="File path">
-            <Show when=move || current_folder.get().is_some()>
-                {
-                    let root_name = move || {
-                        current_folder.get().map(|f| {
-                            f.split('/').last().unwrap_or(&f).to_string()
-                        }).unwrap_or_default()
-                    };
-                    let root_label = move || {
-                        format!("Root folder: {}", root_name())
-                    };
-                    view! {
-                        <button
-                            class="breadcrumb-root"
-                            on:click=handle_root_click
-                            aria-label=root_label
-                        >
-                            {root_name}
-                        </button>
-
-                        <For
-                            each=move || {
-                                path_segments.get().into_iter().enumerate().collect::<Vec<_>>()
-                            }
-                            key=|(i, s)| format!("{}-{}", i, s)
-                            children=move |(index, segment)| {
-                                let segment_display = segment.clone();
-                                let is_last = move || index == path_segments.get().len() - 1;
-                                view! {
-                                    <span class="breadcrumb-separator" aria-hidden="true">"/"</span>
-                                    <button
-                                        class="breadcrumb-segment"
-                                        class:active=is_last
-                                        on:click=move |_| handle_segment_click(index)
-                                        aria-current=move || if is_last() { Some("page") } else { None }
-                                    >
-                                        {segment_display}
-                                    </button>
-                                }
-                            }
-                        />
+            <button
+                class="breadcrumb-root"
+                aria-label=move || format!("Root folder: {}", root_name())
+                on:mousedown=keep_focus
+                on:click=move |ev| {
+                    if let Some(root) = current_folder.get_untracked() {
+                        toggle(ev, root, None);
                     }
                 }
-            </Show>
-
-            <Show when=move || current_folder.get().is_none()>
-                <span style="color: var(--text-muted); font-size: 13px;">
-                    "No folder open"
-                </span>
-            </Show>
-
-            <Show when=move || dropdown_index.get().is_some()>
-                <div
-                    class="breadcrumb-dropdown-overlay"
-                    on:click=move |_| close_dropdown_for_overlay()
-                />
-                <div class="breadcrumb-dropdown" role="listbox" aria-label="Directory contents">
-                    <For
-                        each=move || dropdown_items.get()
-                        key=|item| item.path.clone()
-                        children=move |entry| {
-                            let entry_for_click = entry.clone();
-                            let entry_for_key = entry.clone();
-                            let entry_name = entry.name.clone();
-                            let entry_is_dir = entry.is_dir;
-
-                            let aria_label = format!(
-                                "{}: {}",
-                                if entry_is_dir { "Folder" } else { "File" },
-                                entry_name
-                            );
-
-                            view! {
-                                <div
-                                    class="breadcrumb-dropdown-item"
-                                    on:click=move |_| {
-                                        state_sv.with_value(|s| do_dropdown_item_click(
-                                            entry_for_click.clone(),
-                                            dropdown_index,
-                                            dropdown_items,
-                                            s,
-                                        ));
-                                    }
-                                    on:keydown=move |ev: KeyboardEvent| {
-                                        let key = ev.key();
-                                        if key == "Enter" || key == " " {
-                                            ev.prevent_default();
-                                            state_sv.with_value(|s| do_dropdown_item_click(
-                                                entry_for_key.clone(),
-                                                dropdown_index,
-                                                dropdown_items,
-                                                s,
-                                            ));
-                                            return;
-                                        }
-                                        if key == "ArrowDown" {
-                                            ev.prevent_default();
-                                            if let Some(target) = ev.current_target() {
-                                                let el: web_sys::HtmlElement = target.unchecked_into();
-                                                if let Some(next) = el.next_element_sibling() {
-                                                    let _ = next.unchecked_into::<web_sys::HtmlElement>().focus();
-                                                }
-                                            }
-                                        }
-                                        if key == "ArrowUp" {
-                                            ev.prevent_default();
-                                            if let Some(target) = ev.current_target() {
-                                                let el: web_sys::HtmlElement = target.unchecked_into();
-                                                if let Some(prev) = el.previous_element_sibling() {
-                                                    let _ = prev.unchecked_into::<web_sys::HtmlElement>().focus();
-                                                }
-                                            }
-                                        }
-                                    }
-                                    tabindex=0
-                                    role="option"
-                                    aria-label=aria_label
-                                >
-                                    <Icon name=if entry_is_dir { IconName::ChevronRight } else { IconName::File } />
-                                    <span>{entry_name}</span>
-                                </div>
+            >
+                {root_name}
+            </button>
+            <For
+                each=steps
+                key=|step| step.clone()
+                children=move |(name, folder, is_last)| {
+                    let label = name.clone();
+                    view! {
+                        <span class="breadcrumb-separator" aria-hidden="true">"/"</span>
+                        <button
+                            class="breadcrumb-segment"
+                            class:active=is_last
+                            aria-current=is_last.then_some("page")
+                            on:mousedown=keep_focus
+                            on:click=move |ev| {
+                                toggle(ev, folder.clone(), Some(format!("{folder}/{name}")));
                             }
-                        }
-                    />
+                        >
+                            {label}
+                        </button>
+                    }
+                }
+            />
+
+            <Show when=move || menu.with(Option::is_some)>
+                <div class="breadcrumb-dropdown-overlay" on:mousedown=keep_focus on:click=move |_| close() />
+                <div
+                    class="breadcrumb-dropdown"
+                    style:left=move || {
+                        let left = menu.with(|m| m.as_ref().map_or(0, |m| m.left));
+                        format!("clamp(16px, {left}px, calc(100% - 336px))")
+                    }
+                >
+                    <div class="breadcrumb-search">
+                        <Show when=move || !at_root()>
+                            <button
+                                class="breadcrumb-up"
+                                title="Up one folder"
+                                aria-label="Up one folder"
+                                on:mousedown=keep_focus
+                                on:click=move |_| go_up()
+                            >
+                                <Icon name=IconName::ChevronLeft />
+                            </button>
+                        </Show>
+                        <input
+                            id=FILTER_INPUT_ID
+                            type="text"
+                            placeholder=move || format!("Find in {}", last_part(&menu_folder()))
+                            aria-label=move || format!("Find in {}", last_part(&menu_folder()))
+                            aria-activedescendant=move || cursor.with(|c| c.as_deref().map(row_id))
+                            autocomplete="off"
+                            spellcheck="false"
+                            prop:value=move || query.get()
+                            on:input=move |ev| {
+                                query.set(event_target_value(&ev));
+                                cursor.set(first_row());
+                            }
+                            on:keydown=on_key
+                        />
+                    </div>
+                    <Show
+                        when=move || rows.with(|r| !r.is_empty())
+                        fallback=move || view! { <div class="file-list-empty">{empty_message}</div> }
+                    >
+                        <div role="listbox" aria-label="Files" on:mousedown=keep_focus>
+                            <FileList rows cursor item_role="option" activate=Callback::new(activate) />
+                        </div>
+                    </Show>
                 </div>
             </Show>
         </nav>

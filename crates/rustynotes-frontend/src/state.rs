@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use leptos::prelude::*;
 use rustynotes_common::{AppConfig, EditorMode, FileNode, NavMode};
 
@@ -22,8 +24,18 @@ pub enum PendingAction {
 #[derive(Clone, Copy)]
 pub struct AppState {
     pub current_folder: RwSignal<Option<String>>,
+    /// Every note in the current folder. The backend reports changes on disk,
+    /// so this is what to list files from.
     pub file_tree: RwSignal<Vec<FileNode>>,
+    /// Whether `file_tree` has been read for the current folder.
+    pub tree_loaded: RwSignal<bool>,
+    /// Counts the reads of the tree, so that only the latest one is used.
+    pub tree_reads: RwSignal<u32>,
+    /// Folders that are open in the sidebar.
+    pub expanded_folders: RwSignal<HashSet<String>>,
     pub active_file_path: RwSignal<Option<String>>,
+    /// The file being read, to replace the active one.
+    pub opening_file: RwSignal<Option<String>>,
     pub active_file_content: RwSignal<String>,
     pub editor_mode: RwSignal<EditorMode>,
     pub is_dirty: RwSignal<bool>,
@@ -50,7 +62,11 @@ impl AppState {
         Self {
             current_folder: RwSignal::new(None),
             file_tree: RwSignal::new(Vec::new()),
+            tree_loaded: RwSignal::new(false),
+            tree_reads: RwSignal::new(0),
+            expanded_folders: RwSignal::new(HashSet::new()),
             active_file_path: RwSignal::new(None),
+            opening_file: RwSignal::new(None),
             active_file_content: RwSignal::new(String::new()),
             editor_mode: RwSignal::new(EditorMode::Wysiwyg),
             is_dirty: RwSignal::new(false),
@@ -66,6 +82,12 @@ impl AppState {
             show_conflict_prompt: RwSignal::new(false),
             pending_action: RwSignal::new(None),
         }
+    }
+
+    /// The note to mark in file lists: the one being opened, so that a click
+    /// shows at once, or else the open one.
+    pub fn current_note(&self) -> Option<String> {
+        self.opening_file.get().or_else(|| self.active_file_path.get())
     }
 }
 

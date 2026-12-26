@@ -183,12 +183,25 @@ fn is_mac() -> bool {
         .unwrap_or(false)
 }
 
-/// Focus the sidebar's file filter once it has rendered.
+/// The DOM id of the box that filters files, in the sidebar or breadcrumb menu.
+pub const FILTER_INPUT_ID: &str = "file-filter";
+
+/// Show the file filter of the current navigation style. Columns have none, so
+/// they give way to the sidebar.
+pub fn open_file_filter(state: &AppState) {
+    if state.nav_mode.get_untracked() != NavMode::Breadcrumb {
+        state.nav_mode.set(NavMode::Sidebar);
+    }
+    state.show_search.set(true);
+    focus_filter_input();
+}
+
+/// Focus the file filter once it has rendered.
 pub fn focus_filter_input() {
     gloo_timers::callback::Timeout::new(0, || {
         let input = web_sys::window()
             .and_then(|w| w.document())
-            .and_then(|d| d.get_element_by_id("sidebar-filter"))
+            .and_then(|d| d.get_element_by_id(FILTER_INPUT_ID))
             .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
         if let Some(input) = input {
             let _ = input.focus();
@@ -241,13 +254,10 @@ fn init_keyboard_shortcuts(state: &AppState) {
                 ke.prevent_default();
                 state.editor_mode.set(EditorMode::Preview);
             }
-            // Filter files: only meaningful with a folder open, and the
-            // filter box lives in the sidebar navigation style.
+            // Filter files: only meaningful with a folder open.
             "k" if state.current_folder.get_untracked().is_some() => {
                 ke.prevent_default();
-                state.nav_mode.set(NavMode::Sidebar);
-                state.show_search.set(true);
-                focus_filter_input();
+                open_file_filter(&state);
             }
             _ => {}
         }
@@ -364,8 +374,12 @@ pub fn guard(state: &AppState, action: PendingAction) {
     }
 }
 
-/// `guard` for opening another file.
+/// `guard` for opening another file. Nothing happens if it is already open.
 pub fn guard_file_switch(state: &AppState, path: String) {
+    if state.active_file_path.with_untracked(|p| p.as_ref() == Some(&path)) {
+        state.opening_file.set(None);
+        return;
+    }
     guard(state, PendingAction::OpenFile(path));
 }
 
@@ -401,6 +415,7 @@ pub fn run_action(state: &AppState, action: PendingAction) {
             load_file(state, path, discard);
         }
         PendingAction::NewFile => {
+            state.opening_file.set(None);
             state.active_file_path.set(None);
             state.disk_content.set(None);
             state.disk_conflict.set(false);
@@ -435,11 +450,17 @@ pub fn show_document(state: &AppState, path: String, content: String) {
 /// place until the new one has been read, so a failed read changes nothing.
 ///
 /// `discard` drops unsaved edits; otherwise, edits typed while the file was
-/// being read bring up the save prompt.
+/// being read bring up the save prompt. If another file is picked meanwhile,
+/// that one wins.
 fn load_file(state: &AppState, path: String, discard: bool) {
     let state = *state;
+    state.opening_file.set(Some(path.clone()));
     leptos::task::spawn_local(async move {
-        match tauri_ipc::read_file(&path).await {
+        let result = tauri_ipc::read_file(&path).await;
+        if state.opening_file.with_untracked(|p| p.as_ref() != Some(&path)) {
+            return;
+        }
+        match result {
             Ok(_) if !discard && state.is_dirty.get_untracked() => {
                 state.pending_action.set(Some(PendingAction::OpenFile(path)));
             }
@@ -461,6 +482,8 @@ fn load_file(state: &AppState, path: String, discard: bool) {
                     .set(SaveStatus::Error(format!("Could not open {path}")));
             }
         }
+        // Last, so that the mark in the file list goes straight to the new file.
+        state.opening_file.set(None);
     });
 }
 
@@ -493,19 +516,48 @@ fn reload_if_changed(state: &AppState, paths: &[String]) {
     });
 }
 
-/// Open a folder: set it as current, load file tree, watch for changes,
-/// and persist it to recent_folders in the config.
-pub async fn open_folder(state: &AppState, folder: String) {
-    state.current_folder.set(Some(folder.clone()));
-    match tauri_ipc::list_directory(&folder).await {
+/// Read the list of notes in the current folder.
+async fn load_tree(state: &AppState) {
+    let Some(folder) = state.current_folder.get_untracked() else { return };
+    let read = state.tree_reads.get_untracked() + 1;
+    state.tree_reads.set(read);
+    let result = tauri_ipc::list_directory(&folder).await;
+    if state.tree_reads.get_untracked() != read {
+        return;
+    }
+    match result {
+        // Most changes on disk leave the list as it is: don't redraw for those.
+        Ok(tree) if state.file_tree.with_untracked(|old| *old == tree) => {}
         Ok(tree) => state.file_tree.set(tree),
         Err(e) => {
             web_sys::console::error_1(&format!("list_directory failed: {e}").into());
         }
     }
+    state.tree_loaded.set(true);
+}
+
+/// Keep the list of notes up to date with the disk.
+pub fn init_tree_refresh(state: &AppState) {
+    let state = *state;
+    tauri_ipc::listen_window_event("tree-changed", move || {
+        leptos::task::spawn_local(async move { load_tree(&state).await });
+    });
+}
+
+/// Open a folder: set it as current, load file tree, watch for changes,
+/// and persist it to recent_folders in the config.
+pub async fn open_folder(state: &AppState, folder: String) {
+    if state.current_folder.with_untracked(|f| f.as_ref() != Some(&folder)) {
+        state.tree_loaded.set(false);
+        state.file_tree.set(Vec::new());
+        state.expanded_folders.set(Default::default());
+        state.current_folder.set(Some(folder.clone()));
+    }
+    // Watch first, so that no change can slip in between.
     if let Err(e) = tauri_ipc::watch_folder(&folder).await {
         web_sys::console::error_1(&format!("watch_folder failed: {e}").into());
     }
+    load_tree(state).await;
     // Persist to recent_folders
     if let Some(mut config) = state.app_config.get_untracked() {
         config.recent_folders.retain(|f| f != &folder);

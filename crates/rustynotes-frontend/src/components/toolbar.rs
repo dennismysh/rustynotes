@@ -231,16 +231,11 @@ pub fn Toolbar() -> impl IntoView {
         });
     };
 
-    let nav_mode = state.nav_mode;
     let handle_search_toggle = move |_| {
-        let open = !show_search.get_untracked();
-        if open {
-            // The filter box lives in the sidebar navigation style.
-            nav_mode.set(rustynotes_common::NavMode::Sidebar);
-        }
-        show_search.set(open);
-        if open {
-            crate::save::focus_filter_input();
+        if show_search.get_untracked() {
+            show_search.set(false);
+        } else {
+            crate::save::open_file_filter(&state);
         }
     };
 

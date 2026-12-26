@@ -37,50 +37,52 @@ pub fn write_file_content(
     Ok(WriteOutcome::Saved)
 }
 
+/// The notes under `path`, folders first. Folders without any notes are left
+/// out, and so are the ones that hold installed packages or build output:
+/// `node_modules`, and folders marked with a `CACHEDIR.TAG` file
+/// (https://bford.info/cachedir/), as Cargo's `target` is.
 pub fn list_directory(path: &Path) -> Result<Vec<FileNode>, FsError> {
     if !path.exists() {
         return Err(FsError::NotFound(path.display().to_string()));
     }
     let mut entries: Vec<FileNode> = Vec::new();
-    if let Ok(read_dir) = std::fs::read_dir(path) {
-        for entry in read_dir.flatten() {
-            let file_type = entry.file_type();
-            let is_dir = file_type.map(|ft| ft.is_dir()).unwrap_or(false);
-            let name = entry.file_name().to_string_lossy().to_string();
-
-            // Skip hidden files/dirs
-            if name.starts_with('.') {
-                continue;
-            }
-
-            // For files, only include .md files
-            if !is_dir && !name.ends_with(".md") {
-                continue;
-            }
-
-            let children = if is_dir {
-                Some(list_directory(&entry.path()).unwrap_or_default())
-            } else {
-                None
-            };
-
-            entries.push(FileNode {
-                name,
-                path: entry.path().display().to_string(),
-                is_dir,
-                children,
-            });
+    for entry in std::fs::read_dir(path)?.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if is_ignored(&name) {
+            continue;
         }
+        let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
+        let children = if is_dir {
+            let dir = entry.path();
+            if dir.join("CACHEDIR.TAG").exists() {
+                continue;
+            }
+            // A folder that can't be read is left out like an empty one.
+            let children = list_directory(&dir).unwrap_or_default();
+            if children.is_empty() {
+                continue;
+            }
+            Some(children)
+        } else if name.ends_with(".md") {
+            None
+        } else {
+            continue;
+        };
+        entries.push(FileNode {
+            name,
+            path: entry.path().display().to_string(),
+            is_dir,
+            children,
+        });
     }
 
-    // Sort: directories first, then alphabetically
-    entries.sort_by(|a, b| {
-        b.is_dir
-            .cmp(&a.is_dir)
-            .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-    });
-
+    entries.sort_by_cached_key(|e| (!e.is_dir, e.name.to_lowercase()));
     Ok(entries)
+}
+
+/// Whether the file list leaves out everything with this name.
+pub fn is_ignored(name: &str) -> bool {
+    name.starts_with('.') || name == "node_modules"
 }
 
 /// Find a markdown file by name (without .md extension) in a directory tree.
@@ -213,6 +215,20 @@ mod tests {
         let children = subfolder.children.as_ref().unwrap();
         assert_eq!(children.len(), 1);
         assert_eq!(children[0].name, "nested.md");
+    }
+
+    #[test]
+    fn test_list_directory_leaves_out_folders_without_notes() {
+        let dir = setup_test_dir();
+        let base = dir.path();
+        fs::create_dir_all(base.join("empty/inside")).unwrap();
+        fs::create_dir_all(base.join("node_modules/pkg")).unwrap();
+        fs::write(base.join("node_modules/pkg/README.md"), "").unwrap();
+        fs::create_dir_all(base.join("target/doc")).unwrap();
+        fs::write(base.join("target/CACHEDIR.TAG"), "").unwrap();
+        fs::write(base.join("target/doc/notes.md"), "").unwrap();
+        let names: Vec<_> = list_directory(base).unwrap().into_iter().map(|e| e.name).collect();
+        assert_eq!(names, ["subfolder", "hello.md", "notes.md"]);
     }
 
     #[test]

@@ -4,7 +4,10 @@ use rustynotes_common::{SearchResult, WriteOutcome};
 use std::path::Path;
 use walkdir::WalkDir;
 
-#[tauri::command]
+// The commands that only read run off the main thread (`async`), so that a slow
+// disk or a big folder can't freeze the window.
+
+#[tauri::command(async)]
 pub fn read_file(path: String) -> Result<String, CommandError> {
     Ok(fs_ops::read_file_content(std::path::Path::new(&path))?)
 }
@@ -22,18 +25,18 @@ pub fn write_file(
     )?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_directory(path: String) -> Result<Vec<FileNode>, CommandError> {
     Ok(fs_ops::list_directory(std::path::Path::new(&path))?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn resolve_wikilink(root: String, name: String) -> Option<String> {
     fs_ops::find_file_by_name(std::path::Path::new(&root), &name)
         .map(|p| p.display().to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn search_files(root: String, query: String) -> Result<Vec<SearchResult>, CommandError> {
     let root_path = Path::new(&root);
     let query_lower = query.to_lowercase();
