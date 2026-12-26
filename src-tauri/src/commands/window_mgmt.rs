@@ -30,7 +30,9 @@ pub fn canonicalize_or_same(path: &str) -> PathBuf {
 
 use std::collections::HashMap;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+use crate::window_frame::{self, SLIM_BAR_HEIGHT, TOOLBAR_HEIGHT};
 use uuid::Uuid;
 
 use crate::commands::config::ConfigState;
@@ -95,13 +97,11 @@ pub fn open_file_in_new_window_inner(
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Untitled".to_string());
 
-    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
+    let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
         .title(&filename)
         .inner_size(800.0, 650.0)
-        .min_inner_size(400.0, 300.0)
-        .decorations(false)
-        .visible(false)
-        .build()
+        .min_inner_size(400.0, 300.0);
+    let window = window_frame::build(builder.visible(false), SLIM_BAR_HEIGHT)
         .map_err(|e| e.to_string())?;
 
     // Combined drop + close-requested + destroyed handler for this window.
@@ -163,6 +163,19 @@ pub fn open_file_in_new_window(
     open_file_in_new_window_inner(&app, path, &file_windows, &config_state)
 }
 
+/// Create the main window, as described in `tauri.conf.json`. The page shows it
+/// once its theme is ready.
+pub fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .expect("tauri.conf.json describes the main window");
+    window_frame::build(WebviewWindowBuilder::from_config(app, config)?, TOOLBAR_HEIGHT)
+}
+
 #[tauri::command]
 pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String> {
     let canonical = canonicalize_or_same(&path);
@@ -186,13 +199,7 @@ pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String>
     }
 
     // No main window — create one
-    WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("/".into()))
-        .title("RustyNotes")
-        .inner_size(1100.0, 750.0)
-        .decorations(false)
-        .visible(false)
-        .build()
-        .map_err(|e| e.to_string())?;
+    create_main_window(&app).map_err(|e| e.to_string())?;
 
     // Update recent_folders so MainView auto-opens on mount
     let config_state = app.state::<ConfigState>();
