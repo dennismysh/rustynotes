@@ -1,12 +1,13 @@
+use leptos::html;
 use leptos::prelude::*;
 use rustynotes_common::FileNode;
-use web_sys::KeyboardEvent;
-
 use wasm_bindgen::prelude::*;
+use web_sys::{HtmlElement, KeyboardEvent};
 
+use super::sidebar::filter_md_entries;
 use crate::components::icon::{Icon, IconName};
 use crate::save;
-use crate::state::{use_app_state, AppState};
+use crate::state::use_app_state;
 
 /// Schedule a callback on the next animation frame.
 fn request_animation_frame(f: impl FnOnce() + 'static) {
@@ -16,278 +17,256 @@ fn request_animation_frame(f: impl FnOnce() + 'static) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Filtering helper
-// ---------------------------------------------------------------------------
-
-/// Keep only `.md` files and directories that contain at least one `.md` file.
-fn filter_md_entries(entries: &[FileNode]) -> Vec<FileNode> {
-    entries
-        .iter()
-        .filter_map(|entry| {
-            if entry.is_dir {
-                let filtered = entry
-                    .children
-                    .as_ref()
-                    .map(|c| filter_md_entries(c))
-                    .unwrap_or_default();
-                if filtered.is_empty() {
-                    None
-                } else {
-                    Some(FileNode {
-                        name: entry.name.clone(),
-                        path: entry.path.clone(),
-                        is_dir: true,
-                        children: Some(filtered),
-                    })
-                }
-            } else if entry.name.ends_with(".md") {
-                Some(entry.clone())
-            } else {
-                None
-            }
-        })
-        .collect()
+/// The paths of the folders that lead to `file`, outermost first.
+/// `None` when the file is not in the tree.
+fn folders_to(tree: &[FileNode], file: &str) -> Option<Vec<String>> {
+    tree.iter().find_map(|entry| {
+        if !entry.is_dir {
+            return (entry.path == file).then(Vec::new);
+        }
+        let mut folders = folders_to(entry.children.as_deref()?, file)?;
+        folders.insert(0, entry.path.clone());
+        Some(folders)
+    })
 }
 
-// ---------------------------------------------------------------------------
-// Entry-click helper (free function so it can be called from both the click
-// and keydown handlers without needing Rc/Arc or closure sharing).
-// All signal args are Copy; AppState is passed by reference.
-// ---------------------------------------------------------------------------
-
-fn do_entry_click(
-    entry: FileNode,
-    col_index: usize,
-    columns: RwSignal<Vec<Vec<FileNode>>>,
-    selected_paths: RwSignal<Vec<Option<String>>>,
-    state: &AppState,
-) {
-    if entry.is_dir {
-        columns.update(|cols| {
-            cols.truncate(col_index + 1);
-            if let Some(ref children) = entry.children {
-                if !children.is_empty() {
-                    cols.push(children.clone());
-                }
-            }
-        });
-        selected_paths.update(|sp| {
-            sp.truncate(col_index + 1);
-            sp[col_index] = Some(entry.path.clone());
-            if entry.children.as_ref().map(|c| !c.is_empty()).unwrap_or(false) {
-                sp.push(None);
-            }
-        });
-    } else {
-        selected_paths.update(|sp| {
-            sp.truncate(col_index + 1);
-            sp[col_index] = Some(entry.path.clone());
-        });
-        columns.update(|cols| {
-            cols.truncate(col_index + 1);
-        });
-        save::guard_file_switch(state, entry.path.clone());
+/// What is inside the last of the `open` folders, or the top level when none is open.
+fn entries_in(tree: &[FileNode], open: &[String]) -> Vec<FileNode> {
+    match open.split_first() {
+        None => tree.to_vec(),
+        Some((first, rest)) => tree
+            .iter()
+            .find(|e| &e.path == first)
+            .and_then(|e| e.children.as_deref())
+            .map(|children| entries_in(children, rest))
+            .unwrap_or_default(),
     }
 }
 
-// ---------------------------------------------------------------------------
-// MillerColumns component
-// ---------------------------------------------------------------------------
+/// Focus the open folder in column `index`, or its first row.
+fn focus_column(panel: NodeRef<html::Div>, index: usize) {
+    let Some(column) = panel
+        .get_untracked()
+        .and_then(|p| p.query_selector_all(".miller-column").ok())
+        .and_then(|cols| cols.item(index as u32))
+    else {
+        return;
+    };
+    let column: web_sys::Element = column.unchecked_into();
+    let find = |selector: &str| column.query_selector(selector).ok().flatten();
+    if let Some(row) = find(".miller-item.open").or_else(|| find(".miller-item")) {
+        let _ = row.unchecked_into::<HtmlElement>().focus();
+    }
+}
 
+/// One column: the contents of the last folder in `folders`.
+#[component]
+fn Column(
+    folders: Vec<String>,
+    tree: Memo<Vec<FileNode>>,
+    open: RwSignal<Vec<String>>,
+    panel: NodeRef<html::Div>,
+) -> impl IntoView {
+    let state = use_app_state();
+    let current_folder = state.current_folder;
+    let active_file_path = state.active_file_path;
+    let state = StoredValue::new(state);
+
+    let index = folders.len();
+    let folder = folders.last().cloned();
+    let title = move || {
+        let path = folder.clone().or_else(|| current_folder.get()).unwrap_or_default();
+        path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
+    };
+    let label = title.clone();
+    let heading = if index == 0 {
+        view! { <div class="miller-heading"><span class="name">{title}</span></div> }.into_any()
+    } else {
+        let close_label = title.clone();
+        let close = move |_| {
+            open.update(|o| o.truncate(index - 1));
+            request_animation_frame(move || focus_column(panel, index - 1));
+        };
+        view! {
+            <button
+                class="miller-heading"
+                title="Close this column"
+                aria-label=move || format!("Close {}", close_label())
+                on:click=close
+            >
+                <Icon name=IconName::ChevronLeft />
+                <span class="name">{title}</span>
+            </button>
+        }
+        .into_any()
+    };
+
+    // Open a folder in the next column, or open a file.
+    let activate = move |path: &str, is_dir: bool| {
+        open.update(|o| {
+            o.truncate(index);
+            if is_dir {
+                o.push(path.to_string());
+            }
+        });
+        if !is_dir {
+            state.with_value(|s| save::guard_file_switch(s, path.to_string()));
+        }
+    };
+
+    let row = move |entry: FileNode| {
+        let FileNode { name, path, is_dir, .. } = entry;
+        let path = StoredValue::new(path);
+        let is_open =
+            Memo::new(move |_| is_dir && open.with(|o| o.get(index) == Some(&path.get_value())));
+        let is_active =
+            Memo::new(move |_| active_file_path.with(|p| p.as_ref() == Some(&path.get_value())));
+
+        let on_keydown = move |ev: KeyboardEvent| {
+            let row: Option<HtmlElement> = ev.current_target().map(|t| t.unchecked_into());
+            let focus = |el: Option<web_sys::Element>| {
+                if let Some(el) = el {
+                    let _ = el.unchecked_into::<HtmlElement>().focus();
+                }
+            };
+            match ev.key().as_str() {
+                "Enter" | " " => activate(&path.get_value(), is_dir),
+                "ArrowDown" => focus(row.and_then(|r| r.next_element_sibling())),
+                "ArrowUp" => focus(row.and_then(|r| r.previous_element_sibling())),
+                "ArrowRight" if is_dir => {
+                    if !is_open.get_untracked() {
+                        activate(&path.get_value(), true);
+                    }
+                    request_animation_frame(move || focus_column(panel, index + 1));
+                }
+                "ArrowLeft" if index > 0 => focus_column(panel, index - 1),
+                _ => return,
+            }
+            ev.prevent_default();
+        };
+
+        view! {
+            <div
+                class="miller-item"
+                class:open=is_open
+                class:active=is_active
+                on:click=move |_| activate(&path.get_value(), is_dir)
+                on:keydown=on_keydown
+                tabindex=0
+                role="option"
+                aria-selected=move || (is_open.get() || is_active.get()).to_string()
+                aria-label=format!("{}: {}", if is_dir { "Folder" } else { "File" }, name)
+            >
+                <span class="name" title=name.clone()>{name.clone()}</span>
+                {is_dir.then(|| view! { <Icon name=IconName::ChevronRight /> })}
+            </div>
+        }
+    };
+
+    view! {
+        <div class="miller-column">
+            {heading}
+            <div class="miller-list" role="listbox" aria-label=label>
+                <For
+                    each=move || tree.with(|t| entries_in(t, &folders))
+                    key=|entry| entry.path.clone()
+                    children=row
+                />
+            </div>
+        </div>
+    }
+}
+
+/// Folders side by side, at most two in view. Opening a folder shows it in the
+/// next column and scrolls the outer ones off to the left.
 #[component]
 pub fn MillerColumns() -> impl IntoView {
     let state = use_app_state();
-
-    let columns: RwSignal<Vec<Vec<FileNode>>> = RwSignal::new(Vec::new());
-    let selected_paths: RwSignal<Vec<Option<String>>> = RwSignal::new(Vec::new());
-
-    // Extract Copy fields before closures so each closure captures only what it needs.
-    // RwSignal is Copy. AppState is Clone (cheap – just copies signal handles).
     let file_tree = state.file_tree;
     let active_file_path = state.active_file_path;
-    let current_folder = state.current_folder;
 
-    let md_tree = Memo::new(move |_| filter_md_entries(&file_tree.get()));
+    let tree = Memo::new(move |_| filter_md_entries(&file_tree.get()));
+    // The folders opened so far. Column 0 is the top level, so there is
+    // always one more column than there are open folders.
+    let open: RwSignal<Vec<String>> = RwSignal::new(Vec::new());
+    let panel: NodeRef<html::Div> = NodeRef::new();
 
-    // Re-initialize columns when the file tree changes
+    // Show where the open note is, whichever way it was opened.
     Effect::new(move || {
-        let tree = md_tree.get();
-        if !tree.is_empty() {
-            columns.set(vec![tree]);
-            selected_paths.set(vec![None]);
-        } else {
-            columns.set(Vec::new());
-            selected_paths.set(Vec::new());
-        }
+        let file = active_file_path.get();
+        let folders = tree.with(|t| file.and_then(|f| folders_to(t, &f)));
+        open.set(folders.unwrap_or_default());
     });
 
-    // StoredValue<AppState> is Copy, so it can be captured by multiple closures
-    // (e.g. on:click and on:keydown) inside the For children without moving AppState.
-    let state_sv = StoredValue::new(state);
+    // Keep the innermost column in view.
+    Effect::new(move || {
+        open.track();
+        request_animation_frame(move || {
+            if let Some(panel) = panel.get_untracked() {
+                panel.set_scroll_left(panel.scroll_width());
+            }
+        });
+    });
 
     view! {
-        <div class="sidebar">
+        <div class="sidebar miller-panel" class:two=move || open.with(|o| !o.is_empty())>
             <Show
-                when=move || current_folder.get().is_some()
-                fallback=|| view! {
-                    <div style="padding: 16px; color: var(--text-muted); font-size: 13px; text-align: center;">
-                        "No folder open"
-                    </div>
-                }
+                when=move || tree.with(|t| !t.is_empty())
+                fallback=|| view! { <div class="miller-empty">"No .md files in this folder"</div> }
             >
-                <div class="miller-columns" role="group" aria-label="Miller column file browser">
+                <div class="miller-columns" role="group" aria-label="Column file browser" node_ref=panel>
+                    // Keyed by folder, so that opening another folder draws its own column.
                     <For
                         each=move || {
-                            columns.get().into_iter().enumerate().collect::<Vec<_>>()
+                            let open = open.get();
+                            (0..=open.len()).map(|n| open[..n].to_vec()).collect::<Vec<_>>()
                         }
-                        key=|(i, _)| *i
-                        children=move |(col_index, column)| {
-                            let col_label = format!("Column {}", col_index + 1);
-                            view! {
-                                <div class="miller-column" role="listbox" aria-label=col_label>
-                                    <For
-                                        each=move || column.clone()
-                                        key=|item| item.path.clone()
-                                        children=move |entry| {
-                                            let entry_for_click = entry.clone();
-                                            let entry_for_key = entry.clone();
-                                            let entry_path = entry.path.clone();
-                                            let entry_name = entry.name.clone();
-                                            let entry_is_dir = entry.is_dir;
-
-                                            let entry_path_for_active = entry_path.clone();
-                                            let is_active = Memo::new(move |_| {
-                                                let sp = selected_paths.get();
-                                                let selected_match = sp
-                                                    .get(col_index)
-                                                    .and_then(|s| s.as_deref())
-                                                    == Some(entry_path_for_active.as_str());
-                                                let active_match = active_file_path
-                                                    .get()
-                                                    .as_deref()
-                                                    == Some(entry_path_for_active.as_str());
-                                                selected_match || active_match
-                                            });
-
-                                            let aria_label = format!(
-                                                "{}: {}",
-                                                if entry_is_dir { "Folder" } else { "File" },
-                                                entry_name
-                                            );
-
-                                            view! {
-                                                <div
-                                                    class="miller-item"
-                                                    class:active=move || is_active.get()
-                                                    on:click=move |_| {
-                                                        state_sv.with_value(|s| do_entry_click(
-                                                            entry_for_click.clone(),
-                                                            col_index,
-                                                            columns,
-                                                            selected_paths,
-                                                            s,
-                                                        ));
-                                                    }
-                                                    on:keydown=move |ev: KeyboardEvent| {
-                                                        let key = ev.key();
-                                                        if key == "Enter" || key == " " {
-                                                            ev.prevent_default();
-                                                            state_sv.with_value(|s| do_entry_click(
-                                                                entry_for_key.clone(),
-                                                                col_index,
-                                                                columns,
-                                                                selected_paths,
-                                                                s,
-                                                            ));
-                                                            return;
-                                                        }
-                                                        if key == "ArrowDown" {
-                                                            ev.prevent_default();
-                                                            if let Some(target) = ev.current_target() {
-                                                                let el: web_sys::HtmlElement = target.unchecked_into();
-                                                                if let Some(next) = el.next_element_sibling() {
-                                                                    let _ = next.unchecked_into::<web_sys::HtmlElement>().focus();
-                                                                }
-                                                            }
-                                                        }
-                                                        if key == "ArrowUp" {
-                                                            ev.prevent_default();
-                                                            if let Some(target) = ev.current_target() {
-                                                                let el: web_sys::HtmlElement = target.unchecked_into();
-                                                                if let Some(prev) = el.previous_element_sibling() {
-                                                                    let _ = prev.unchecked_into::<web_sys::HtmlElement>().focus();
-                                                                }
-                                                            }
-                                                        }
-                                                        if key == "ArrowRight" && entry_is_dir {
-                                                            ev.prevent_default();
-                                                            state_sv.with_value(|s| do_entry_click(
-                                                                entry_for_key.clone(),
-                                                                col_index,
-                                                                columns,
-                                                                selected_paths,
-                                                                s,
-                                                            ));
-                                                            let next_col = col_index + 1;
-                                                            request_animation_frame(move || {
-                                                                if let Some(document) = web_sys::window().and_then(|w| w.document()) {
-                                                                    if let Ok(cols) = document.query_selector_all(".miller-column") {
-                                                                        if let Some(next_col_el) = cols.item(next_col as u32) {
-                                                                            if let Ok(Some(first_item)) = next_col_el
-                                                                                .unchecked_into::<web_sys::Element>()
-                                                                                .query_selector("[tabindex='0']")
-                                                                            {
-                                                                                let _ = first_item
-                                                                                    .unchecked_into::<web_sys::HtmlElement>()
-                                                                                    .focus();
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                            });
-                                                        }
-                                                        if key == "ArrowLeft" && col_index > 0 {
-                                                            ev.prevent_default();
-                                                            let prev_col = col_index - 1;
-                                                            if let Some(document) = web_sys::window().and_then(|w| w.document()) {
-                                                                if let Ok(cols) = document.query_selector_all(".miller-column") {
-                                                                    if let Some(prev_col_el) = cols.item(prev_col as u32) {
-                                                                        let prev_el: web_sys::Element = prev_col_el.unchecked_into();
-                                                                        let active_item = prev_el
-                                                                            .query_selector(".miller-item.active")
-                                                                            .ok()
-                                                                            .flatten()
-                                                                            .or_else(|| {
-                                                                                prev_el.query_selector("[tabindex='0']").ok().flatten()
-                                                                            });
-                                                                        if let Some(item) = active_item {
-                                                                            let _ = item.unchecked_into::<web_sys::HtmlElement>().focus();
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                    tabindex=0
-                                                    role="option"
-                                                    aria-selected=move || is_active.get().to_string()
-                                                    aria-label=aria_label
-                                                >
-                                                    <span class="name" title=entry_name.clone()>{entry_name.clone()}</span>
-                                                    <Show when=move || entry_is_dir>
-                                                        <Icon name=IconName::ChevronRight />
-                                                    </Show>
-                                                </div>
-                                            }
-                                        }
-                                    />
-                                </div>
-                            }
-                        }
+                        key=|folders| folders.clone()
+                        children=move |folders| view! { <Column folders tree open panel /> }
                     />
                 </div>
             </Show>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(path: &str) -> FileNode {
+        FileNode { name: path.into(), path: path.into(), is_dir: false, children: None }
+    }
+
+    fn folder(path: &str, children: Vec<FileNode>) -> FileNode {
+        FileNode { name: path.into(), path: path.into(), is_dir: true, children: Some(children) }
+    }
+
+    fn tree() -> Vec<FileNode> {
+        vec![
+            folder("/a", vec![folder("/a/b", vec![file("/a/b/deep.md")]), file("/a/one.md")]),
+            folder("/c", vec![file("/c/two.md")]),
+            file("/top.md"),
+        ]
+    }
+
+    #[test]
+    fn finds_the_folders_that_lead_to_a_file() {
+        assert_eq!(folders_to(&tree(), "/a/b/deep.md").unwrap(), ["/a", "/a/b"]);
+        assert_eq!(folders_to(&tree(), "/c/two.md").unwrap(), ["/c"]);
+        assert!(folders_to(&tree(), "/top.md").unwrap().is_empty());
+        assert_eq!(folders_to(&tree(), "/missing.md"), None);
+    }
+
+    #[test]
+    fn lists_the_innermost_open_folder() {
+        let names = |open: &[&str]| -> Vec<String> {
+            let open: Vec<String> = open.iter().map(|s| s.to_string()).collect();
+            entries_in(&tree(), &open).into_iter().map(|e| e.name).collect()
+        };
+        assert_eq!(names(&[]), ["/a", "/c", "/top.md"]);
+        assert_eq!(names(&["/c"]), ["/c/two.md"]);
+        assert_eq!(names(&["/a", "/a/b"]), ["/a/b/deep.md"]);
+        assert!(names(&["/gone"]).is_empty());
     }
 }
