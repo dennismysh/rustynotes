@@ -1,20 +1,64 @@
 # RustyNotes
 
-A local-first markdown editor built with **Tauri 2** (Rust backend) and **Leptos** (Rust/WASM frontend). Math, syntax highlighting and both editors are Rust too.
+A local-first markdown editor for the Mac, written in Rust from the file watcher to the text cursor.
 
 No cloud. No accounts. Your files, your machine.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/split-dark.png">
+  <img alt="A note in Split mode: folders on the left, markdown source in the middle, and the formatted note with an equation and a table on the right" src="docs/images/split-light.png">
+</picture>
+
+## Install
+
+Download the DMG from the [latest release](https://github.com/dennismysh/rustynotes/releases/latest) and drag the app to Applications. It is signed and notarized, and runs on both Apple silicon and Intel Macs.
+
+RustyNotes updates itself from GitHub Releases. You can turn that off in Settings.
+
 ## Features
 
-- **Four editor modes** — Source (folding, multiple cursors, find and replace), Rich (edit the formatted note in place), Split, and Preview
-- **Rich markdown rendering** — GFM tables, task lists, footnotes, alerts, LaTeX math, syntax-highlighted code blocks
-- **Three navigation modes** — Sidebar tree, Miller columns, breadcrumb
-- **Theming** — Dark/light themes via CSS custom properties with full color override support
-- **Configurable saving** — Manual (Cmd+S), auto-save after delay, or save on focus loss
-- **Local-first** — Files stay on disk. Config at `~/.config/rustynotes/config.json`
-- **Keyboard-driven** — Cmd+S save, Cmd+N new file, Cmd+1/2/3/4 editor modes, Cmd+K search
-- **Custom title bar** — Integrated traffic lights, draggable, theme-matched
-- **Window & folder persistence** — Remembers size, position, and last opened folder
+- **Four editor modes:** Source, Rich (edit the formatted note in place), Split and Preview
+- **Source editor:** folding, multiple cursors, find and replace, wrapped lines
+- **Rich editor:** markdown turns into formatting as you type, and blocks you don't edit are saved exactly as they were
+- **Rendering:** tables, task lists, footnotes, alerts, LaTeX math and highlighted code
+- **Three ways to browse:** sidebar tree, Miller columns or breadcrumb
+- **Themes:** dark, light or following the system, with your own accent colour, font and line height
+- **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
+- **HTML export**
+- **Picks up where you left off:** window size, position and last folder
+
+Settings are kept in `~/Library/Application Support/rustynotes/config.json`.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|------|--------|
+| Cmd+1 / 2 / 3 / 4 | Source / Rich / Split / Preview |
+| Cmd+Shift+1 / 2 / 3 | Sidebar / Miller columns / breadcrumb |
+| Cmd+N | New file |
+| Cmd+O | Open file |
+| Cmd+Shift+O | Open folder |
+| Cmd+S | Save |
+| Cmd+K | Filter files in the open folder |
+| Cmd+, | Settings |
+
+In Source:
+
+| Keys | Action |
+|------|--------|
+| Cmd+F | Find and replace |
+| Cmd+D | Add the next match to the selection |
+| Cmd+Option+Up / Down | Add a cursor above / below |
+| Cmd+Option+[ / ] | Fold / unfold |
+| Cmd+Option+G | Go to line |
+
+In Rich:
+
+| Keys | Action |
+|------|--------|
+| Cmd+B / I / E | Bold / italic / code |
+| Cmd+Option+1 to 6 | Heading |
+| Cmd+Shift+7 / 8 / 9 | Numbered / bulleted / task list |
 
 ## Architecture
 
@@ -30,16 +74,16 @@ Tauri 2 (Rust)              Leptos (Rust/WASM)
 +-----------------+         +------------------+
 ```
 
-The backend handles markdown parsing (Comrak + Syntect), math (LaTeX to MathML) and file operations. The frontend is Rust compiled to WASM, with both editors our own. There is no JavaScript to write or to install packages for.
+The app is built with [Tauri 2](https://v2.tauri.app/) and [Leptos](https://leptos.dev/). The backend handles markdown parsing, code highlighting, math and files. The frontend is Rust compiled to WebAssembly, and both editors are our own. There is no hand-written JavaScript and nothing to install from npm.
 
-## Prerequisites
+## Building from source
+
+You need:
 
 - [Rust](https://rustup.rs/) (stable)
 - `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
 - [Trunk](https://trunkrs.dev/): `cargo install trunk`
 - [Tauri CLI](https://v2.tauri.app/): `cargo install tauri-cli`
-
-## Getting Started
 
 ```bash
 # Run in development mode
@@ -49,7 +93,14 @@ cargo tauri dev
 cargo tauri build
 ```
 
-The production build outputs to `target/release/bundle/`.
+The production build is written to `target/release/bundle/`.
+
+The editors and frontend can be tested on any system. The backend tests run on a Mac:
+
+```bash
+cargo test -p rustynotes-editor -p rustynotes-rich -p rustynotes-frontend
+cargo test -p rustynotes -p rustynotes-common
+```
 
 ## Project Structure
 
@@ -60,8 +111,10 @@ src-tauri/              Tauri backend (Rust)
     markdown_parser.rs  Comrak + Syntect rendering
     math.rs             LaTeX to MathML
     fs_ops.rs           File I/O, directory listing, search
-    config.rs           Config load/save (~/.config/rustynotes/)
+    config.rs           Config load/save
     watcher.rs          File system watcher
+    updater.rs          Updates from GitHub Releases
+    menu.rs             Menu bar
     commands/           Tauri IPC command handlers
     export/             HTML export
 
@@ -80,6 +133,7 @@ crates/
         preview/        Markdown preview (IPC-rendered)
         navigation/     Sidebar, Miller columns, breadcrumb
         settings/       Settings window + categories
+        single_file/    Window for a single file
         onboarding/     Welcome screen
 
   rustynotes-editor/    Source editor without the screen: text, undo, commands, colours
@@ -91,6 +145,7 @@ crates/
 styles/                 CSS
   base.css              Main stylesheet + theme tokens
   settings.css          Settings window styles
+  code.css              Code colours, also used in HTML exports
   math.css              Math layout, also used in HTML exports
   themes/               Theme JSON files (dark/light)
 ```
