@@ -1,0 +1,136 @@
++ cfg light
++ echo '{"theme":{"active":"light"},"recent_folders":["/Users/runner/work/rustynotes/rustynotes/notes"],"auto_update":false}'
++ open target/debug/bundle/macos/rustynotes.app
++ sleep 12
++ shot 1-main-light
++ screencapture -x out/1-main-light.png
++ geo first
++ echo first
+first
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+RustyNotes, 410, 80, 1100, 750
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 425, 93, 465, 93, 445, 93, 16, 16, 16, 16, 16, 16
++ quit
++ osascript -e 'tell application id "com.dennis.rustynotes" to quit'
++ sleep 3
++ pgrep rustynotes
++ open target/debug/bundle/macos/rustynotes.app
++ sleep 6
++ geo relaunch
++ echo relaunch
+relaunch
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+RustyNotes, 410, 80, 1100, 750
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 425, 93, 465, 93, 445, 93, 16, 16, 16, 16, 16, 16
++ quit
++ osascript -e 'tell application id "com.dennis.rustynotes" to quit'
++ sleep 3
++ pgrep rustynotes
++ cfg dark
++ echo '{"theme":{"active":"dark"},"recent_folders":["/Users/runner/work/rustynotes/rustynotes/notes"],"auto_update":false}'
++ open target/debug/bundle/macos/rustynotes.app
++ sleep 6
++ geo relaunch2
++ echo relaunch2
+relaunch2
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+RustyNotes, 410, 80, 1100, 750
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 425, 93, 465, 93, 445, 93, 16, 16, 16, 16, 16, 16
++ shot 2-main-dark
++ screencapture -x out/2-main-dark.png
++ se 'keystroke "," using command down'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to keystroke "," using command down'
++ sleep 3
++ geo settings
++ echo settings
+settings
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+Settings, RustyNotes, 610, 143, 410, 80, 700, 500, 1100, 750
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 625, 153, 665, 153, 645, 153, 16, 16, 16, 16, 16, 16
++ shot 3-settings
++ screencapture -x out/3-settings.png
++ se 'click (first button of window 1 whose subrole is "AXCloseButton")'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to click (first button of window 1 whose subrole is "AXCloseButton")'
+button 1 of window Settings of application process rustynotes
++ sleep 2
++ geo settings-closed
++ echo settings-closed
+settings-closed
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+RustyNotes, 410, 80, 1100, 750
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 425, 93, 465, 93, 445, 93, 16, 16, 16, 16, 16, 16
++ se 'set value of attribute "AXFullScreen" of window 1 to true'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to set value of attribute "AXFullScreen" of window 1 to true'
++ sleep 4
++ shot 4-fullscreen
++ screencapture -x out/4-fullscreen.png
++ geo fullscreen
++ echo fullscreen
+fullscreen
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+RustyNotes, 0, 0, 1920, 1080
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+,,
++ se 'set value of attribute "AXFullScreen" of window 1 to false'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to set value of attribute "AXFullScreen" of window 1 to false'
++ sleep 4
++ shot 5-after-fullscreen
++ screencapture -x out/5-after-fullscreen.png
++ geo after
++ echo after
+after
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+RustyNotes, 410, 80, 1100, 750
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 425, 93, 465, 93, 445, 93, 16, 16, 16, 16, 16, 16
++ se 'set size of window 1 to {900, 600}'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to set size of window 1 to {900, 600}'
++ sleep 2
++ shot 6-resized
++ screencapture -x out/6-resized.png
++ geo resized
++ echo resized
+resized
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+RustyNotes, 410, 80, 900, 600
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 425, 93, 465, 93, 445, 93, 16, 16, 16, 16, 16, 16
++ quit
++ osascript -e 'tell application id "com.dennis.rustynotes" to quit'
++ sleep 3
++ pgrep rustynotes
++ sleep 6
++ target/debug/bundle/macos/rustynotes.app/Contents/MacOS/rustynotes /Users/runner/work/rustynotes/rustynotes/notes/Pendulum.md
++ geo file
++ echo file
+file
++ se 'get {name, position, size} of windows'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {name, position, size} of windows'
+Pendulum.md, 560, 105, 800, 650
++ se 'get {description, position, size} of buttons of window 1'
++ osascript -e 'tell application "System Events" to tell process "rustynotes" to get {description, position, size} of buttons of window 1'
+close button, full screen button, minimize button, 575, 115, 615, 115, 595, 115, 16, 16, 16, 16, 16, 16
++ shot 7-file
++ screencapture -x out/7-file.png
++ pkill rustynotes
