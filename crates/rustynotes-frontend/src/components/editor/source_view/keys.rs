@@ -45,6 +45,7 @@ impl View {
         let key = event.key();
         let key = if key.chars().count() == 1 { key.to_lowercase() } else { key };
         let name = name(event, &key, self.mac);
+        let cursors = self.state.borrow().editor.selection().ranges().len();
         let handled = self.popup_key(&name)
             || self.run(&name, event.shift_key())
             || (event.alt_key() || event.ctrl_key() || event.meta_key())
@@ -53,6 +54,10 @@ impl View {
                     .is_some_and(|key| self.run(&self::name(event, &key, self.mac), event.shift_key()));
         if handled {
             event.prevent_default();
+            let now = self.state.borrow().editor.selection().ranges().len();
+            if now > cursors {
+                self.announce(&format!("{now} cursors"));
+            }
         }
     }
 
@@ -194,7 +199,7 @@ impl View {
 
     /// Fold or unfold the line of each cursor.
     fn fold(&self, f: impl Fn(&mut Editor, usize)) -> bool {
-        self.act(Scroll::ToCursor, |state| {
+        self.announcing_folds(Scroll::ToCursor, |state| {
             state.close_popup();
             let editor = &mut state.editor;
             let lines: Vec<usize> =
@@ -204,6 +209,22 @@ impl View {
             }
         });
         true
+    }
+
+    /// Run `f`, which can fold and unfold, and say what it did.
+    pub(super) fn announcing_folds(&self, scroll: Scroll, f: impl FnOnce(&mut State)) {
+        let hidden = |state: &State| state.editor.text().line_count() - state.editor.visible_lines().len();
+        let (before, after) = self.act(scroll, |state| {
+            let before = hidden(state);
+            f(state);
+            (before, hidden(state))
+        });
+        let lines = |n: usize| if n == 1 { "1 line".to_owned() } else { format!("{n} lines") };
+        if after > before {
+            self.announce(&format!("{} folded", lines(after - before)));
+        } else if after < before {
+            self.announce(&format!("{} unfolded", lines(before - after)));
+        }
     }
 
     fn suggest_now(&self) -> bool {

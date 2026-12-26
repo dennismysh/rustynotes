@@ -245,13 +245,20 @@ impl View {
                 self.act(Scroll::ToCursor, |state| state.editor.select_matches(&state.matches));
                 self.focus();
             }
-            "replace" => self.act(Scroll::ToCursor, |state| {
-                if state.editor.replace_match(&state.matches) {
-                    state.find_matches();
-                }
-                state.editor.select_match(&state.matches, true);
-            }),
-            "replace-all" => self.act(Scroll::Stay, |state| state.editor.replace_all(&state.matches)),
+            "replace" => {
+                self.act(Scroll::ToCursor, |state| {
+                    if state.editor.replace_match(&state.matches) {
+                        state.find_matches();
+                    }
+                    state.editor.select_match(&state.matches, true);
+                });
+                self.announce_match();
+            }
+            "replace-all" => {
+                let count = self.state.borrow().matches.len();
+                self.act(Scroll::Stay, |state| state.editor.replace_all(&state.matches));
+                self.announce(&format!("{count} replaced"));
+            }
             "go" => {
                 let line = self.state.borrow().panel.as_ref().and_then(|p| p.field("line")).map(|f| f.value());
                 if self.act(Scroll::ToCursor, |state| state.editor.go_to_line(&line.unwrap_or_default())) {
@@ -270,9 +277,25 @@ impl View {
                 state.close_popup();
                 state.editor.select_match(&state.matches, forward)
             });
+            self.announce_match();
         } else {
             self.open_panel(Kind::Find);
         }
+    }
+
+    /// Say which match is selected, since the keyboard is still in the find
+    /// bar.
+    fn announce_match(&self) {
+        let message = {
+            let state = self.state.borrow();
+            let (text, main) = (state.editor.text(), state.editor.selection().main());
+            let index = state.matches.iter().position(|m| (m.from, m.to) == (main.from(), main.to()));
+            index.map(|index| {
+                let line = text.line_at(main.from());
+                format!("Match {} of {}, line {}: {}", index + 1, state.matches.len(), line + 1, text.line(line))
+            })
+        };
+        self.announce(&message.unwrap_or_else(|| "No matches".into()));
     }
 
     pub(super) fn open_panel(self: &Rc<Self>, kind: Kind) {

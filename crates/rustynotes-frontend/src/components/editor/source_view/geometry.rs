@@ -10,13 +10,13 @@ use wasm_bindgen::JsCast;
 use web_sys::{DomRect, HtmlElement, Node};
 
 use super::dom::document;
-use super::rows::Row;
+use super::rows::Rows;
 
 pub struct Screen<'a> {
     pub editor: &'a Editor,
-    pub rows: &'a [Row],
-    /// The sheet's place in the window.
-    pub sheet: DomRect,
+    pub rows: &'a Rows,
+    /// As high as the note. The rows are on it.
+    pub sheet: &'a HtmlElement,
     pub strip_height: f64,
 }
 
@@ -35,24 +35,27 @@ pub struct Caret {
 pub type Place = (usize, bool);
 
 impl Screen<'_> {
+    /// The sheet's place in the window. Not kept, since looking at rows that
+    /// are not in the page yet can move it.
+    pub fn left(&self) -> f64 {
+        self.sheet.get_bounding_client_rect().left()
+    }
+
+    pub fn top(&self) -> f64 {
+        self.sheet.get_bounding_client_rect().top()
+    }
+
     pub fn row_of(&self, pos: usize) -> usize {
         let line = self.editor.text().line_at(pos);
         self.rows.partition_point(|row| row.line <= line).saturating_sub(1)
     }
 
     pub fn row_rect(&self, row: usize) -> DomRect {
-        self.rows[row].element.get_bounding_client_rect()
+        self.rows.element(row).get_bounding_client_rect()
     }
 
     fn strips(&self, row: usize) -> usize {
         ((self.row_rect(row).height() / self.strip_height).round() as usize).max(1)
-    }
-
-    /// The row at a height in the window.
-    pub fn row_at(&self, y: f64) -> usize {
-        self.rows
-            .partition_point(|row| row.element.get_bounding_client_rect().top() <= y)
-            .saturating_sub(1)
     }
 
     /// The box of the characters between two offsets in the row's text. `last`
@@ -61,7 +64,7 @@ impl Screen<'_> {
         let text = self.editor.text().line(self.rows[row].line);
         let units = |to: usize| text[..to].encode_utf16().count() as u32;
         let range = document().create_range().ok()?;
-        let content = &self.rows[row].element;
+        let content = &self.rows.element(row);
         let (start, start_offset) = text_node(content, units(from), false)?;
         let (end, end_offset) = text_node(content, units(to), true)?;
         range.set_start(&start, start_offset).ok()?;
@@ -77,7 +80,7 @@ impl Screen<'_> {
     }
 
     fn folded_box(&self, row: usize) -> Option<DomRect> {
-        let mark = self.rows[row].element.query_selector(".rn-folded").ok()??;
+        let mark = self.rows.element(row).query_selector(".rn-folded").ok()??;
         Some(mark.get_bounding_client_rect())
     }
 
@@ -100,8 +103,8 @@ impl Screen<'_> {
         };
         let Some((rect, right)) = found else {
             return Caret {
-                x: area.left() - self.sheet.left(),
-                top: area.top() - self.sheet.top() + self.strip_height * 0.1,
+                x: area.left() - self.left(),
+                top: area.top() - self.top() + self.strip_height * 0.1,
                 height: self.strip_height * 0.8,
                 row,
                 strip: 0,
@@ -112,8 +115,8 @@ impl Screen<'_> {
         let x = if right { rect.right() } else { rect.left() };
         Caret {
             // A space that hangs over the edge stays inside.
-            x: x.clamp(area.left(), area.right()) - self.sheet.left(),
-            top: rect.top() - self.sheet.top(),
+            x: x.clamp(area.left(), area.right()) - self.left(),
+            top: rect.top() - self.top(),
             height: rect.height(),
             row,
             strip,
@@ -122,12 +125,12 @@ impl Screen<'_> {
 
     /// Top of the screen line a cursor is on.
     pub fn strip_top(&self, caret: &Caret) -> f64 {
-        self.row_rect(caret.row).top() - self.sheet.top() + caret.strip as f64 * self.strip_height
+        self.row_rect(caret.row).top() - self.top() + caret.strip as f64 * self.strip_height
     }
 
     /// The position nearest to a point in the window.
     pub fn place_at(&self, x: f64, y: f64) -> Place {
-        let row = self.row_at(y);
+        let row = self.rows.row_at(y);
         let area = self.row_rect(row);
         let strip = ((y - area.top()) / self.strip_height).max(0.0) as usize;
         self.place_in(row, strip.min(self.strips(row) - 1), x)
@@ -184,7 +187,7 @@ impl Screen<'_> {
         let range: web_sys::Range = find.call2(&document, &x.into(), &y.into()).ok()?.dyn_into().ok()?;
         let node = range.start_container().ok()?;
         let mut units = range.start_offset().ok()?;
-        let content = &self.rows[row].element;
+        let content = &self.rows.element(row);
         if !content.contains(Some(&node)) || node.node_type() != Node::TEXT_NODE {
             return None;
         }
@@ -207,7 +210,7 @@ impl Screen<'_> {
     /// One screen line up or down, aiming for `goal` from the sheet's left.
     pub fn vertical(&self, range: &Range, down: bool, goal: f64) -> Place {
         let caret = self.caret(range.head, range.at_row_end);
-        let x = goal + self.sheet.left();
+        let x = goal + self.left();
         if down {
             if caret.strip + 1 < self.strips(caret.row) {
                 self.place_in(caret.row, caret.strip + 1, x)

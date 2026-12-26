@@ -13,28 +13,24 @@ pub fn SourceEditor() -> impl IntoView {
 
     Effect::new(move |_| {
         let Some(element) = container.get() else { return };
-        let on_change = move |new_content: String| {
-            content.set(new_content.clone());
+        // Preview renders the note itself, when it is there.
+        let on_change = move |note: String| {
+            content.set(note);
             if !state.suppress_dirty.get_untracked() {
                 state.is_dirty.set(true);
             }
-            // Keep the preview up to date.
-            leptos::task::spawn_local(async move {
-                if let Ok(html) = crate::tauri_ipc::parse_markdown(&new_content).await {
-                    state.rendered_html.set(html);
-                }
-            });
         };
         editor.set_value(Some(SourceView::new(&element, &content.get_untracked(), on_change)));
     });
 
     // Show a note that was opened or reloaded.
     Effect::new(move |_| {
-        let note = content.get();
-        editor.with_value(|editor| {
-            if let Some(editor) = editor {
-                editor.set_note(&note);
-            }
+        content.with(|note| {
+            editor.with_value(|editor| {
+                if let Some(editor) = editor {
+                    editor.set_note(note);
+                }
+            });
         });
     });
 

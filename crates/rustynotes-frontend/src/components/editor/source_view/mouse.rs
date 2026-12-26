@@ -131,8 +131,8 @@ impl View {
         }
         self.focus();
         if closest(event, ".rn-fold, .rn-folded").is_some() {
-            self.act(Scroll::Stay, |state| {
-                let row = self.screen(state).row_at(y);
+            self.announcing_folds(Scroll::Stay, |state| {
+                let row = state.rows.row_at(y);
                 let line = state.rows[row].line;
                 state.close_popup();
                 state.editor.toggle_fold(line);
@@ -145,7 +145,7 @@ impl View {
             state.close_popup();
             let screen = self.screen(state);
             let (pos, at_row_end) = screen.place_at(x, y);
-            let sheet = (screen.sheet.left(), screen.sheet.top());
+            let sheet = (screen.left(), screen.top());
             let unit = match clicks {
                 0 | 1 => Unit::Character,
                 2 => Unit::Word,
@@ -277,13 +277,13 @@ impl View {
                 state.editor.move_to(selection);
             }
             Kind::Columns { x: from_x, y: from_y } => {
-                let to = (x - screen.sheet.left(), y - screen.sheet.top());
+                let to = (x - screen.left(), y - screen.top());
                 let (top, bottom) = (from_y.min(to.1), from_y.max(to.1));
                 let mut ranges = Vec::new();
                 let mut y = top;
                 loop {
-                    let (a, _) = screen.place_at(from_x + screen.sheet.left(), y + screen.sheet.top());
-                    let (b, at_row_end) = screen.place_at(to.0 + screen.sheet.left(), y + screen.sheet.top());
+                    let (a, _) = screen.place_at(from_x + screen.left(), y + screen.top());
+                    let (b, at_row_end) = screen.place_at(to.0 + screen.left(), y + screen.top());
                     let range = Range { at_row_end, ..Range::new(a, b) };
                     if ranges.last() != Some(&range) {
                         ranges.push(range);
