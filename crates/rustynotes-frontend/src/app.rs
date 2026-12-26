@@ -29,6 +29,7 @@ fn sync_modes_from_config(state: &AppState, config: &AppConfig) {
 #[component]
 pub fn App() -> impl IntoView {
     provide_app_state();
+    tauri_ipc::make_room_for_window_buttons();
 
     // leptos_router 0.7 uses history-based routing via BrowserUrl.
     // This works in Tauri 2 because it serves from a custom scheme (tauri://localhost)

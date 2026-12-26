@@ -326,12 +326,60 @@ pub fn close_current_window() {
     call_current_window("close");
 }
 
-pub fn minimize_current_window() {
-    call_current_window("minimize");
-}
-
 pub fn toggle_maximize_current_window() {
     call_current_window("toggleMaximize");
+}
+
+pub fn is_mac() -> bool {
+    web_sys::window()
+        .and_then(|w| w.navigator().platform().ok())
+        .is_some_and(|platform| platform.contains("Mac"))
+}
+
+async fn is_fullscreen() -> Result<bool, String> {
+    let window = web_sys::window().ok_or("no global `window`")?;
+    let tauri = reflect_get(&window, "__TAURI__")?;
+    let window_ns = reflect_get(&tauri, "window")?;
+    let get_current = js_sys::Function::from(reflect_get(&window_ns, "getCurrentWindow")?);
+    let current = get_current
+        .call0(&window_ns)
+        .map_err(|e| format!("getCurrentWindow: {e:?}"))?;
+    let query = js_sys::Function::from(reflect_get(&current, "isFullscreen")?);
+    let promise = query
+        .call0(&current)
+        .map_err(|e| format!("isFullscreen: {e:?}"))?;
+    let answer = JsFuture::from(js_sys::Promise::from(promise))
+        .await
+        .map_err(|e| format!("isFullscreen: {e:?}"))?;
+    Ok(answer.is_truthy())
+}
+
+/// Leave room in our title bars for the close, minimize and zoom buttons that
+/// macOS draws over the page, except in full screen, where it hides them.
+pub fn make_room_for_window_buttons() {
+    if !is_mac() {
+        return;
+    }
+    let set = |shown: bool| {
+        if let Some(root) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.document_element())
+        {
+            let _ = root.class_list().toggle_with_force("window-buttons", shown);
+        }
+    };
+    let update = move || {
+        leptos::task::spawn_local(async move {
+            match is_fullscreen().await {
+                Ok(fullscreen) => set(!fullscreen),
+                Err(e) => web_sys::console::error_1(&e.into()),
+            }
+        });
+    };
+    set(true);
+    update();
+    // Entering and leaving full screen both end with a resize.
+    listen_window_event("tauri://resize", update);
 }
 
 /// Whether a mouse event landed on a button inside a title bar, rather than on

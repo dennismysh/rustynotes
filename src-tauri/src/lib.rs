@@ -6,6 +6,7 @@ mod markdown_parser;
 mod math;
 mod menu;
 mod watcher;
+mod window_frame;
 mod updater;
 mod binary_watcher;
 #[cfg(target_os = "macos")]

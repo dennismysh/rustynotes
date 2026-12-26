@@ -108,55 +108,10 @@ body, #root, main {
   background: var(--bg-primary);
 }
 
-/* ===== Traffic Light Buttons (custom window controls) ===== */
-
-.titlebar-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: var(--space-sm);
-  flex-shrink: 0;
-}
-
-.titlebar-btn {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  position: relative;
-}
-
-.titlebar-btn.close { background: #ff5f57; }
-.titlebar-btn.minimize { background: #febc2e; }
-.titlebar-btn.maximize { background: #28c840; }
-
-.titlebar-btn:hover.close { background: #ff3b30; }
-.titlebar-btn:hover.minimize { background: #f0a608; }
-.titlebar-btn:hover.maximize { background: #1db740; }
-
-/* Show symbols on hover */
-.titlebar-btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 8px;
-  font-weight: bold;
-  color: rgba(0, 0, 0, 0);
-  transition: color 0.1s;
-}
-
-.titlebar-btn:hover::after {
-  color: rgba(0, 0, 0, 0.5);
-}
-
-.titlebar-btn.close:hover::after { content: "\00D7"; }
-.titlebar-btn.minimize:hover::after { content: "\2013"; }
-.titlebar-btn.maximize:hover::after { content: "\002B"; }
+/* macOS draws its window buttons over the top left corner of the page. The
+   class is there only while they show, so not in full screen. */
+.window-buttons .toolbar-group:first-child { padding-left: 76px; }
+.window-buttons .slim-titlebar { padding-left: 88px; }
 
 /* ===== App Shell ===== */
 
@@ -189,7 +144,7 @@ body, #root, main {
 }
 
 /* :where() keeps these defaults weaker than the specific buttons below. */
-.toolbar :where(button:not(.titlebar-btn)) {
+.toolbar :where(button) {
   background: none;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -200,7 +155,7 @@ body, #root, main {
   font-family: var(--font-body);
 }
 
-.toolbar :where(button:not(.titlebar-btn):hover) { background: var(--bg-tertiary); }
+.toolbar :where(button:hover) { background: var(--bg-tertiary); }
 
 .toolbar-group {
   display: flex;
@@ -1359,7 +1314,6 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
 }
-.slim-titlebar .titlebar-buttons { -webkit-app-region: no-drag; }
 .slim-titlebar .spacer { flex: 1; }
 .slim-titlebar-overflow {
   -webkit-app-region: no-drag;

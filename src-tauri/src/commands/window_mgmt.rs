@@ -31,6 +31,8 @@ pub fn canonicalize_or_same(path: &str) -> PathBuf {
 use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use crate::window_frame::under_title_bar;
 use uuid::Uuid;
 
 use crate::commands::config::ConfigState;
@@ -95,11 +97,11 @@ pub fn open_file_in_new_window_inner(
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Untitled".to_string());
 
-    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
+    let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
         .title(&filename)
         .inner_size(800.0, 650.0)
-        .min_inner_size(400.0, 300.0)
-        .decorations(false)
+        .min_inner_size(400.0, 300.0);
+    let window = under_title_bar(builder)
         .visible(false)
         .build()
         .map_err(|e| e.to_string())?;
@@ -185,11 +187,15 @@ pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String>
         return Ok(());
     }
 
-    // No main window — create one
-    WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("/".into()))
-        .title("RustyNotes")
-        .inner_size(1100.0, 750.0)
-        .decorations(false)
+    // No main window — create one, set up as in tauri.conf.json
+    let main_config = app
+        .config()
+        .app
+        .windows
+        .first()
+        .ok_or_else(|| "tauri.conf.json has no main window".to_string())?;
+    WebviewWindowBuilder::from_config(&app, main_config)
+        .map_err(|e| e.to_string())?
         .visible(false)
         .build()
         .map_err(|e| e.to_string())?;

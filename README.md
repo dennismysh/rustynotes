@@ -127,7 +127,7 @@ crates/
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
       components/
-        toolbar.rs      Title bar + toolbar (traffic lights, file ops)
+        toolbar.rs      Title bar + toolbar (file ops, view modes)
         titlebar.rs     Reusable title bar for secondary windows
         editor/         Source, Rich, Split editors
         preview/        Markdown preview (IPC-rendered)
