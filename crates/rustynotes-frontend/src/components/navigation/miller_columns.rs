@@ -4,44 +4,11 @@ use rustynotes_common::FileNode;
 use wasm_bindgen::prelude::*;
 use web_sys::{HtmlElement, KeyboardEvent};
 
-use super::sidebar::filter_md_entries;
+use super::file_list::{on_note_opened, request_animation_frame};
+use super::tree::contents;
 use crate::components::icon::{Icon, IconName};
 use crate::save;
 use crate::state::use_app_state;
-
-/// Schedule a callback on the next animation frame.
-fn request_animation_frame(f: impl FnOnce() + 'static) {
-    let closure = Closure::once_into_js(f);
-    if let Some(window) = web_sys::window() {
-        let _ = window.request_animation_frame(closure.unchecked_ref());
-    }
-}
-
-/// The paths of the folders that lead to `file`, outermost first.
-/// `None` when the file is not in the tree.
-fn folders_to(tree: &[FileNode], file: &str) -> Option<Vec<String>> {
-    tree.iter().find_map(|entry| {
-        if !entry.is_dir {
-            return (entry.path == file).then(Vec::new);
-        }
-        let mut folders = folders_to(entry.children.as_deref()?, file)?;
-        folders.insert(0, entry.path.clone());
-        Some(folders)
-    })
-}
-
-/// What is inside the last of the `open` folders, or the top level when none is open.
-fn entries_in(tree: &[FileNode], open: &[String]) -> Vec<FileNode> {
-    match open.split_first() {
-        None => tree.to_vec(),
-        Some((first, rest)) => tree
-            .iter()
-            .find(|e| &e.path == first)
-            .and_then(|e| e.children.as_deref())
-            .map(|children| entries_in(children, rest))
-            .unwrap_or_default(),
-    }
-}
 
 /// Focus the open folder in column `index`, or its first row.
 fn focus_column(panel: NodeRef<html::Div>, index: usize) {
@@ -63,14 +30,12 @@ fn focus_column(panel: NodeRef<html::Div>, index: usize) {
 #[component]
 fn Column(
     folders: Vec<String>,
-    tree: Memo<Vec<FileNode>>,
+    tree: RwSignal<Vec<FileNode>>,
     open: RwSignal<Vec<String>>,
     panel: NodeRef<html::Div>,
 ) -> impl IntoView {
     let state = use_app_state();
     let current_folder = state.current_folder;
-    let active_file_path = state.active_file_path;
-    let state = StoredValue::new(state);
 
     let index = folders.len();
     let folder = folders.last().cloned();
@@ -110,7 +75,7 @@ fn Column(
             }
         });
         if !is_dir {
-            state.with_value(|s| save::guard_file_switch(s, path.to_string()));
+            save::guard_file_switch(&state, path.to_string());
         }
     };
 
@@ -120,7 +85,7 @@ fn Column(
         let is_open =
             Memo::new(move |_| is_dir && open.with(|o| o.get(index) == Some(&path.get_value())));
         let is_active =
-            Memo::new(move |_| active_file_path.with(|p| p.as_ref() == Some(&path.get_value())));
+            Memo::new(move |_| state.current_note() == Some(path.get_value()));
 
         let on_keydown = move |ev: KeyboardEvent| {
             let row: Option<HtmlElement> = ev.current_target().map(|t| t.unchecked_into());
@@ -168,7 +133,12 @@ fn Column(
             {heading}
             <div class="miller-list" role="listbox" aria-label=label>
                 <For
-                    each=move || tree.with(|t| entries_in(t, &folders))
+                    each=move || {
+                        tree.with(|t| match folders.last() {
+                            Some(folder) => contents(t, folder).to_vec(),
+                            None => t.clone(),
+                        })
+                    }
                     key=|entry| entry.path.clone()
                     children=row
                 />
@@ -182,21 +152,14 @@ fn Column(
 #[component]
 pub fn MillerColumns() -> impl IntoView {
     let state = use_app_state();
-    let file_tree = state.file_tree;
-    let active_file_path = state.active_file_path;
-
-    let tree = Memo::new(move |_| filter_md_entries(&file_tree.get()));
+    let tree = state.file_tree;
     // The folders opened so far. Column 0 is the top level, so there is
     // always one more column than there are open folders.
     let open: RwSignal<Vec<String>> = RwSignal::new(Vec::new());
     let panel: NodeRef<html::Div> = NodeRef::new();
 
     // Show where the open note is, whichever way it was opened.
-    Effect::new(move || {
-        let file = active_file_path.get();
-        let folders = tree.with(|t| file.and_then(|f| folders_to(t, &f)));
-        open.set(folders.unwrap_or_default());
-    });
+    on_note_opened(&state, move |folders, _| open.set(folders));
 
     // Keep the innermost column in view.
     Effect::new(move || {
@@ -212,7 +175,16 @@ pub fn MillerColumns() -> impl IntoView {
         <div class="sidebar miller-panel" class:two=move || open.with(|o| !o.is_empty())>
             <Show
                 when=move || tree.with(|t| !t.is_empty())
-                fallback=|| view! { <div class="miller-empty">"No .md files in this folder"</div> }
+                fallback=move || {
+                    let message = move || {
+                        if state.tree_loaded.get() {
+                            "No .md files in this folder"
+                        } else {
+                            "Reading folder\u{2026}"
+                        }
+                    };
+                    view! { <div class="file-list-empty">{message}</div> }
+                }
             >
                 <div class="miller-columns" role="group" aria-label="Column file browser" node_ref=panel>
                     // Keyed by folder, so that opening another folder draws its own column.
@@ -227,46 +199,5 @@ pub fn MillerColumns() -> impl IntoView {
                 </div>
             </Show>
         </div>
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn file(path: &str) -> FileNode {
-        FileNode { name: path.into(), path: path.into(), is_dir: false, children: None }
-    }
-
-    fn folder(path: &str, children: Vec<FileNode>) -> FileNode {
-        FileNode { name: path.into(), path: path.into(), is_dir: true, children: Some(children) }
-    }
-
-    fn tree() -> Vec<FileNode> {
-        vec![
-            folder("/a", vec![folder("/a/b", vec![file("/a/b/deep.md")]), file("/a/one.md")]),
-            folder("/c", vec![file("/c/two.md")]),
-            file("/top.md"),
-        ]
-    }
-
-    #[test]
-    fn finds_the_folders_that_lead_to_a_file() {
-        assert_eq!(folders_to(&tree(), "/a/b/deep.md").unwrap(), ["/a", "/a/b"]);
-        assert_eq!(folders_to(&tree(), "/c/two.md").unwrap(), ["/c"]);
-        assert!(folders_to(&tree(), "/top.md").unwrap().is_empty());
-        assert_eq!(folders_to(&tree(), "/missing.md"), None);
-    }
-
-    #[test]
-    fn lists_the_innermost_open_folder() {
-        let names = |open: &[&str]| -> Vec<String> {
-            let open: Vec<String> = open.iter().map(|s| s.to_string()).collect();
-            entries_in(&tree(), &open).into_iter().map(|e| e.name).collect()
-        };
-        assert_eq!(names(&[]), ["/a", "/c", "/top.md"]);
-        assert_eq!(names(&["/c"]), ["/c/two.md"]);
-        assert_eq!(names(&["/a", "/a/b"]), ["/a/b/deep.md"]);
-        assert!(names(&["/gone"]).is_empty());
     }
 }

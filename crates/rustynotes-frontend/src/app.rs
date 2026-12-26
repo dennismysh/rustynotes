@@ -51,6 +51,7 @@ fn MainView() -> impl IntoView {
     let state = use_app_state();
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
+    save::init_tree_refresh(&state);
 
     // Load config on mount, apply theme, then show window
     {
@@ -67,7 +68,10 @@ fn MainView() -> impl IntoView {
                         let last_folder = config.recent_folders.first().cloned();
                         state.app_config.set(Some(config));
                         if let Some(folder) = last_folder {
-                            save::open_folder(&state, folder).await;
+                            // The window doesn't wait for the disk.
+                            leptos::task::spawn_local(async move {
+                                save::open_folder(&state, folder).await;
+                            });
                         }
                         tauri_ipc::show_current_window();
                     }
@@ -95,15 +99,11 @@ fn MainView() -> impl IntoView {
     {
         let state = state.clone();
         tauri_ipc::listen_open_folder_with_file(move |folder, file| {
-            let state = state.clone();
+            if !file.is_empty() {
+                save::guard_file_switch(&state, format!("{folder}/{file}"));
+            }
             leptos::task::spawn_local(async move {
                 save::open_folder(&state, folder).await;
-                if !file.is_empty() {
-                    let path = state.current_folder.get_untracked()
-                        .map(|f| format!("{f}/{file}"))
-                        .unwrap_or(file);
-                    save::guard_file_switch(&state, path);
-                }
             });
         });
     }

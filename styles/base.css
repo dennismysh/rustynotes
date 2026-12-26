@@ -77,12 +77,12 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 
 button:focus-visible,
-.tree-item:focus-visible,
+.file-tree:focus-visible .tree-item.cursor,
 .miller-item:focus-visible,
 .miller-heading:focus-visible,
 .breadcrumb-root:focus-visible,
 .breadcrumb-segment:focus-visible,
-.breadcrumb-dropdown-item:focus-visible {
+.breadcrumb-up:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   border-radius: 4px;
@@ -353,7 +353,8 @@ body, #root, main {
   flex-shrink: 0;
   background: var(--bg-secondary);
   border-right: 1px solid var(--border);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   padding: var(--space-sm) 0;
 }
 
@@ -371,7 +372,8 @@ body, #root, main {
   padding: 0 var(--space-sm) var(--space-sm);
 }
 
-.sidebar-search input {
+.sidebar-search input,
+.breadcrumb-search input {
   width: 100%;
   background: var(--bg-primary);
   border: 1px solid var(--border);
@@ -383,20 +385,28 @@ body, #root, main {
   outline: none;
 }
 
-.sidebar-search input:focus {
+.sidebar-search input:focus,
+.breadcrumb-search input:focus {
   border-color: var(--accent);
 }
 
-.sidebar-search input::placeholder {
+.sidebar-search input::placeholder,
+.breadcrumb-search input::placeholder {
   color: var(--text-muted);
 }
 
-/* ===== Tree View ===== */
+/* ===== File List ===== */
+/* The sidebar's tree and the breadcrumb's menu. */
+
+.file-tree { flex: 1; min-height: 0; outline: none; }
+.file-tree .file-list { height: 100%; }
+.file-list { overflow-x: hidden; overflow-y: auto; }
+.file-list-empty { padding: 16px; color: var(--text-muted); font-size: 13px; text-align: center; }
 
 .tree-item {
   display: flex;
   align-items: center;
-  height: 26px;
+  height: 26px; /* ROW_HEIGHT in file_list.rs */
   margin: 0 6px;
   padding: 0 var(--space-sm);
   border-radius: 4px;
@@ -408,12 +418,27 @@ body, #root, main {
 }
 
 .tree-item:hover { background: var(--bg-tertiary); }
+.sidebar-search:focus-within + .file-tree .tree-item.cursor,
+.breadcrumb-dropdown .tree-item.cursor { background: var(--bg-tertiary); }
 .tree-item.active { background: var(--accent-soft); font-weight: 500; }
+.sidebar-search:focus-within + .file-tree .tree-item.active.cursor,
+.breadcrumb-dropdown .tree-item.active.cursor { box-shadow: inset 0 0 0 1px var(--accent); }
 .tree-item .icon { color: var(--text-muted); }
 .tree-item.active .icon { color: var(--accent); }
 .tree-item.folder.open .icon { transform: rotate(90deg); }
 .tree-item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tree-children { padding-left: 0; }
+.tree-item .location {
+  flex: 1 1 0;
+  min-width: 48px;
+  margin-left: auto;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
 
 /* ===== Shared Markdown Content ===== */
 /* For Preview (.markdown-content) and the Rich editor (.rich-text), so that
@@ -1129,8 +1154,6 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 .miller-item:hover, .miller-item.open { background: var(--bg-tertiary); }
 .miller-item.active { background: var(--accent-soft); font-weight: 500; }
 
-.miller-empty { padding: 16px; color: var(--text-muted); font-size: 13px; text-align: center; }
-
 /* ===== Breadcrumb ===== */
 
 .breadcrumb-bar {
@@ -1145,7 +1168,10 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   flex-wrap: wrap;
 }
 
+/* Above the overlay, so that one click goes from one menu to another. */
 .breadcrumb-root, .breadcrumb-segment {
+  position: relative;
+  z-index: 51;
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
@@ -1165,30 +1191,32 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 .breadcrumb-dropdown {
   position: absolute;
   top: 100%;
-  left: 16px;
+  width: 320px;
   background: var(--bg-primary);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 4px 0;
-  min-width: 200px;
-  max-height: 300px;
-  overflow-y: auto;
-  z-index: 51;
+  padding: 6px 0;
+  z-index: 52;
   box-shadow: 0 4px 12px var(--shadow-color);
 }
 
-.breadcrumb-dropdown-item {
+.breadcrumb-dropdown .file-list { max-height: min(390px, 60vh); }
+
+.breadcrumb-search { display: flex; gap: 4px; padding: 0 6px 6px; }
+.breadcrumb-search input { flex: 1; min-width: 0; }
+
+.breadcrumb-up {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
   cursor: pointer;
-  font-size: 13px;
-  color: var(--text-primary);
 }
 
-.breadcrumb-dropdown-item:hover { background: var(--bg-tertiary); }
-.breadcrumb-dropdown-item .icon { color: var(--text-muted); }
+.breadcrumb-up:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 
 /* ===== Nav Mode Adjustments ===== */
 
