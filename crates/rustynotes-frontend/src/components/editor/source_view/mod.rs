@@ -13,7 +13,7 @@ mod panel;
 mod popup;
 mod rows;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt::Write;
 use std::rc::Rc;
 
@@ -31,8 +31,10 @@ use input::Mirror;
 use mouse::Drag;
 use panel::Panel;
 use popup::Popup;
-use rows::{Folding, Row};
+use rows::{Folding, Metrics, Rows};
 
+/// What the margin has besides the digits, as in the stylesheet.
+const GUTTER: f64 = 24.0;
 /// Space kept between the cursor and the edge when scrolling to it.
 const SCROLL_MARGIN: f64 = 8.0;
 /// Longer selections do not light up the other places their text occurs.
@@ -67,11 +69,20 @@ struct Dom {
     /// Cursors, over the text.
     over: HtmlElement,
     input: HtmlTextAreaElement,
+    /// Never seen. For measuring text the way the text box wraps it.
+    ruler: HtmlElement,
+    /// Not shown. Screen readers say what is put in it.
+    status: HtmlElement,
 }
 
 struct State {
     editor: Editor,
-    rows: Vec<Row>,
+    rows: Rows,
+    /// The first row in view, and how far below the top it starts.
+    top: (usize, f64),
+    /// Bold text is as wide as other text, so the text box, which has no bold,
+    /// wraps like the rows do. True of most monospace fonts.
+    even: Cell<bool>,
     /// What the rows were last drawn from.
     drawn: Option<(u64, Vec<Fold>)>,
     mirror: Mirror,
@@ -106,10 +117,12 @@ impl NoteView for SourceView {
             margin: element("div", "rn-margin"),
             over: element("div", "rn-over"),
             input: element("textarea", "rn-input"),
+            ruler: element("div", "rn-ruler"),
+            status: element("div", "rn-status"),
         };
         for (name, value) in [
             ("aria-label", "Markdown source"),
-            ("aria-multiline", "true"),
+            ("aria-autocomplete", "list"),
             ("autocapitalize", "off"),
             ("autocomplete", "off"),
             ("autocorrect", "off"),
@@ -117,12 +130,16 @@ impl NoteView for SourceView {
         ] {
             let _ = dom.input.set_attribute(name, value);
         }
-        for child in [&dom.under, &dom.rows, &dom.margin, &dom.over] {
+        for child in [&dom.under, &dom.rows, &dom.margin, &dom.over, &dom.ruler] {
+            // Screen readers read the text box instead, which has a cursor.
+            let _ = child.set_attribute("aria-hidden", "true");
             let _ = dom.sheet.append_child(child);
         }
+        let _ = dom.status.set_attribute("role", "status");
         let _ = dom.sheet.append_child(&dom.input);
         let _ = dom.scroller.append_child(&dom.sheet);
         let _ = dom.root.append_child(&dom.scroller);
+        let _ = dom.root.append_child(&dom.status);
         let _ = parent.append_child(&dom.root);
 
         let mac = web_sys::window()
@@ -130,7 +147,9 @@ impl NoteView for SourceView {
             .is_some_and(|platform| platform.contains("Mac"));
         let state = State {
             editor: Editor::new(note),
-            rows: Vec::new(),
+            rows: Rows::new(dom.rows.clone(), dom.scroller.clone()),
+            top: (0, 0.0),
+            even: Cell::new(true),
             drawn: None,
             mirror: Mirror::default(),
             composing: None,
@@ -233,7 +252,7 @@ impl View {
         });
     }
 
-    fn screen<'a>(&self, state: &'a State) -> Screen<'a> {
+    fn screen<'a>(&'a self, state: &'a State) -> Screen<'a> {
         let strip_height = web_sys::window()
             .and_then(|w| w.get_computed_style(&self.dom.rows).ok()?)
             .and_then(|style| style.get_property_value("line-height").ok())
@@ -242,7 +261,7 @@ impl View {
         Screen {
             editor: &state.editor,
             rows: &state.rows,
-            sheet: self.dom.sheet.get_bounding_client_rect(),
+            sheet: &self.dom.sheet,
             strip_height,
         }
     }
@@ -254,16 +273,18 @@ impl View {
         });
         if !is_drawn {
             let folds = folds.to_vec();
-            rows::update(&self.dom.rows, &mut state.rows, &state.editor);
+            state.rows.update(&state.editor);
             state.drawn = Some((state.editor.revision(), folds));
             // Wide enough for the longest line number.
             let digits = state.editor.text().line_count().to_string().len().max(2);
             let _ = self.dom.root.style().set_property("--rn-digits", &digits.to_string());
         }
+        self.show_rows(state);
         state.find_matches();
         self.sync_input(state);
         if scroll == Scroll::ToCursor {
             self.scroll_to_cursor(state);
+            self.show_rows(state);
         }
         state.blink = !state.blink;
         self.decorate(state);
@@ -272,9 +293,44 @@ impl View {
     fn redecorate(&self) {
         // Scrolling while drawing ends up here again.
         if let Ok(mut state) = self.state.try_borrow_mut() {
+            self.show_rows(&state);
             self.place_input(&state);
             self.decorate(&mut state);
         }
+    }
+
+    fn is_even(&self) -> bool {
+        let sample = "The same text, 123";
+        self.dom.ruler.set_inner_html(&format!(
+            "<span>{sample}</span><br><span class=\"rn-strong\">{sample}</span><br><span class=\"rn-emphasis\">{sample}</span>"
+        ));
+        let spans = self.dom.ruler.query_selector_all("span");
+        let widths: Vec<f64> = spans
+            .iter()
+            .flat_map(|spans| (0..spans.length()).filter_map(|i| spans.item(i)))
+            .map(|span| span.unchecked_into::<HtmlElement>().get_bounding_client_rect().width())
+            .collect();
+        self.dom.ruler.set_inner_html("");
+        widths.iter().all(|width| (width - widths[0]).abs() < 0.1)
+    }
+
+    /// Have the rows near the visible part in the page.
+    fn show_rows(&self, state: &State) {
+        let digits = state.editor.text().line_count().to_string().len().max(2);
+        let char_width = (self.dom.margin.get_bounding_client_rect().width() - GUTTER) / digits as f64;
+        let strip_height = self.screen(state).strip_height;
+        let changed = state.rows.set_metrics(Metrics { width: state.rows.width(), char_width, strip_height });
+        if changed || state.top == (0, 0.0) {
+            state.even.set(self.is_even());
+        }
+        let (row, offset) = state.top;
+        if changed && row < state.rows.len() && self.dom.scroller.scroll_top() > 0 {
+            // Lines wrap in other places now. Go on with the same one.
+            let top = state.rows.element(row).get_bounding_client_rect().top();
+            let moved = top - self.dom.scroller.get_bounding_client_rect().top() - offset;
+            self.dom.scroller.set_scroll_top(self.dom.scroller.scroll_top() + moved.round() as i32);
+        }
+        state.rows.show_near(self.mirrored_rows(state));
     }
 
     fn scroll_to_cursor(&self, state: &State) {
@@ -298,21 +354,22 @@ impl View {
         let screen = self.screen(state);
         let editor = &state.editor;
         let view_rect = self.dom.scroller.get_bounding_client_rect();
-        let shown = (screen.row_at(view_rect.top()), screen.row_at(view_rect.bottom()));
-        let shown_from = editor.text().line_start(screen.rows[shown.0].line);
-        let shown_to = editor.text().line_end(screen.rows[shown.1].line);
+        // A screen more on both sides, to have it ready for scrolling.
+        let height = view_rect.height();
+        let near = state.rows.row_at(view_rect.top() - height)..=state.rows.row_at(view_rect.bottom() + height);
+        let shown_from = editor.text().line_start(state.rows[*near.start()].line);
+        let last = state.rows[*near.end()].line;
+        let shown_to = editor.fold_on(last).map_or(editor.text().line_end(last), |fold| fold.to);
         let mut under = String::new();
         let mut over = String::new();
 
-        // A screen more on both sides, to have them ready for scrolling.
-        let height = view_rect.height();
-        let near = screen.row_at(view_rect.top() - height)..=screen.row_at(view_rect.bottom() + height);
         let mut active: Vec<usize> = editor.selection().ranges().iter().map(|r| screen.row_of(r.head)).collect();
         active.dedup();
         let mut margin = String::new();
-        for (index, row) in near.clone().zip(&screen.rows[near]) {
+        let sheet_top = screen.top();
+        for (index, row) in near.clone().zip(&state.rows[near]) {
             let rect = screen.row_rect(index);
-            let top = rect.top() - screen.sheet.top();
+            let top = rect.top() - sheet_top;
             let is_active = active.binary_search(&index).is_ok();
             if is_active {
                 let _ = write!(under, "<div class=\"rn-active\" style=\"top:{top:.2}px;height:{:.2}px\"></div>", rect.height());
@@ -347,7 +404,8 @@ impl View {
         for range in editor.selection().ranges() {
             if !range.is_empty() {
                 if visible(range.from(), range.to()) {
-                    paint(&mut under, &screen, "rn-selection", range.from(), range.to());
+                    let (from, to) = (range.from().max(shown_from), range.to().min(shown_to));
+                    paint(&mut under, &screen, "rn-selection", from, to);
                 }
             } else if state.focused {
                 if let Some((start, other)) = editor.matching_bracket(range.head) {
@@ -372,6 +430,8 @@ impl View {
         if let Some(at) = state.drag.as_ref().and_then(Drag::drop_place) {
             cursor(&mut over, &screen, "rn-drop", &Range::cursor(at));
         }
+        let top = state.rows.row_at(view_rect.top());
+        state.top = (top, screen.row_rect(top).top() - view_rect.top());
         self.dom.margin.set_inner_html(&margin);
         self.dom.under.set_inner_html(&under);
         self.dom.over.set_inner_html(&over);
@@ -379,6 +439,13 @@ impl View {
         // cursor does not blink while it moves.
         self.dom.over.set_class_name(if state.blink { "rn-over rn-blink" } else { "rn-over rn-blink-again" });
         self.place_popup(state);
+    }
+
+    /// Have a screen reader say `message`, also if it is the same as last time.
+    fn announce(&self, message: &str) {
+        let said = self.dom.status.text_content().unwrap_or_default();
+        let again = if said == message { "\u{a0}" } else { "" };
+        self.dom.status.set_text_content(Some(&format!("{message}{again}")));
     }
 
     fn focus(&self) {
@@ -458,7 +525,7 @@ fn paint(out: &mut String, screen: &Screen, class: &str, from: usize, to: usize)
     let (start, end) = (screen.caret(from, false), screen.caret(to, true));
     let (top, bottom) = (screen.strip_top(&start), screen.strip_top(&end));
     let area = screen.row_rect(start.row);
-    let (left, right) = (area.left() - screen.sheet.left(), area.right() - screen.sheet.left());
+    let (left, right) = (area.left() - screen.left(), area.right() - screen.left());
     let height = screen.strip_height;
     let mut fill = |x: f64, y: f64, width: f64, height: f64| {
         let _ = write!(

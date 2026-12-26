@@ -2,25 +2,34 @@
 
 use std::rc::Rc;
 
-use rustynotes_editor::{Change, Changes, EditKind, Range, Selection};
+use rustynotes_editor::{Change, Changes, EditKind, Editor, Range, Selection};
 use web_sys::{ClipboardEvent, CompositionEvent, Event, FocusEvent, InputEvent, KeyboardEvent};
 
 use super::super::dom::Listener;
 use super::{Scroll, State, View};
 
-/// More selected text than this is not put in the text box.
-const MAX_MIRROR: usize = 10_000;
+/// The most text to put in the text box, in bytes. Of a longer selection it
+/// has the start.
+const MAX_MIRROR: usize = 20_000;
 
-/// What the text box holds: the lines of the main selection. Comparing it to
-/// what the box holds after some input tells what was typed.
+/// Notes with at most this many lines are in the text box as a whole.
+const WHOLE: usize = 400;
+/// Of others it has a page of this many lines, and half a page around it.
+const PAGE: usize = 100;
+
+/// What the text box holds: the lines of the main selection, and lines around
+/// them for screen readers, which read from the box. As the page does not move
+/// with every line, they see the cursor move and not other text.
+///
+/// Comparing it to what the box holds after some input tells what was typed.
 #[derive(Default)]
 pub struct Mirror {
     text: String,
     /// The selection, as byte offsets in `text`.
     from: usize,
     to: usize,
-    /// The first line in it.
-    line: usize,
+    /// The first and last line in it.
+    lines: (usize, usize),
 }
 
 /// Replace this many characters before and after the cursor.
@@ -32,6 +41,56 @@ enum Typed<'a> {
 }
 
 impl Mirror {
+    fn of(editor: &Editor) -> Self {
+        let text = editor.text();
+        let main = editor.selection().main();
+        let (first, last) = (text.line_at(main.from()), text.line_at(main.to()));
+        let end = text.line_count() - 1;
+        // Not past folds, since the box has to look like the rows.
+        let mut open = (0, end);
+        for fold in editor.folds() {
+            let (from, to) = (text.line_at(fold.from), text.line_at(fold.to));
+            if to < first {
+                open.0 = open.0.max(to + 1);
+            } else if to == first {
+                open.0 = first;
+            }
+            if from >= last {
+                open.1 = open.1.min(from);
+            }
+        }
+        let size = |lines: (usize, usize)| text.line_end(lines.1) - text.line_start(lines.0);
+        let pages = [PAGE, PAGE / 5, PAGE / 20].map(|page| {
+            let around = page / 2;
+            ((first / page * page).saturating_sub(around), (last / page + 1) * page + around)
+        });
+        let whole = (text.line_count() <= WHOLE).then_some((0, end));
+        let mut lines = whole
+            .into_iter()
+            .chain(pages)
+            .map(|(from, to)| (from.max(open.0), to.min(open.1)))
+            .find(|lines| lines.0 <= first && last <= lines.1 && size(*lines) <= MAX_MIRROR)
+            .unwrap_or((first, last));
+        if size(lines) == 0 {
+            // With nothing in the box, Select All in the menu would do
+            // nothing.
+            if lines.1 < end {
+                lines.1 += 1;
+            } else {
+                lines.0 = lines.0.saturating_sub(1);
+            }
+        }
+        let (start, end) = (text.line_start(lines.0), text.line_end(lines.1));
+        let (from, to) = (main.from() - start, main.to() - start);
+        if to - from > MAX_MIRROR {
+            let cut = text.clamp(main.from() + MAX_MIRROR);
+            let kept = format!("{}{}", text.slice(start, cut), text.slice(main.to(), end));
+            Self { text: kept, from, to: cut - start, lines }
+        } else {
+            Self { text: text.slice(start, end).to_owned(), from, to, lines }
+        }
+    }
+
     /// The selection as the text box counts.
     fn selected(&self) -> (u32, u32) {
         (units(&self.text[..self.from]), units(&self.text[..self.to]))
@@ -211,30 +270,14 @@ impl View {
     /// has to be left alone.
     pub(super) fn sync_input(&self, state: &mut State) {
         if state.composing.is_none() {
-            let text = state.editor.text();
-            let main = state.editor.selection().main();
-            let (mut first, mut last) = (text.line_at(main.from()), text.line_at(main.to()));
-            if first == last && text.line(first).is_empty() {
-                // With nothing in the box, Select All in the menu would do
-                // nothing.
-                last = (last + 1).min(text.line_count() - 1);
-                first = if last == first { first.saturating_sub(1) } else { first };
-            }
-            let (start, end) = (text.line_start(first), text.line_end(last));
-            let (from, to) = (main.from() - start, main.to() - start);
-            let new = if to - from > MAX_MIRROR {
-                let cut = text.clamp(main.from() + MAX_MIRROR);
-                let kept = format!("{}{}", text.slice(start, cut), text.slice(main.to(), end));
-                Mirror { text: kept, from, to: cut - start, line: first }
-            } else {
-                Mirror { text: text.slice(start, end).to_owned(), from, to, line: first }
-            };
+            let new = Mirror::of(&state.editor);
             let input = &self.dom.input;
             if input.value() != new.text {
                 input.set_value(&new.text);
             }
-            // Selecting in a text box can take the keyboard to it.
-            if state.focused {
+            // Older versions of WebKit move the keyboard to a text box when
+            // something is selected in it, so not while the find bar is there.
+            if state.focused || state.panel.is_none() {
                 let has = (input.selection_start().ok().flatten(), input.selection_end().ok().flatten());
                 let (from, to) = new.selected();
                 if has != (Some(from), Some(to)) {
@@ -244,6 +287,12 @@ impl View {
             state.mirror = new;
         }
         self.place_input(state);
+    }
+
+    /// The rows that the text box lies over.
+    pub(super) fn mirrored_rows(&self, state: &State) -> std::ops::RangeInclusive<usize> {
+        let row = |line: usize| state.rows.partition_point(|row| row.line <= line).saturating_sub(1);
+        row(state.mirror.lines.0)..=row(state.mirror.lines.1)
     }
 
     fn select_in_input(&self, state: &State) {
@@ -259,16 +308,33 @@ impl View {
             return; // It is under the mouse, for the context menu.
         }
         let screen = self.screen(state);
-        let row = state.rows.partition_point(|row| row.line <= state.mirror.line).saturating_sub(1);
-        let main = state.editor.selection().main().to();
-        let last = screen.row_rect(screen.row_of(main));
-        let area = screen.row_rect(row);
-        for (name, value) in [
-            ("left", area.left() - screen.sheet.left()),
-            ("top", area.top() - screen.sheet.top()),
-            ("width", area.width()),
-            ("height", (last.bottom() - area.top()).max(area.height())),
-        ] {
+        let rows = self.mirrored_rows(state);
+        // Put both in the page before measuring either.
+        screen.row_rect(*rows.start());
+        let last = screen.row_rect(*rows.end());
+        let area = screen.row_rect(*rows.start());
+        let (mut top, mut height) = (area.top() - screen.top(), (last.bottom() - area.top()).max(area.height()));
+        if !state.even.get() {
+            // Lines can wrap in other places in the box. Have at least the one
+            // with the cursor in its place, or the browser scrolls to where it
+            // thinks that is.
+            let ruler = &self.dom.ruler;
+            let line = state.mirror.text[..state.mirror.to].rfind('\n').map_or(0, |at| at + 1);
+            let measure = |text: &str| {
+                // An empty last line has no height without something in it.
+                ruler.set_text_content(Some(&format!("{text}\u{200b}")));
+                ruler.get_bounding_client_rect().height()
+            };
+            let _ = ruler.style().set_property("width", &format!("{:.2}px", area.width()));
+            height = measure(&state.mirror.text);
+            let above = measure(&state.mirror.text[..line]) - screen.strip_height;
+            let row = screen.row_of(state.editor.selection().main().to());
+            top = screen.row_rect(row).top() - screen.top() - above;
+            ruler.set_text_content(None);
+        }
+        for (name, value) in
+            [("left", area.left() - screen.left()), ("top", top), ("width", area.width()), ("height", height)]
+        {
             let _ = style.set_property(name, &format!("{value:.2}px"));
         }
     }
@@ -307,7 +373,7 @@ mod tests {
     use super::*;
 
     fn mirror(text: &str, from: usize, to: usize) -> Mirror {
-        Mirror { text: text.into(), from, to, line: 0 }
+        Mirror { text: text.into(), from, to, lines: (0, 0) }
     }
 
     #[test]

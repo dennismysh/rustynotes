@@ -23,30 +23,26 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
 
     Effect::new(move |_| {
         let Some(element) = container.get() else { return };
-        let on_change = move |new_content: String| {
+        // Preview renders the note itself, when it is there.
+        let on_change = move |note: String| {
             // Not everything the user does in Rich shows in the markdown.
-            if content.with_untracked(|old| *old == new_content) {
+            if content.with_untracked(|old| *old == note) {
                 return;
             }
-            content.set(new_content.clone());
+            content.set(note);
             state.is_dirty.set(true);
-            // Keep the preview up to date.
-            leptos::task::spawn_local(async move {
-                if let Ok(html) = crate::tauri_ipc::parse_markdown(&new_content).await {
-                    state.rendered_html.set(html);
-                }
-            });
         };
         editor.set_value(Some(V::open(&element, &content.get_untracked(), on_change)));
     });
 
     // Show a note that was opened or reloaded.
     Effect::new(move |_| {
-        let note = content.get();
-        editor.with_value(|editor| {
-            if let Some(editor) = editor {
-                editor.set_note(&note);
-            }
+        content.with(|note| {
+            editor.with_value(|editor| {
+                if let Some(editor) = editor {
+                    editor.set_note(note);
+                }
+            });
         });
     });
 

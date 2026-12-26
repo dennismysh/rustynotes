@@ -9,6 +9,8 @@ use super::{Scroll, State, View};
 /// Accepting right as the list appears is most likely an accident.
 const SETTLE_MS: f64 = 75.0;
 const MAX_ITEMS: usize = 100;
+/// The id of the list, by which the text box refers to it.
+const LIST: &str = "rn-suggestions";
 
 pub struct Popup {
     completions: Completions,
@@ -82,29 +84,41 @@ impl View {
     }
 
     pub(super) fn place_popup(&self, state: &State) {
-        let Some(popup) = &state.popup else { return };
-        let mut html = String::from("<ul role=\"listbox\">");
+        let input = &self.dom.input;
+        let Some(popup) = &state.popup else {
+            for name in ["aria-controls", "aria-activedescendant"] {
+                let _ = input.remove_attribute(name);
+            }
+            return;
+        };
+        let mut html = format!("<ul role=\"listbox\" id=\"{LIST}\" aria-label=\"Suggestions\">");
         for (i, item) in popup.completions.items.iter().enumerate() {
             let chosen = i == popup.chosen;
-            html.push_str(&format!("<li role=\"option\" data-index=\"{i}\" aria-selected=\"{chosen}\">"));
+            html.push_str(&format!("<li role=\"option\" id=\"{LIST}-{i}\" data-index=\"{i}\" aria-selected=\"{chosen}\">"));
             escape_into(&mut html, &item.label);
             html.push_str("</li>");
         }
         html.push_str("</ul>");
         popup.element.set_inner_html(&html);
+        let _ = input.set_attribute("aria-controls", LIST);
+        let _ = input.set_attribute("aria-activedescendant", &format!("{LIST}-{}", popup.chosen));
         if !popup.element.is_connected() {
             let _ = self.dom.root.append_child(&popup.element);
+            self.announce(&match popup.completions.items.len() {
+                1 => "1 suggestion".into(),
+                n => format!("{n} suggestions"),
+            });
         }
 
         let screen = self.screen(state);
         let caret = screen.caret(popup.completions.from, false);
         let root = self.dom.root.get_bounding_client_rect();
-        let top = screen.strip_top(&caret) + screen.sheet.top() - root.top();
+        let top = screen.strip_top(&caret) + screen.top() - root.top();
         let below = top + screen.strip_height;
         let size = popup.element.get_bounding_client_rect();
         let fits = below + size.height() <= root.height() || top < size.height();
         let y = if fits { below } else { top - size.height() };
-        let x = (caret.x + screen.sheet.left() - root.left()).min(root.width() - size.width()).max(0.0);
+        let x = (caret.x + screen.left() - root.left()).min(root.width() - size.width()).max(0.0);
         let _ = popup.element.style().set_property("top", &format!("{y:.1}px"));
         let _ = popup.element.style().set_property("left", &format!("{x:.1}px"));
 
