@@ -1,0 +1,50 @@
+name: Window look (temporary)
+on:
+  push:
+    branches: [claude/project-thread-7mgdo2]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - uses: Swatinem/rust-cache@v2
+        with: { save-if: true, key: look }
+      - run: |
+          mkdir -p "$HOME/bin"
+          curl -sfL https://github.com/trunk-rs/trunk/releases/latest/download/trunk-x86_64-apple-darwin.tar.gz | tar xz -C "$HOME/bin"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          npm i -g @tauri-apps/cli@2
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); echo "$X"
+          sudo xcode-select -s "$X"; xcrun --show-sdk-version
+      - run: |
+          tauri build --debug --bundles app
+          cd target/debug/bundle/macos && vtool -show-build *.app/Contents/MacOS/rustynotes && tar czf "$GITHUB_WORKSPACE/app.tgz" *.app
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: app.tgz }
+  look:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - run: mkdir -p target/debug/bundle/macos && tar xzf app.tgz -C target/debug/bundle/macos && rm app.tgz
+      - run: bash .github/look.sh
+        timeout-minutes: 6
+      - name: Put the screenshots on this branch
+        if: always()
+        run: |
+          mkdir -p look/${{ matrix.os }} && cp out/* look/${{ matrix.os }}/
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add look && git commit -qm "ci: screenshots ${{ matrix.os }}"
+          for i in 1 2 3 4 5; do git pull --rebase origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }} && break; sleep 5; done
