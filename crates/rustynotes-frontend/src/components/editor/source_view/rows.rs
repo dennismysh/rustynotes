@@ -6,7 +6,7 @@ use rustynotes_editor::{style, Editor, Spans};
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 
-use super::dom::escape_into;
+use super::super::dom::escape_into;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Folding {

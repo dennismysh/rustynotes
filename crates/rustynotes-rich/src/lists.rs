@@ -138,6 +138,11 @@ impl Rich {
         (from[..same].to_vec(), from[same]..=to[same])
     }
 
+    /// Whether the selection is in a list.
+    pub fn in_list(&self) -> bool {
+        self.selected_items().is_some()
+    }
+
     /// The selected items of the innermost list around all of the selection.
     fn selected_items(&self) -> Option<(Path, RangeInclusive<usize>)> {
         let (mut path, mut range) = self.selected_blocks();

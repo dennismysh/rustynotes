@@ -104,7 +104,14 @@ impl Marks {
             Format::Strong => self.strong = on.then_some('*'),
             Format::Emphasis => self.emphasis = on.then_some('*'),
             Format::Strike => self.strike = on.then_some(2),
-            Format::Code => self.code = on,
+            Format::Code => {
+                self.code = on;
+                if on {
+                    // Code is only ever itself.
+                    self.raw = None;
+                    self.escape = Escape::None;
+                }
+            }
         }
     }
 
@@ -176,6 +183,11 @@ impl Inline {
 
     pub fn styled(text: &str, marks: Marks) -> Self {
         Self::new([Run { text: text.into(), marks }])
+    }
+
+    /// Without line breaks, for where there is only one line.
+    pub(crate) fn one_line(&self) -> Self {
+        Self::new(self.runs.iter().map(|run| Run { text: run.text.replace(['\n', BREAK], " "), marks: run.marks.clone() }))
     }
 
     pub fn runs(&self) -> &[Run] {

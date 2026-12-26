@@ -207,6 +207,27 @@ pub async fn parse_markdown(content: &str) -> Result<String, String> {
         .ok_or_else(|| "parse_markdown: expected string result".to_string())
 }
 
+/// The colours of `code`: how many bytes, and the class for them. Nothing for
+/// an unknown language.
+pub async fn highlight_code(language: &str, code: &str) -> Result<Vec<(usize, String)>, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        language: &'a str,
+        code: &'a str,
+    }
+    let val = tauri_invoke("highlight_code", &Args { language, code }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("highlight_code deser: {e}"))
+}
+
+/// Open a link in the system's browser.
+pub async fn open_url(url: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        url: &'a str,
+    }
+    tauri_invoke("plugin:opener|open_url", &Args { url }).await.map(|_| ())
+}
+
 // ---------------------------------------------------------------------------
 // Dialog functions (plugin namespace: __TAURI__.dialog)
 // ---------------------------------------------------------------------------

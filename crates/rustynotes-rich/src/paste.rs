@@ -108,13 +108,26 @@ impl Rich {
         Some(Slice::Blocks(root.children.iter().map(|node| Rc::new(node.forget())).collect()))
     }
 
-    pub fn paste_text(&mut self, text: &str) -> bool {
-        let selection = self.selection;
-        let address = text.trim();
+    /// Whether pasting `text` would make the selection a link.
+    fn would_link(&self, text: &str) -> bool {
+        let (selection, address) = (self.selection, text.trim());
         let is_address = ["http://", "https://", "mailto:"].iter().any(|scheme| address.starts_with(scheme))
             && !address.contains(char::is_whitespace);
-        if is_address && !selection.is_empty() && selection.anchor.leaf == selection.head.leaf && self.leaf(selection.head.leaf).kind.has_format() {
-            return self.link(address);
+        is_address
+            && !selection.is_empty()
+            && selection.anchor.leaf == selection.head.leaf
+            && self.leaf(selection.head.leaf).kind.has_format()
+    }
+
+    /// Whether to paste `text`, even if there is a formatted version of it.
+    pub fn wants_text(&self, text: &str) -> bool {
+        self.would_link(text) || self.leaf(self.selection.from().leaf).kind.is_verbatim()
+    }
+
+    pub fn paste_text(&mut self, text: &str) -> bool {
+        let selection = self.selection;
+        if self.would_link(text) {
+            return self.link(text.trim());
         }
         if self.leaf(selection.from().leaf).kind.is_verbatim() {
             return self.paste(Slice::Text(Inline::plain(&text.replace("\r\n", "\n").replace('\r', "\n"))));
@@ -148,10 +161,7 @@ impl Rich {
         let node = self.leaf(at.leaf);
         let mut text = text.clone();
         if node.kind != Kind::Paragraph {
-            text = Inline::new(text.runs().iter().cloned().map(|mut run| {
-                run.text = run.text.replace(['\n', BREAK], " ");
-                run
-            }));
+            text = text.one_line();
         }
         let new = node.text.replace(at.at..at.at, &text);
         self.set_text(at.leaf, new);

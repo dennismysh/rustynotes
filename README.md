@@ -1,12 +1,12 @@
 # RustyNotes
 
-A local-first markdown editor built with **Tauri 2** (Rust backend) and **Leptos** (Rust/WASM frontend). Math and syntax highlighting are rendered in Rust. So is the Source editor; the rich text editor is TipTap 3.
+A local-first markdown editor built with **Tauri 2** (Rust backend) and **Leptos** (Rust/WASM frontend). Math, syntax highlighting and both editors are Rust too.
 
 No cloud. No accounts. Your files, your machine.
 
 ## Features
 
-- **Four editor modes** — Source (folding, multiple cursors, find and replace), WYSIWYG (TipTap), Split, and Preview
+- **Four editor modes** — Source (folding, multiple cursors, find and replace), Rich (edit the formatted note in place), Split, and Preview
 - **Rich markdown rendering** — GFM tables, task lists, footnotes, alerts, LaTeX math, syntax-highlighted code blocks
 - **Three navigation modes** — Sidebar tree, Miller columns, breadcrumb
 - **Theming** — Dark/light themes via CSS custom properties with full color override support
@@ -19,38 +19,34 @@ No cloud. No accounts. Your files, your machine.
 ## Architecture
 
 ```
-Tauri 2 (Rust)              Leptos (Rust/WASM)           JS Bridge
-+-----------------+         +------------------+         +-------------+
-| File I/O        |  IPC    | App state        |  FFI    | TipTap 3    |
-| Markdown parser |<------->| Reactive signals |<------->|             |
-| Math (MathML)   |         | Components       |         +-------------+
-| Syntax highlight|         | Theme engine     |
-| Config system   |         | Save logic       |
-| File watcher    |         +------------------+
-+-----------------+
+Tauri 2 (Rust)              Leptos (Rust/WASM)
++-----------------+         +------------------+
+| File I/O        |  IPC    | App state        |
+| Markdown parser |<------->| Reactive signals |
+| Math (MathML)   |         | Components       |
+| Syntax highlight|         | Source editor    |
+| Config system   |         | Rich editor      |
+| File watcher    |         | Theme engine     |
++-----------------+         +------------------+
 ```
 
-The backend handles markdown parsing (Comrak + Syntect), math (LaTeX to MathML) and file operations. The frontend is pure Rust compiled to WASM. The Source editor is our own, in Rust. A thin JS bridge provides TipTap for rich text editing.
+The backend handles markdown parsing (Comrak + Syntect), math (LaTeX to MathML) and file operations. The frontend is Rust compiled to WASM, with both editors our own. There is no JavaScript to write or to install packages for.
 
 ## Prerequisites
 
 - [Rust](https://rustup.rs/) (stable)
 - `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
 - [Trunk](https://trunkrs.dev/): `cargo install trunk`
-- [Node.js](https://nodejs.org/) 18+ with [pnpm](https://pnpm.io/)
 - [Tauri CLI](https://v2.tauri.app/): `cargo install tauri-cli`
 
 ## Getting Started
 
 ```bash
-# Install dependencies
-pnpm install
-
 # Run in development mode
-pnpm tauri dev
+cargo tauri dev
 
 # Build for production
-pnpm tauri build
+cargo tauri build
 ```
 
 The production build outputs to `target/release/bundle/`.
@@ -75,19 +71,20 @@ crates/
       app.rs            Router, main view, settings view
       state.rs          Reactive signals (AppState)
       save.rs           Save logic, file loading, folder opening
-      bridge.rs         JS bridge FFI wrappers
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
       components/
         toolbar.rs      Title bar + toolbar (traffic lights, file ops)
         titlebar.rs     Reusable title bar for secondary windows
-        editor/         Source, WYSIWYG, Split editors
+        editor/         Source, Rich, Split editors
         preview/        Markdown preview (IPC-rendered)
         navigation/     Sidebar, Miller columns, breadcrumb
         settings/       Settings window + categories
         onboarding/     Welcome screen
 
   rustynotes-editor/    Source editor without the screen: text, undo, commands, colours
+
+  rustynotes-rich/      Rich editor without the screen: blocks, markdown, undo, commands
 
   rustynotes-common/    Shared types (AppConfig, FileNode, enums)
 
@@ -96,15 +93,6 @@ styles/                 CSS
   settings.css          Settings window styles
   math.css              Math layout, also used in HTML exports
   themes/               Theme JSON files (dark/light)
-
-js/
-  bridge-src.js         JS bridge source (TipTap)
-  editor-extensions.js  TipTap extension set (lossless markdown round-trip)
-  tiptap-session.js     Keeps a note's own text until it is really edited
-  keep-source.js        Keeps the text of blocks the Rich editor did not change
-  *.test.mjs            Tests for the files above (`pnpm test`)
-  bridge.bundle.js      Bundled output (esbuild, minified)
-  bundle-vendor.sh      Build script for JS bundle
 ```
 
 ## Tech Stack
@@ -114,13 +102,11 @@ js/
 | Framework | Tauri 2 |
 | Frontend | Leptos 0.7 (CSR, WASM) |
 | Source editor | Own, in Rust (`rustynotes-editor`) |
-| WYSIWYG editor | TipTap 3 |
+| Rich editor | Own, in Rust (`rustynotes-rich`, reads markdown with pulldown-cmark) |
 | Markdown parser | Comrak |
 | Syntax highlighting | Syntect |
 | Math rendering | pulldown-latex (MathML) |
 | Build (WASM) | Trunk |
-| Build (JS) | esbuild |
-| Package manager | pnpm |
 
 ## License
 

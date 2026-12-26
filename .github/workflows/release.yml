@@ -28,18 +28,6 @@ jobs:
       - name: Install Trunk and Tauri CLI
         run: cargo install trunk tauri-cli
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Install Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-
-      - name: Install Node dependencies
-        run: pnpm install
-
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
@@ -47,7 +35,7 @@ jobs:
 
       # ── Build universal binary via Tauri ────────────────────────
       - name: Build Tauri app (universal)
-        run: pnpm tauri build --target universal-apple-darwin
+        run: cargo tauri build --target universal-apple-darwin
 
       # ── 1. Import signing certificate ──────────────────────────
       - name: Import signing certificate

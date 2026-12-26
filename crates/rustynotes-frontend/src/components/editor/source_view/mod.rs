@@ -5,7 +5,6 @@
 //! text box that lies over the line with the cursor and holds the same text,
 //! so accents, dictation and input methods work as they do anywhere else.
 
-mod dom;
 mod geometry;
 mod input;
 mod keys;
@@ -25,7 +24,8 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlTextAreaElement, ResizeObserver};
 
-use dom::{document, element, now, Listener};
+use super::note_view::NoteView;
+use super::dom::{document, element, now, Listener};
 use geometry::Screen;
 use input::Mirror;
 use mouse::Drag;
@@ -95,9 +95,8 @@ enum Scroll {
     Stay,
 }
 
-impl SourceView {
-    /// Show `note` in `parent`. `on_change` gets the note after every edit.
-    pub fn new(parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
+impl NoteView for SourceView {
+    fn open(parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
         let dom = Dom {
             root: element("div", "rn-editor"),
             scroller: element("div", "rn-scroller"),
@@ -183,9 +182,7 @@ impl SourceView {
         Self { view, _listeners: listeners, observer, _on_resize: on_resize }
     }
 
-    /// Show another note, unless this one is already showing. Not reported as
-    /// a change.
-    pub fn set_note(&self, note: &str) {
+    fn set_note(&self, note: &str) {
         {
             let mut state = self.view.state.borrow_mut();
             if state.editor.note() == note {

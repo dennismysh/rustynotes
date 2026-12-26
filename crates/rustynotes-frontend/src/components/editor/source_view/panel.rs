@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, HtmlInputElement, KeyboardEvent, MouseEvent};
 
-use super::dom::{closest, element, Listener};
+use super::super::dom::{closest, element, Listener};
 use super::{focused_element, Scroll, State, View};
 
 /// A selection longer than this is not what someone wants to look for.

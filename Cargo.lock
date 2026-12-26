@@ -4215,6 +4215,7 @@ dependencies = [
  "leptos_router",
  "rustynotes-common",
  "rustynotes-editor",
+ "rustynotes-rich",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",

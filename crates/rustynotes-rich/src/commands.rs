@@ -4,7 +4,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use crate::editor::{EditKind, Pos, Rich, Selection};
-use crate::inline::{Escape, Format, Inline, Link, Marks, BREAK};
+use crate::inline::{Format, Inline, Link, Marks, BREAK};
 use crate::node::{Kind, Node};
 
 impl Rich {
@@ -68,6 +68,9 @@ impl Rich {
         let node = self.leaf(at.leaf);
         if node.kind == Kind::Cell || node.kind == Kind::Rule {
             return false;
+        }
+        if matches!(node.kind, Kind::Heading(_)) {
+            return self.split(); // Headings are one line.
         }
         let verbatim = node.kind.is_verbatim();
         let mut marks = self.stored.clone().unwrap_or_else(|| self.marks_over(at.leaf, at.at, at.at));
@@ -220,13 +223,7 @@ impl Rich {
                 if range.is_empty() || !node.kind.has_format() {
                     continue;
                 }
-                let text = node.text.restyle(range, |marks| {
-                    marks.set(format, on);
-                    if format == Format::Code && on {
-                        marks.raw = None;
-                        marks.escape = Escape::None;
-                    }
-                });
+                let text = node.text.restyle(range, |marks| marks.set(format, on));
                 rich.set_text(leaf, text);
                 any = true;
             }
@@ -276,10 +273,7 @@ impl Rich {
                 if kind.is_verbatim() {
                     node.text = Inline::plain(&node.text.text().replace(BREAK, "\n"));
                 } else if matches!(kind, Kind::Heading(_)) {
-                    node.text = Inline::new(node.text.runs().iter().cloned().map(|mut run| {
-                        run.text = run.text.replace(['\n', BREAK], " ");
-                        run
-                    }));
+                    node.text = node.text.one_line();
                 }
                 node.kind = kind.clone();
             }

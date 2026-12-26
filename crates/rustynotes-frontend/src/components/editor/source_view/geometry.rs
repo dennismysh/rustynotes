@@ -9,7 +9,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{DomRect, HtmlElement, Node};
 
-use super::dom::document;
+use super::super::dom::document;
 use super::rows::Row;
 
 pub struct Screen<'a> {

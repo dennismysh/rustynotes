@@ -106,7 +106,9 @@ impl Rich {
             let level = typed.len() as u8;
             return self.make(start, |rich| {
                 clear(rich);
-                rich.root.change(&path).kind = Kind::Heading(level);
+                let node = rich.root.change(&path);
+                node.kind = Kind::Heading(level);
+                node.text = node.text.one_line();
             });
         }
         if typed == ">" {

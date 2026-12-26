@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use super::source_editor::SourceEditor;
+use super::SourceEditor;
 use crate::components::preview::preview::Preview;
 
 /// Split pane component that renders a SourceEditor on the left and a Preview on the right,
