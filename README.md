@@ -165,4 +165,4 @@ styles/                 CSS
 
 ## License
 
-MIT
+[MIT](LICENSE)
