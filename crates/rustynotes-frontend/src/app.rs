@@ -115,7 +115,6 @@ fn MainView() -> impl IntoView {
     view! {
         <div
             class="app-shell"
-            class:nav-miller=move || nav_mode.get() == NavMode::Miller
             class:nav-breadcrumb=move || nav_mode.get() == NavMode::Breadcrumb
         >
             <Toolbar />

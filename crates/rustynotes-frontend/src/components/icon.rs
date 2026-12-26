@@ -11,6 +11,7 @@ use leptos::prelude::*;
 pub enum IconName {
     Alert,
     Check,
+    ChevronLeft,
     ChevronRight,
     Close,
     Ellipsis,
@@ -32,6 +33,7 @@ impl IconName {
         match self {
             Self::Alert => r#"<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>"#,
             Self::Check => r#"<path d="M20 6 9 17l-5-5"/>"#,
+            Self::ChevronLeft => r#"<path d="m15 18-6-6 6-6"/>"#,
             Self::ChevronRight => r#"<path d="m9 18 6-6-6-6"/>"#,
             Self::Close => r#"<path d="M18 6 6 18"/><path d="m6 6 12 12"/>"#,
             Self::Ellipsis => r#"<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>"#,

@@ -12,7 +12,7 @@ use crate::state::use_app_state;
 // ---------------------------------------------------------------------------
 
 /// Keep only `.md` files and directories that contain at least one `.md` file.
-fn filter_md_entries(entries: &[FileNode]) -> Vec<FileNode> {
+pub(super) fn filter_md_entries(entries: &[FileNode]) -> Vec<FileNode> {
     entries
         .iter()
         .filter_map(|entry| {
