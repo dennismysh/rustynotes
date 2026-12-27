@@ -588,6 +588,19 @@ body, #root, main {
   color: var(--text-muted);
 }
 
+.empty-state-more {
+  align-self: flex-start;
+  margin-top: var(--space-xs);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.empty-state-more:hover { text-decoration: underline; }
+
 .empty-state kbd, .no-file-hint kbd {
   display: inline-block;
   background: var(--bg-tertiary);

@@ -31,6 +31,8 @@ Settings are kept in `~/Library/Application Support/rustynotes/config.json`.
 
 ## Keyboard shortcuts
 
+These are the main ones. The app lists them all under **Help > Keyboard Shortcuts** (Cmd+Option+/).
+
 | Keys | Action |
 |------|--------|
 | Cmd+1 / 2 / 3 / 4 | Source / Rich / Split / Preview |

@@ -3,6 +3,7 @@ mod app;
 mod color;
 mod components;
 mod save;
+mod shortcuts;
 mod state;
 mod tauri_ipc;
 mod theme;
