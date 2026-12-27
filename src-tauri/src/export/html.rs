@@ -10,26 +10,26 @@ impl HtmlExporter {
             include_str!("../../../styles/code.css"),
             r#"
         :root {
-            --text-muted: #6e6e73; --accent: #B0502A;
-            --alert-tip: #2da44e; --alert-important: #8957e5;
-            --alert-warning: #d29922; --alert-caution: #cf222e;
+            --text-muted: #6d6864; --accent: #b0502a; --code-keyword: #b0502a;
+            --alert-tip: #25793f; --alert-important: #7747b7;
+            --alert-warning: #855e00; --alert-caution: #b62538;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-            font-size: 16px; line-height: 1.6; color: #1d1d1f;
+            font-size: 16px; line-height: 1.6; color: #1f1c1b;
             max-width: 800px; margin: 0 auto; padding: 40px 20px; background: #fff;
         }
         h1 { font-size: 2em; margin: 0.67em 0; }
         h2 { font-size: 1.5em; margin: 0.75em 0; }
         h3 { font-size: 1.17em; margin: 0.83em 0; }
-        code { background: #f5f5f7; padding: 2px 6px; border-radius: 4px; font-family: 'SF Mono', monospace; font-size: 0.9em; }
-        pre { background: #f5f5f7; border: 1px solid #d2d2d7; border-radius: 8px; padding: 16px; overflow-x: auto; }
+        code { background: #f7f6f5; padding: 2px 6px; border-radius: 4px; font-family: 'SF Mono', monospace; font-size: 0.9em; }
+        pre { background: #f7f6f5; border: 1px solid #dcdad8; border-radius: 8px; padding: 16px; overflow-x: auto; }
         pre code { background: none; padding: 0; }
-        blockquote { border-left: 3px solid #B0502A; padding-left: 16px; color: #6e6e73; margin: 1em 0; }
+        blockquote { border-left: 3px solid #b0502a; padding-left: 16px; color: #56524e; margin: 1em 0; }
         table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #d2d2d7; padding: 8px 12px; text-align: left; }
-        th { background: #f5f5f7; font-weight: 600; }
-        a { color: #B0502A; text-decoration: none; }
+        th, td { border: 1px solid #dcdad8; padding: 8px 12px; text-align: left; }
+        th { background: #f7f6f5; font-weight: 600; }
+        a { color: #b0502a; text-decoration: none; }
         img { max-width: 100%; }
         "#
         )
