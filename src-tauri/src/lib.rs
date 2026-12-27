@@ -102,6 +102,7 @@ pub fn run() {
             commands::config::get_config,
             commands::config::save_config_cmd,
             commands::config::open_settings,
+            commands::config::open_shortcuts,
             commands::export::export_file,
             commands::markdown::parse_markdown,
             commands::markdown::highlight_code,

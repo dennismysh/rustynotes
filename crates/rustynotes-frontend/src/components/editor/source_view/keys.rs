@@ -1,4 +1,5 @@
 //! Keyboard shortcuts. The ones for the find bar are in `panel.rs`.
+//! `shortcuts.rs` lists them for the user.
 
 use std::rc::Rc;
 
