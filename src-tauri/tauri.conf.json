@@ -13,11 +13,11 @@
     "withGlobalTauri": true,
     "windows": [
       {
+        "create": false,
         "title": "RustyNotes",
         "width": 1100,
         "height": 750,
-        "visible": true,
-        "decorations": false
+        "visible": false
       }
     ],
     "security": {
