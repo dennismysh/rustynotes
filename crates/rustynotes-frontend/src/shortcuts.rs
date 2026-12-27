@@ -35,6 +35,7 @@ pub const GROUPS: &[Group] = &[
             s("Print or save as PDF", &["⌘P"]),
             s("Close window", &["⌘W"]),
             s("Minimize window", &["⌘M"]),
+            s("Enter or leave full screen", &["⌃⌘F", "fn F"]),
             s("Hide RustyNotes", &["⌘H"]),
             s("Hide other apps", &["⌥⌘H"]),
             s("Quit", &["⌘Q"]),

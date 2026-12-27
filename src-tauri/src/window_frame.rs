@@ -28,36 +28,7 @@ pub fn build<M: Manager<Wry>>(
     #[cfg(not(target_os = "macos"))]
     let _ = bar_height;
 
-    let window = builder.build()?;
-    #[cfg(target_os = "macos")]
-    without_full_screen(&window)?;
-    Ok(window)
-}
-
-/// Makes the green button zoom the window instead of taking it full screen.
-///
-/// On macOS 26 our windows often stop halfway into full screen and stay there,
-/// with or without the settings above. Seen with tauri 2.10 and tao 0.34.
-#[cfg(target_os = "macos")]
-fn without_full_screen(window: &WebviewWindow) -> tauri::Result<()> {
-    use objc2::{msg_send, runtime::AnyObject};
-
-    // NSWindowCollectionBehavior
-    const FULL_SCREEN_PRIMARY: usize = 1 << 7;
-    const FULL_SCREEN_NONE: usize = 1 << 9;
-
-    let window = window.clone();
-    window.clone().run_on_main_thread(move || {
-        let Ok(ns_window) = window.ns_window() else { return };
-        let ns_window = ns_window.cast::<AnyObject>();
-        // SAFETY: on the main thread, with the live NSWindow that `window`
-        // keeps, reading and writing its NSUInteger `collectionBehavior`.
-        unsafe {
-            let behavior: usize = msg_send![ns_window, collectionBehavior];
-            let behavior = behavior & !FULL_SCREEN_PRIMARY | FULL_SCREEN_NONE;
-            let _: () = msg_send![ns_window, setCollectionBehavior: behavior];
-        }
-    })
+    builder.build()
 }
 
 /// The `y` that puts the middle of the window buttons in the middle of our bar.

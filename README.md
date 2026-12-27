@@ -48,6 +48,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+Shift+C | Copy the selection or note as Markdown |
 | Cmd+P | Print or save as PDF |
 | Cmd+, | Settings |
+| Ctrl+Cmd+F | Full screen |
 
 In Source:
 

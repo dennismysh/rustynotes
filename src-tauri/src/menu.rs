@@ -165,6 +165,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
     let window_menu = SubmenuBuilder::new(app, "Window")
         .minimize()
         .maximize()
+        .fullscreen()
         .separator()
         .close_window()
         .build()?;

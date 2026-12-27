@@ -2,6 +2,7 @@ mod commands;
 mod config;
 mod export;
 mod fs_ops;
+mod full_screen;
 mod images;
 mod markdown_parser;
 mod math;
@@ -77,13 +78,13 @@ pub fn run() {
             }
         }))
         .plugin(
+            // Full screen is left to `full_screen.rs`.
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(
                     tauri_plugin_window_state::StateFlags::POSITION
                         | tauri_plugin_window_state::StateFlags::SIZE
                         | tauri_plugin_window_state::StateFlags::MAXIMIZED
-                        | tauri_plugin_window_state::StateFlags::VISIBLE
-                        | tauri_plugin_window_state::StateFlags::FULLSCREEN,
+                        | tauri_plugin_window_state::StateFlags::VISIBLE,
                 )
                 .build(),
         )
@@ -96,7 +97,9 @@ pub fn run() {
         .manage(commands::update::UpdateState::new())
         .manage(commands::window_mgmt::FileWindows::new())
         .manage(commands::unsaved::DirtyWindows::default())
+        .manage(full_screen::Windows::default())
         .on_window_event(commands::unsaved::handle_window_event)
+        .on_window_event(full_screen::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::fs::read_file,
             commands::fs::write_file,
@@ -129,6 +132,8 @@ pub fn run() {
             commands::window_mgmt::open_folder_in_window,
         ])
         .setup(|app| {
+            full_screen::load(app.handle());
+
             // Cold-launch CLI argument handling
             let startup_paths: Vec<String> = std::env::args()
                 .skip(1)
@@ -228,6 +233,9 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            if let tauri::RunEvent::Exit = &event {
+                full_screen::save(app);
+            }
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             if let tauri::RunEvent::Opened { urls } = &event {
                 for url in urls {
