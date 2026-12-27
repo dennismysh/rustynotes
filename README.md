@@ -24,7 +24,9 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
-- **HTML export**
+- **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path
+- **Export and print:** a single HTML file with its images built in, or print and save as PDF
+- **Safe to open:** scripts in a note never run
 - **Picks up where you left off:** window size, position and last folder
 
 Settings are kept in `~/Library/Application Support/rustynotes/config.json`.
@@ -40,6 +42,8 @@ Settings are kept in `~/Library/Application Support/rustynotes/config.json`.
 | Cmd+Shift+O | Open folder |
 | Cmd+S | Save |
 | Cmd+K | Filter files in the open folder |
+| Cmd+Shift+C | Copy the selection or note as Markdown |
+| Cmd+P | Print or save as PDF |
 | Cmd+, | Settings |
 
 In Source:
@@ -110,13 +114,16 @@ src-tauri/              Tauri backend (Rust)
     lib.rs              App entry, plugin registration
     markdown_parser.rs  Comrak + Syntect rendering
     math.rs             LaTeX to MathML
+    sanitize.rs         Takes out what could run in a note's HTML
+    images.rs           Finds images next to a note
+    print.rs            Print dialog
     fs_ops.rs           File I/O, directory listing, search
     config.rs           Config load/save
     watcher.rs          File system watcher
     updater.rs          Updates from GitHub Releases
     menu.rs             Menu bar
     commands/           Tauri IPC command handlers
-    export/             HTML export
+    export/             HTML export, copying with linked notes
 
 crates/
   rustynotes-frontend/  Leptos frontend (Rust -> WASM)
@@ -124,6 +131,7 @@ crates/
       app.rs            Router, main view, settings view
       state.rs          Reactive signals (AppState)
       save.rs           Save logic, file loading, folder opening
+      export.rs         Copying, exporting and printing the open note
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
       components/
@@ -145,6 +153,7 @@ crates/
 styles/                 CSS
   base.css              Main stylesheet + theme tokens
   settings.css          Settings window styles
+  export.css            The look of HTML exports
   code.css              Code colours, also used in HTML exports
   math.css              Math layout, also used in HTML exports
   themes/               Theme JSON files (dark/light)

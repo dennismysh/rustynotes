@@ -6,6 +6,7 @@ use leptos::prelude::*;
 use rustynotes_common::EditorMode;
 
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
+use crate::components::notice::Notice;
 use crate::components::preview::preview::Preview;
 use crate::components::unsaved_prompt::UnsavedPrompt;
 use crate::save;
@@ -32,6 +33,7 @@ pub fn SingleFileView() -> impl IntoView {
     let state = use_app_state();
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
+    crate::export::init_menu(&state);
 
     // Signal to track file loading errors
     let load_error = RwSignal::new(Option::<String>::None);
@@ -95,42 +97,6 @@ pub fn SingleFileView() -> impl IntoView {
         });
     }
 
-
-    // menu:export — single-file windows also respond to the native Export menu item
-    {
-        let active_file_path = state.active_file_path;
-        let active_file_content = state.active_file_content;
-        tauri_ipc::listen_window_event("menu:export", move || {
-            leptos::task::spawn_local(async move {
-                let file_path_val = active_file_path.get_untracked();
-                let Some(ref path) = file_path_val else { return };
-                let content = active_file_content.get_untracked();
-
-                let file_name = path.rsplit('/').next().unwrap_or(path);
-                let stem = match file_name.rfind('.') {
-                    Some(pos) => &file_name[..pos],
-                    None => file_name,
-                };
-                let default_name = format!("{stem}.html");
-
-                let save_path = match tauri_ipc::save_file_dialog(&default_name).await {
-                    Ok(Some(p)) => p,
-                    Ok(None) => return,
-                    Err(e) => {
-                        web_sys::console::error_1(
-                            &format!("save_file_dialog failed: {e}").into(),
-                        );
-                        return;
-                    }
-                };
-
-                if let Err(e) = tauri_ipc::export_file(&content, &save_path, "html", true).await {
-                    web_sys::console::error_1(&format!("export_file failed: {e}").into());
-                }
-            });
-        });
-    }
-
     let editor_mode = state.editor_mode;
 
     view! {
@@ -155,6 +121,7 @@ pub fn SingleFileView() -> impl IntoView {
                 }}
             </div>
             <UnsavedPrompt />
+            <Notice />
         </div>
     }
 }

@@ -219,6 +219,12 @@ impl NoteView for SourceView {
         self.view.dom.scroller.set_scroll_top(0);
         self.view.act(Scroll::Stay, |_| {});
     }
+
+    fn selected(&self) -> Option<String> {
+        // With nothing selected this is the line of the cursor.
+        let (text, lines) = self.view.state.borrow().editor.copied();
+        (!lines).then_some(text)
+    }
 }
 
 impl Drop for SourceView {

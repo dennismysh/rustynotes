@@ -1,9 +1,11 @@
 //! Connects an editor to the open note.
 
+use std::rc::Rc;
+
 use leptos::prelude::*;
 use web_sys::HtmlElement;
 
-use crate::state::use_app_state;
+use crate::state::{use_app_state, Selected};
 
 /// An editor on screen. Dropping it takes it off the page.
 pub trait NoteView: Sized + 'static {
@@ -13,6 +15,9 @@ pub trait NoteView: Sized + 'static {
     /// Show another note, unless this one is already showing. Not reported as
     /// a change.
     fn set_note(&self, note: &str);
+
+    /// What is selected, as markdown.
+    fn selected(&self) -> Option<String>;
 }
 
 pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
@@ -35,6 +40,10 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
         editor.set_value(Some(V::open(&element, &content.get_untracked(), on_change)));
     });
 
+    let selected: Selected =
+        Rc::new(move || editor.try_with_value(|editor| editor.as_ref().and_then(V::selected)).flatten());
+    state.selected.set_value(Some(selected.clone()));
+
     // Show a note that was opened or reloaded.
     Effect::new(move |_| {
         content.with(|note| {
@@ -46,7 +55,16 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
         });
     });
 
-    on_cleanup(move || editor.set_value(None));
+    let selected = StoredValue::new_local(selected);
+    on_cleanup(move || {
+        editor.set_value(None);
+        // The next editor may already be there.
+        state.selected.update_value(|current| {
+            if current.as_ref().is_some_and(|current| selected.with_value(|own| Rc::ptr_eq(current, own))) {
+                *current = None;
+            }
+        });
+    });
 
     view! { <div node_ref=container class=class /> }
 }

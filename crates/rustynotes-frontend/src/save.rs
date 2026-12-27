@@ -176,11 +176,11 @@ fn init_external_change_reload(state: &AppState) {
     tauri_ipc::listen_file_changed(move |paths| reload_if_changed(&state, &paths));
 }
 
-fn is_mac() -> bool {
-    js_sys::eval("navigator.platform.includes('Mac')")
-        .ok()
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
+/// Not with `eval`, which the content security policy doesn't allow.
+pub fn is_mac() -> bool {
+    web_sys::window()
+        .and_then(|window| window.navigator().platform().ok())
+        .is_some_and(|platform| platform.contains("Mac"))
 }
 
 /// The DOM id of the box that filters files, in the sidebar or breadcrumb menu.

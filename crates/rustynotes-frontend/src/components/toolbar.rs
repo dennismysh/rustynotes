@@ -5,6 +5,7 @@ use web_sys::KeyboardEvent;
 
 use rustynotes_common::EditorMode;
 
+use crate::components::export_menu::ExportButton;
 use crate::components::icon::{Icon, IconName};
 use crate::state::{use_app_state, PendingAction, SaveStatus};
 use crate::tauri_ipc;
@@ -12,19 +13,6 @@ use crate::tauri_ipc;
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/// Extract the filename from a path (the last `/`-separated segment).
-fn filename_from_path(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
-/// Strip the file extension from a filename.
-fn stem_from_filename(name: &str) -> &str {
-    match name.rfind('.') {
-        Some(pos) => &name[..pos],
-        None => name,
-    }
-}
 
 /// Sleep for `ms` milliseconds (WASM-compatible).
 async fn sleep_ms(ms: i32) {
@@ -43,7 +31,6 @@ async fn sleep_ms(ms: i32) {
 #[component]
 pub fn Toolbar() -> impl IntoView {
     let state = use_app_state();
-    let export_status = RwSignal::new(Option::<String>::None);
 
     // Update banner state
     let update_version = RwSignal::new(Option::<String>::None);
@@ -86,55 +73,6 @@ pub fn Toolbar() -> impl IntoView {
         });
     }
 
-    // menu:export — mirrors the handle_export closure below
-    {
-        let active_file_path = state.active_file_path;
-        let active_file_content = state.active_file_content;
-        tauri_ipc::listen_window_event("menu:export", move || {
-            leptos::task::spawn_local(async move {
-                let file_path_val = active_file_path.get_untracked();
-                let Some(ref path) = file_path_val else { return };
-                let content = active_file_content.get_untracked();
-
-                let file_name = filename_from_path(path);
-                let stem = stem_from_filename(file_name);
-                let default_name = format!("{stem}.html");
-
-                let save_path = match tauri_ipc::save_file_dialog(&default_name).await {
-                    Ok(Some(p)) => p,
-                    Ok(None) => return,
-                    Err(e) => {
-                        web_sys::console::error_1(
-                            &format!("save_file_dialog failed: {e}").into(),
-                        );
-                        export_status.set(Some("Could not export".to_string()));
-                        leptos::task::spawn_local(async move {
-                            sleep_ms(2000).await;
-                            export_status.set(None);
-                        });
-                        return;
-                    }
-                };
-
-                match tauri_ipc::export_file(&content, &save_path, "html", true).await {
-                    Ok(()) => {
-                        let saved_name = filename_from_path(&save_path);
-                        export_status.set(Some(format!("Saved {saved_name}")));
-                    }
-                    Err(e) => {
-                        web_sys::console::error_1(&format!("Export failed: {e}").into());
-                        export_status.set(Some("Could not export".to_string()));
-                    }
-                }
-
-                leptos::task::spawn_local(async move {
-                    sleep_ms(2000).await;
-                    export_status.set(None);
-                });
-            });
-        });
-    }
-
     let handle_update_click = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();
         leptos::task::spawn_local(async move {
@@ -161,8 +99,6 @@ pub fn Toolbar() -> impl IntoView {
     // Pull out the signals we need — RwSignal is Copy so these are cheap.
     let current_folder = state.current_folder;
     let file_tree = state.file_tree;
-    let active_file_path = state.active_file_path;
-    let active_file_content = state.active_file_content;
     let show_search = state.show_search;
     let save_status = state.save_status;
     let editor_mode = state.editor_mode;
@@ -187,50 +123,6 @@ pub fn Toolbar() -> impl IntoView {
         });
     };
 
-    let handle_export = move |_| {
-        leptos::task::spawn_local(async move {
-            let file_path_val = active_file_path.get_untracked();
-            let Some(ref path) = file_path_val else { return };
-            let content = active_file_content.get_untracked();
-
-            let file_name = filename_from_path(path);
-            let stem = stem_from_filename(file_name);
-            let default_name = format!("{stem}.html");
-
-            let save_path = match tauri_ipc::save_file_dialog(&default_name).await {
-                Ok(Some(p)) => p,
-                Ok(None) => return, // user cancelled
-                Err(e) => {
-                    web_sys::console::error_1(
-                        &format!("save_file_dialog failed: {e}").into(),
-                    );
-                    export_status.set(Some("Could not export".to_string()));
-                    leptos::task::spawn_local(async move {
-                        sleep_ms(2000).await;
-                        export_status.set(None);
-                    });
-                    return;
-                }
-            };
-
-            match tauri_ipc::export_file(&content, &save_path, "html", true).await {
-                Ok(()) => {
-                    let saved_name = filename_from_path(&save_path);
-                    export_status.set(Some(format!("Saved {saved_name}")));
-                }
-                Err(e) => {
-                    web_sys::console::error_1(&format!("Export failed: {e}").into());
-                    export_status.set(Some("Could not export".to_string()));
-                }
-            }
-
-            leptos::task::spawn_local(async move {
-                sleep_ms(2000).await;
-                export_status.set(None);
-            });
-        });
-    };
-
     let handle_search_toggle = move |_| {
         if show_search.get_untracked() {
             show_search.set(false);
@@ -249,10 +141,7 @@ pub fn Toolbar() -> impl IntoView {
 
     // ---- Cmd+, keyboard shortcut (app-lifetime) ----
 
-    let is_mac = js_sys::eval("navigator.platform.includes('Mac')")
-        .ok()
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    let is_mac = crate::save::is_mac();
 
     // Register the global keydown listener once on mount.
     Effect::new(move |_| {
@@ -415,11 +304,6 @@ pub fn Toolbar() -> impl IntoView {
                         "Preview"
                     </button>
                 </div>
-                <Show when=move || export_status.get().is_some()>
-                    <span class="toolbar-status">
-                        {move || export_status.get().unwrap_or_default()}
-                    </span>
-                </Show>
                 <button
                     class="toolbar-icon-btn"
                     class:active=move || show_search.get()
@@ -429,14 +313,7 @@ pub fn Toolbar() -> impl IntoView {
                 >
                     <Icon name=IconName::Search />
                 </button>
-                <button
-                    class="toolbar-icon-btn"
-                    on:click=handle_export
-                    title="Export as HTML"
-                    aria-label="Export as HTML"
-                >
-                    <Icon name=IconName::Export />
-                </button>
+                <ExportButton />
                 <button
                     class="toolbar-icon-btn"
                     on:click=handle_settings

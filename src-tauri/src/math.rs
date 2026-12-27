@@ -51,6 +51,17 @@ pub fn render_math(html: &str) -> Cow<'_, str> {
     })
 }
 
+/// Replace every equation in `html` with its source.
+pub fn math_as_source(html: &str) -> Cow<'_, str> {
+    MATH.replace_all(html, |caps: &Captures| {
+        let source = caps.name("span").or(caps.name("fence")).unwrap().as_str().trim();
+        match caps.name("style").map(|style| style.as_str()) {
+            Some("inline") => format!("${source}$"),
+            _ => format!("$${source}$$"),
+        }
+    })
+}
+
 fn render_equation(caps: &Captures) -> String {
     let source = caps.name("span").or(caps.name("fence")).unwrap().as_str();
     let display = caps.name("style").is_none_or(|style| style.as_str() == "display");

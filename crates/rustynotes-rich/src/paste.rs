@@ -5,7 +5,8 @@ use std::rc::Rc;
 use crate::editor::{EditKind, Pos, Rich, Selection};
 use crate::inline::{Inline, Marks, BREAK};
 use crate::node::{Kind, Node};
-use crate::read::read;
+use crate::read::{read, Definitions};
+use crate::write::Writer;
 
 /// A piece of a note.
 #[derive(Clone, Debug, PartialEq)]
@@ -106,6 +107,17 @@ impl Rich {
         }
         root.repair();
         Some(Slice::Blocks(root.children.iter().map(|node| Rc::new(node.forget())).collect()))
+    }
+
+    /// What is selected, as markdown that stands on its own.
+    pub fn copied_markdown(&self) -> Option<String> {
+        let blocks = match self.copied()? {
+            Slice::Text(text) if self.leaf(self.selection.from().leaf).kind.is_verbatim() => return Some(text.text()),
+            Slice::Text(text) => vec![Rc::new(Node::paragraph(text))],
+            Slice::Blocks(blocks) => blocks,
+        };
+        // Without the definitions of the note, links are written out in full.
+        Some(Writer { definitions: &Definitions::default() }.note(&Node::parent(Kind::Root, blocks), "", ""))
     }
 
     /// Whether pasting `text` would make the selection a link.

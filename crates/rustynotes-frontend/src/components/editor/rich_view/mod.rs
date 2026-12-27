@@ -115,6 +115,11 @@ impl NoteView for RichView {
         self.view.draw_all();
         self.view.parent.set_scroll_top(0);
     }
+
+    fn selected(&self) -> Option<String> {
+        self.view.follow_selection();
+        self.view.state.borrow().rich.copied_markdown()
+    }
 }
 
 impl Drop for RichView {

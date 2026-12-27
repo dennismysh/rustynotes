@@ -124,6 +124,12 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
             &MenuItemBuilder::with_id("file.export", "Export HTML…")
                 .build(app)?,
         )
+        .separator()
+        .item(
+            &MenuItemBuilder::with_id("file.print", "Print…")
+                .accelerator("CmdOrCtrl+P")
+                .build(app)?,
+        )
         .build()?;
 
     // ── Edit menu ─────────────────────────────────────────────────────────
@@ -135,6 +141,24 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .copy()
         .paste()
         .select_all()
+        .separator()
+        .item(
+            &MenuItemBuilder::with_id("edit.copy-markdown", "Copy as Markdown")
+                .accelerator("CmdOrCtrl+Shift+C")
+                .build(app)?,
+        )
+        .item(
+            &MenuItemBuilder::with_id("edit.copy-linked", "Copy with Linked Notes")
+                .build(app)?,
+        )
+        .item(
+            &MenuItemBuilder::with_id("edit.copy-formatted", "Copy Formatted")
+                .build(app)?,
+        )
+        .item(
+            &MenuItemBuilder::with_id("edit.copy-path", "Copy File Path")
+                .build(app)?,
+        )
         .build()?;
 
     // ── Window menu ───────────────────────────────────────────────────────
@@ -224,6 +248,21 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "file.export" => {
             emit_to_focused(app, "menu:export");
+        }
+        "file.print" => {
+            emit_to_focused(app, "menu:print");
+        }
+        "edit.copy-markdown" => {
+            emit_to_focused(app, "menu:copy-markdown");
+        }
+        "edit.copy-linked" => {
+            emit_to_focused(app, "menu:copy-linked");
+        }
+        "edit.copy-formatted" => {
+            emit_to_focused(app, "menu:copy-formatted");
+        }
+        "edit.copy-path" => {
+            emit_to_focused(app, "menu:copy-path");
         }
         "app.quit" => {
             use crate::commands::unsaved::{blocks_exit, Exit};

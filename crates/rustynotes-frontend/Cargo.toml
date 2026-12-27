@@ -20,6 +20,7 @@ web-sys = { version = "0.3", features = [
     "Range", "ResizeObserver", "DomTokenList", "Performance", "Navigator",
     "FocusOptions", "Selection", "Text", "CharacterData", "DocumentFragment",
     "DomParser", "SupportedType", "CaretPosition", "FontFaceSet", "HtmlCollection", "AddEventListenerOptions",
+    "HtmlImageElement",
 ] }
 js-sys = "0.3"
 serde = { version = "1", features = ["derive"] }

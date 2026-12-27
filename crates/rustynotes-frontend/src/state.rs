@@ -20,6 +20,17 @@ pub enum PendingAction {
     CloseWindow,
 }
 
+/// A short message about something that was just done.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notice {
+    pub text: String,
+    /// More about it, in smaller letters.
+    pub detail: String,
+}
+
+/// Gives the selected part of the note as markdown.
+pub type Selected = std::rc::Rc<dyn Fn() -> Option<String>>;
+
 // Every field is a signal handle, so copies refer to the same state.
 #[derive(Clone, Copy)]
 pub struct AppState {
@@ -55,6 +66,9 @@ pub struct AppState {
     pub disk_conflict: RwSignal<bool>,
     pub show_conflict_prompt: RwSignal<bool>,
     pub pending_action: RwSignal<Option<PendingAction>>,
+    pub notice: RwSignal<Option<Notice>>,
+    /// From the editor on screen, if there is one.
+    pub selected: StoredValue<Option<Selected>, LocalStorage>,
 }
 
 impl AppState {
@@ -81,6 +95,8 @@ impl AppState {
             disk_conflict: RwSignal::new(false),
             show_conflict_prompt: RwSignal::new(false),
             pending_action: RwSignal::new(None),
+            notice: RwSignal::new(None),
+            selected: StoredValue::new_local(None),
         }
     }
 

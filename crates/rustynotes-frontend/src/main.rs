@@ -2,6 +2,7 @@ mod accent;
 mod app;
 mod color;
 mod components;
+mod export;
 mod save;
 mod state;
 mod tauri_ipc;
