@@ -21,7 +21,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Source editor:** folding, multiple cursors, find and replace, wrapped lines
 - **Rich editor:** markdown turns into formatting as you type, and blocks you don't edit are saved exactly as they were
 - **Rendering:** tables, task lists, footnotes, alerts, LaTeX math and highlighted code
-- **Three ways to browse:** sidebar tree, Miller columns or breadcrumb
+- **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
 - **HTML export**
@@ -37,6 +37,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 |------|--------|
 | Cmd+1 / 2 / 3 / 4 | Source / Rich / Split / Preview |
 | Cmd+Shift+1 / 2 / 3 | Sidebar / Miller columns / breadcrumb |
+| Cmd+\\ | Hide / show the sidebar or Miller columns |
 | Cmd+N | New file |
 | Cmd+O | Open file |
 | Cmd+Shift+O | Open folder |
