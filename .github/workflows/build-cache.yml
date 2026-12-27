@@ -1,0 +1,36 @@
+name: Release build cache
+
+# Compiles the app's dependencies ahead of time, so that release.yml can reuse
+# them. It takes a couple of minutes when nothing has changed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - ".github/actions/build-app/**"
+      - ".github/workflows/build-cache.yml"
+  # GitHub deletes a cache nobody has used for a week, and a new version of Rust
+  # needs a new one.
+  schedule:
+    - cron: "17 5 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    # The same Mac as release.yml, or the cache doesn't match.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build the app
+        uses: ./.github/actions/build-app

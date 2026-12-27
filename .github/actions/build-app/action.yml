@@ -1,0 +1,72 @@
+name: Build the app
+description: >
+  Builds the universal Mac app, unsigned, reusing compiled dependencies.
+  Shared by release.yml and build-cache.yml, because a cache only helps when
+  both build the same way.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown,aarch64-apple-darwin,x86_64-apple-darwin
+
+    # Ready-made, because compiling these two takes over half an hour.
+    # To update one, change its version and both checksums.
+    - name: Install Trunk and Tauri CLI
+      shell: bash
+      env:
+        TRUNK_VERSION: 0.22.3
+        TAURI_CLI_VERSION: 2.13.1
+      run: |
+        case "$RUNNER_ARCH" in
+          X64)
+            arch=x86_64
+            trunk_sha256=0865976d89c349a3ee7bb87f4f4310dd86f7f86c106f513ba30718b5346e2576
+            tauri_sha256=e6e9fbb485e76150007e0977da7739195d1ff001b1eb9d0c59449871db4f9bc7
+            ;;
+          ARM64)
+            arch=aarch64
+            trunk_sha256=776623d7dc86ee370eac8314d5ff1a09a63386cedd19005f768be20df34330b6
+            tauri_sha256=226c0e0983c7f94df459997f673a8a118c63771b0175f6acf5a21b9307f2f468
+            ;;
+          *)
+            echo "No build tools listed for $RUNNER_ARCH" >&2
+            exit 1
+            ;;
+        esac
+
+        tools="$RUNNER_TEMP/build-tools"
+        mkdir -p "$tools"
+        cd "$tools"
+
+        curl -fsSL --retry 5 -o trunk.tar.gz \
+          "https://github.com/trunk-rs/trunk/releases/download/v$TRUNK_VERSION/trunk-$arch-apple-darwin.tar.gz"
+        curl -fsSL --retry 5 -o tauri-cli.zip \
+          "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v$TAURI_CLI_VERSION/cargo-tauri-$arch-apple-darwin.zip"
+        echo "$trunk_sha256  trunk.tar.gz" | shasum -a 256 -c -
+        echo "$tauri_sha256  tauri-cli.zip" | shasum -a 256 -c -
+
+        tar -xzf trunk.tar.gz trunk
+        unzip -oq tauri-cli.zip cargo-tauri
+        ./trunk --version
+        ./cargo-tauri --version
+        echo "$tools" >> "$GITHUB_PATH"
+
+    # A tag can read the caches main saved, but not another tag's. So only main
+    # saves one.
+    - name: Rust cache
+      id: cache
+      uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: release-app
+        cache-bin: false
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+
+    # On main the build is only there to fill the cache, so an up-to-date cache
+    # means there is nothing to do.
+    - name: Build Tauri app (universal)
+      if: github.ref_type == 'tag' || steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: cargo tauri build --target universal-apple-darwin
