@@ -55,6 +55,7 @@ pub const GROUPS: &[Group] = &[
         shortcuts: &[
             s("Filter files", &["⌘K"]),
             s("Settings", &["⌘,"]),
+            s("Hide or show the sidebar or Miller columns", &["⌘\\"]),
             s("Browse files in the sidebar", &["⇧⌘1"]),
             s("Browse files in Miller columns", &["⇧⌘2"]),
             s("Browse files in the breadcrumb", &["⇧⌘3"]),
