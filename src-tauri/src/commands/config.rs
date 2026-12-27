@@ -1,6 +1,6 @@
 use crate::config::{self, AppConfig};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, EventTarget, Manager};
 
 pub struct ConfigState {
     pub config: Mutex<AppConfig>,
@@ -34,16 +34,29 @@ pub fn save_config_cmd(
 
 #[tauri::command]
 pub fn open_settings(app: AppHandle) -> Result<(), String> {
+    open_settings_at(&app, "/settings")
+}
+
+/// Open the settings window at the list of keyboard shortcuts.
+#[tauri::command]
+pub fn open_shortcuts(app: AppHandle) -> Result<(), String> {
+    if app.get_webview_window("settings").is_some() {
+        let _ = app.emit_to(EventTarget::webview_window("settings"), "settings:shortcuts", ());
+    }
+    open_settings_at(&app, "/settings?page=shortcuts")
+}
+
+/// Focus the settings window, or create it at `url`.
+fn open_settings_at(app: &AppHandle, url: &str) -> Result<(), String> {
     use tauri::WebviewWindowBuilder;
 
-    // If settings window already exists, focus it
     if let Some(window) = app.get_webview_window("settings") {
         let _ = window.set_focus();
         return Ok(());
     }
 
     // Create new settings window
-    WebviewWindowBuilder::new(&app, "settings", tauri::WebviewUrl::App("/settings".into()))
+    WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App(url.into()))
         .title("Settings")
         .inner_size(700.0, 500.0)
         .min_inner_size(500.0, 350.0)

@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::components::icon::IconName;
 use crate::components::settings::categories::{
     AdvancedSettings, AppearanceSettings, EditorSettings, PreviewSettings, SavingSettings,
-    UpdateSettings,
+    ShortcutList, UpdateSettings,
 };
 use crate::components::settings::settings_sidebar::{SettingsCategory, SettingsSidebar};
 use crate::components::titlebar::TitleBar;
@@ -18,6 +18,7 @@ fn categories() -> Vec<SettingsCategory> {
         SettingsCategory { id: "appearance", label: "Appearance", icon: IconName::Palette },
         SettingsCategory { id: "editor",     label: "Editor",     icon: IconName::Pencil },
         SettingsCategory { id: "saving",     label: "Saving",     icon: IconName::Save },
+        SettingsCategory { id: "shortcuts",  label: "Shortcuts",  icon: IconName::Keyboard },
         // "Preview" (math, front matter, line numbers, wikilinks)
         // is hidden until the preview actually reads those toggles.
         SettingsCategory { id: "advanced",   label: "Advanced",   icon: IconName::Sliders },
@@ -27,7 +28,14 @@ fn categories() -> Vec<SettingsCategory> {
 
 #[component]
 pub fn SettingsWindow() -> impl IntoView {
-    let active_category = RwSignal::new("appearance".to_string());
+    // The Help menu opens this window at the shortcuts, or turns to them when
+    // the window is already open.
+    let search = window().location().search().unwrap_or_default();
+    let first = if search == "?page=shortcuts" { "shortcuts" } else { "appearance" };
+    let active_category = RwSignal::new(first.to_string());
+    tauri_ipc::listen_window_event("settings:shortcuts", move || {
+        active_category.set("shortcuts".to_string());
+    });
 
     // Load config on mount so the settings window matches the main window theme.
     Effect::new(move |_| {
@@ -58,6 +66,7 @@ pub fn SettingsWindow() -> impl IntoView {
                 {move || match active_category.get().as_str() {
                     "editor"   => view! { <EditorSettings /> }.into_any(),
                     "saving"   => view! { <SavingSettings /> }.into_any(),
+                    "shortcuts" => view! { <ShortcutList /> }.into_any(),
                     "preview"  => view! { <PreviewSettings /> }.into_any(),
                     "advanced" => view! { <AdvancedSettings /> }.into_any(),
                     "updates"  => view! { <UpdateSettings /> }.into_any(),

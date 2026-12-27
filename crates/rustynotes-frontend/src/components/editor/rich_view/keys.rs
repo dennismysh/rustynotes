@@ -1,4 +1,4 @@
-//! Keyboard shortcuts.
+//! Keyboard shortcuts. `shortcuts.rs` lists them for the user.
 
 use std::rc::Rc;
 

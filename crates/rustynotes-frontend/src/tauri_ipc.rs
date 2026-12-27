@@ -162,6 +162,12 @@ pub async fn open_settings() -> Result<(), String> {
     Ok(())
 }
 
+/// Open the settings window at the list of keyboard shortcuts.
+pub async fn open_shortcuts() -> Result<(), String> {
+    tauri_invoke_no_args("open_shortcuts").await?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // Export, copy and print commands
 // ---------------------------------------------------------------------------

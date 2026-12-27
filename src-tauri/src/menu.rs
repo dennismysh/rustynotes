@@ -1,5 +1,5 @@
 use tauri::{
-    menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder},
+    menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder, HELP_SUBMENU_ID},
     AppHandle, Emitter, EventTarget, Manager, Runtime,
 };
 
@@ -169,12 +169,23 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .close_window()
         .build()?;
 
+    // ── Help menu ─────────────────────────────────────────────────────────
+    // macOS adds its menu search to the submenu with this ID.
+    let help_menu = SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, "Help")
+        .item(
+            &MenuItemBuilder::with_id("help.shortcuts", "Keyboard Shortcuts")
+                .accelerator("CmdOrCtrl+Alt+/")
+                .build(app)?,
+        )
+        .build()?;
+
     // ── Assemble top-level menu ───────────────────────────────────────────
     MenuBuilder::new(app)
         .item(&app_menu)
         .item(&file_menu)
         .item(&edit_menu)
         .item(&window_menu)
+        .item(&help_menu)
         .build()
 }
 
@@ -263,6 +274,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "edit.copy-path" => {
             emit_to_focused(app, "menu:copy-path");
+        }
+        "help.shortcuts" => {
+            let _ = crate::commands::config::open_shortcuts(app.clone());
         }
         "app.quit" => {
             use crate::commands::unsaved::{blocks_exit, Exit};

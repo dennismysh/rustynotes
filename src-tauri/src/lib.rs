@@ -105,6 +105,7 @@ pub fn run() {
             commands::config::get_config,
             commands::config::save_config_cmd,
             commands::config::open_settings,
+            commands::config::open_shortcuts,
             commands::export::export_file,
             commands::export::copy_markdown,
             commands::export::copy_with_linked_notes,

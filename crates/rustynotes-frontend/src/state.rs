@@ -3,6 +3,8 @@ use std::collections::HashSet;
 use leptos::prelude::*;
 use rustynotes_common::{AppConfig, EditorMode, FileNode, NavMode};
 
+use crate::components::navigation::panel;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum SaveStatus {
     Idle,
@@ -53,6 +55,9 @@ pub struct AppState {
     pub rendered_html: RwSignal<String>,
     pub app_config: RwSignal<Option<AppConfig>>,
     pub nav_mode: RwSignal<NavMode>,
+    /// Whether the sidebar or Miller columns are hidden. Set it with
+    /// `navigation::panel::set_hidden`.
+    pub sidebar_hidden: RwSignal<bool>,
     pub search_query: RwSignal<String>,
     pub show_search: RwSignal<bool>,
     // Save-related state
@@ -87,6 +92,7 @@ impl AppState {
             rendered_html: RwSignal::new(String::new()),
             app_config: RwSignal::new(None),
             nav_mode: RwSignal::new(NavMode::Sidebar),
+            sidebar_hidden: RwSignal::new(panel::was_hidden()),
             search_query: RwSignal::new(String::new()),
             show_search: RwSignal::new(false),
             save_status: RwSignal::new(SaveStatus::Idle),

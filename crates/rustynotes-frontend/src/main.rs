@@ -4,6 +4,7 @@ mod color;
 mod components;
 mod export;
 mod save;
+mod shortcuts;
 mod state;
 mod tauri_ipc;
 mod theme;

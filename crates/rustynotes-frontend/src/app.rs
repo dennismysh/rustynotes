@@ -119,6 +119,7 @@ fn MainView() -> impl IntoView {
         <div
             class="app-shell"
             class:nav-breadcrumb=move || nav_mode.get() == NavMode::Breadcrumb
+            class:sidebar-hidden=state.sidebar_hidden
         >
             <Toolbar />
             <div class="app-body" style:display=move || if has_folder() { "flex" } else { "none" }>

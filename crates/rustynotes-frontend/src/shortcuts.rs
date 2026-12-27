@@ -1,0 +1,246 @@
+//! Every keyboard shortcut in the app, for the page in Settings that lists
+//! them. The keys are written as on a Mac, the only place the app ships. No DOM.
+//!
+//! Nothing here handles a key. That is done in `src-tauri/src/menu.rs`,
+//! `save.rs`, `toolbar.rs`, `components/navigation/` and the `keys.rs` of each
+//! editor, so change this list along with them.
+
+pub struct Group {
+    pub title: &'static str,
+    /// Where these work, if the title doesn't say it.
+    pub note: &'static str,
+    pub shortcuts: &'static [Shortcut],
+}
+
+pub struct Shortcut {
+    pub action: &'static str,
+    /// Any one of these does it.
+    pub keys: &'static [&'static str],
+}
+
+const fn s(action: &'static str, keys: &'static [&'static str]) -> Shortcut {
+    Shortcut { action, keys }
+}
+
+pub const GROUPS: &[Group] = &[
+    Group {
+        title: "General",
+        note: "",
+        shortcuts: &[
+            s("New file", &["⌘N"]),
+            s("Open file", &["⌘O"]),
+            s("Open folder", &["⇧⌘O"]),
+            s("Save", &["⌘S"]),
+            s("Copy as Markdown", &["⇧⌘C"]),
+            s("Print or save as PDF", &["⌘P"]),
+            s("Close window", &["⌘W"]),
+            s("Minimize window", &["⌘M"]),
+            s("Hide RustyNotes", &["⌘H"]),
+            s("Hide other apps", &["⌥⌘H"]),
+            s("Quit", &["⌘Q"]),
+            s("Show keyboard shortcuts", &["⌥⌘/"]),
+        ],
+    },
+    Group {
+        title: "Editor modes",
+        note: "",
+        shortcuts: &[
+            s("Source", &["⌘1"]),
+            s("Rich", &["⌘2"]),
+            s("Split", &["⌘3"]),
+            s("Preview", &["⌘4"]),
+        ],
+    },
+    Group {
+        title: "Folder window",
+        note: "Not in a window that shows a single file.",
+        shortcuts: &[
+            s("Filter files", &["⌘K"]),
+            s("Settings", &["⌘,"]),
+            s("Hide or show the sidebar or Miller columns", &["⌘\\"]),
+            s("Browse files in the sidebar", &["⇧⌘1"]),
+            s("Browse files in Miller columns", &["⇧⌘2"]),
+            s("Browse files in the breadcrumb", &["⇧⌘3"]),
+        ],
+    },
+    Group {
+        title: "File list",
+        note: "While the list or its filter has the keyboard.",
+        shortcuts: &[
+            s("Previous or next file", &["↑", "↓"]),
+            s("Open file or folder", &["↩"]),
+            s("Go into folder", &["→"]),
+            s("Go back out", &["←"]),
+            s("Close the filter", &["Esc"]),
+        ],
+    },
+    Group {
+        title: "Editing",
+        note: "In Source and in Rich.",
+        shortcuts: &[
+            s("Undo", &["⌘Z"]),
+            s("Redo", &["⇧⌘Z"]),
+            s("Cut", &["⌘X"]),
+            s("Copy", &["⌘C"]),
+            s("Paste", &["⌘V"]),
+            s("Select all", &["⌘A"]),
+        ],
+    },
+    Group {
+        title: "Rich: formatting",
+        note: "",
+        shortcuts: &[
+            s("Bold", &["⌘B"]),
+            s("Italic", &["⌘I"]),
+            s("Code", &["⌘E"]),
+            s("Strikethrough", &["⇧⌘S"]),
+            s("Heading 1 to 6", &["⌥⌘1 – 6"]),
+            s("Plain paragraph", &["⌥⌘0"]),
+            s("Code block", &["⌥⌘C"]),
+            s("Quote", &["⇧⌘B"]),
+            s("Numbered list", &["⇧⌘7"]),
+            s("Bulleted list", &["⇧⌘8"]),
+            s("Task list", &["⇧⌘9"]),
+            s("Indent or outdent list item", &["Tab", "⇧Tab"]),
+            s("Next or previous table cell", &["Tab", "⇧Tab"]),
+            s("Line break in the same paragraph", &["⇧↩", "⌘↩"]),
+            s("Open link", &["⌘ click"]),
+        ],
+    },
+    Group {
+        title: "Rich: as you type",
+        note: "Press ⌫ right after one to get back what you typed.",
+        shortcuts: &[
+            s("Heading 1 to 6", &["# Space", "###### Space"]),
+            s("Bulleted list", &["- Space"]),
+            s("Numbered list", &["1. Space"]),
+            s("Task", &["[ ] Space"]),
+            s("Quote", &["> Space"]),
+            s("Code block", &["``` ↩"]),
+            s("Horizontal rule", &["---"]),
+            s("Bold", &["**text**"]),
+            s("Italic", &["*text*"]),
+            s("Code", &["`text`"]),
+            s("Strikethrough", &["~~text~~"]),
+            s("Link", &["[text](address)"]),
+        ],
+    },
+    Group {
+        title: "Source: find",
+        note: "",
+        shortcuts: &[
+            s("Find and replace", &["⌘F"]),
+            s("Next match", &["⌘G", "F3"]),
+            s("Previous match", &["⇧⌘G", "⇧F3"]),
+            s("Close the find bar", &["Esc"]),
+            s("Go to line", &["⌥⌘G"]),
+        ],
+    },
+    Group {
+        title: "Source: cursors and selection",
+        note: "",
+        shortcuts: &[
+            s("Add next match to selection", &["⌘D"]),
+            s("Select all matches of selection", &["⇧⌘L"]),
+            s("Add cursor above or below", &["⌥⌘↑", "⌥⌘↓"]),
+            s("Add or remove a cursor", &["⌘ click"]),
+            s("Select a rectangle", &["⌥ drag"]),
+            s("Back to one cursor", &["Esc"]),
+            s("Select line", &["⌃L"]),
+            s("Select the surrounding syntax", &["⌘I"]),
+            s("Undo or redo a cursor move", &["⌘U", "⇧⌘U"]),
+        ],
+    },
+    Group {
+        title: "Source: lines",
+        note: "",
+        shortcuts: &[
+            s("Move line up or down", &["⌥↑", "⌥↓"]),
+            s("Copy line up or down", &["⌥⇧↑", "⌥⇧↓"]),
+            s("New line below", &["⌘↩"]),
+            s("Delete line", &["⇧⌘K"]),
+            s("Outdent or indent", &["⌘[", "⌘]"]),
+            s("Comment line", &["⌘/"]),
+            s("Comment selection", &["⌥⇧A"]),
+            s("Fold or unfold", &["⌥⌘[", "⌥⌘]"]),
+            s("Fold or unfold everything", &["⌃⌥[", "⌃⌥]"]),
+        ],
+    },
+    Group {
+        title: "Source: moving and deleting",
+        note: "Hold ⇧ while moving to select.",
+        shortcuts: &[
+            s("Previous or next word", &["⌥←", "⌥→"]),
+            s("Start or end of row", &["⌘←", "⌘→"]),
+            s("Start or end of line", &["⌃A", "⌃E"]),
+            s("Start or end of note", &["⌘↑", "⌘↓"]),
+            s("Page up or down", &["⌃↑", "⌃↓"]),
+            s("Matching bracket", &["⇧⌘\\"]),
+            s("Delete previous or next word", &["⌥⌫", "⌥⌦"]),
+            s("Delete to start or end of row", &["⌘⌫", "⌘⌦"]),
+            s("Delete to end of line", &["⌃K"]),
+            s("Swap the letters around the cursor", &["⌃T"]),
+            s("Split line after the cursor", &["⌃O"]),
+            s("Show suggestions", &["⌃Space"]),
+        ],
+    },
+];
+
+/// Whether every word of `query` is in what the shortcut does, where it works
+/// or its keys, which can be spelled out, as in "cmd shift".
+pub fn matches(group: &Group, shortcut: &Shortcut, query: &str) -> bool {
+    let mut text = format!("{} {}", group.title, shortcut.action);
+    for keys in shortcut.keys {
+        text.push(' ');
+        text.push_str(keys);
+        text.push(' ');
+        for c in keys.chars() {
+            match c {
+                '⌘' => text.push_str(" cmd command "),
+                '⌥' => text.push_str(" option alt "),
+                '⌃' => text.push_str(" ctrl control "),
+                '⇧' => text.push_str(" shift "),
+                '⌫' => text.push_str(" backspace delete "),
+                '⌦' => text.push_str(" forward delete "),
+                '↩' => text.push_str(" enter return "),
+                '↑' => text.push_str(" up arrow "),
+                '↓' => text.push_str(" down arrow "),
+                '←' => text.push_str(" left arrow "),
+                '→' => text.push_str(" right arrow "),
+                _ => text.push(c),
+            }
+        }
+    }
+    let text = text.to_lowercase();
+    let is_key = |word: &str| shortcut.keys.iter().any(|keys| keys.to_lowercase().contains(word));
+    // One letter is a key, not a part of some word.
+    query.to_lowercase().split_whitespace().all(|word| if word.chars().count() == 1 { is_key(word) } else { text.contains(word) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(query: &str) -> Vec<&'static str> {
+        let all = GROUPS.iter().flat_map(|g| g.shortcuts.iter().map(move |s| (g, s)));
+        all.filter(|(g, s)| matches(g, s, query)).map(|(_, s)| s.action).collect()
+    }
+
+    #[test]
+    fn finds_by_action_and_by_keys() {
+        assert_eq!(found("filter FILES"), ["Filter files"]);
+        assert_eq!(found("⌘K"), ["Filter files", "Delete line"]);
+        assert_eq!(found("cmd shift k"), ["Delete line"]);
+        assert_eq!(found("rich quote"), ["Quote", "Quote"]);
+        assert!(found("zzz").is_empty());
+        assert_eq!(found(" ").len(), GROUPS.iter().map(|g| g.shortcuts.len()).sum::<usize>());
+    }
+
+    #[test]
+    fn modifiers_are_in_the_order_of_mac_menus() {
+        for keys in GROUPS.iter().flat_map(|g| g.shortcuts).flat_map(|s| s.keys) {
+            let order: Vec<_> = keys.chars().filter_map(|c| "⌃⌥⇧⌘".find(c)).collect();
+            assert!(order.is_sorted(), "{keys}");
+        }
+    }
+}

@@ -7,6 +7,7 @@ use rustynotes_common::EditorMode;
 
 use crate::components::export_menu::ExportButton;
 use crate::components::icon::{Icon, IconName};
+use crate::components::navigation::panel::PanelToggle;
 use crate::state::{use_app_state, PendingAction, SaveStatus};
 use crate::tauri_ipc;
 
@@ -225,6 +226,7 @@ pub fn Toolbar() -> impl IntoView {
                     <button class="titlebar-btn minimize" on:click=handle_minimize aria-label="Minimize" />
                     <button class="titlebar-btn maximize" on:click=handle_maximize aria-label="Maximize" />
                 </div>
+                <PanelToggle shortcut=if is_mac { "\u{2318}\\" } else { "Ctrl+\\" } />
                 <button
                     class="toolbar-icon-btn"
                     on:click=handle_open_folder

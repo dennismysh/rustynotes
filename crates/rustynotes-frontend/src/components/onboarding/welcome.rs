@@ -227,6 +227,14 @@ pub fn WelcomeEmptyState() -> impl IntoView {
         });
     };
 
+    let open_shortcuts = move |_| {
+        leptos::task::spawn_local(async move {
+            if let Err(e) = tauri_ipc::open_shortcuts().await {
+                web_sys::console::error_1(&format!("open_shortcuts failed: {e}").into());
+            }
+        });
+    };
+
     // Modifier string needs to be owned for the closures below.
     let mod_k = format!("{modifier}K");
     let mod_modes = format!("{modifier}1\u{2013}4");
@@ -293,6 +301,7 @@ pub fn WelcomeEmptyState() -> impl IntoView {
                         <span>"Open settings"</span>
                     </div>
                 </Show>
+                <button class="empty-state-more" on:click=open_shortcuts>"All keyboard shortcuts"</button>
             </div>
         </div>
     }
