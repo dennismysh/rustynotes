@@ -1,7 +1,7 @@
 //! Reusable form primitives for the settings UI.
 //!
 //! Ports of the Solid.js shared components: SettingRow, SettingToggle,
-//! SettingSlider, SettingSelect, and SettingColorPicker.
+//! SettingSlider, and SettingSelect.
 
 use leptos::prelude::*;
 
@@ -9,15 +9,17 @@ use leptos::prelude::*;
 // SettingRow
 // ---------------------------------------------------------------------------
 
-/// A labelled row with an optional description and a control slot.
+/// A labelled row with an optional description and a control slot. A `stacked`
+/// row has its control below the label, for controls that need the width.
 #[component]
 pub fn SettingRow(
     #[prop(into)] label: String,
     #[prop(into, optional)] description: Option<String>,
+    #[prop(optional)] stacked: bool,
     children: Children,
 ) -> impl IntoView {
     view! {
-        <div class="setting-row">
+        <div class="setting-row" class:stacked=stacked>
             <div class="setting-info">
                 <div class="setting-label">{label}</div>
                 {description.map(|desc| view! {
@@ -116,27 +118,5 @@ pub fn SettingSelect(
                 }
             }).collect::<Vec<_>>()}
         </select>
-    }
-}
-
-// ---------------------------------------------------------------------------
-// SettingColorPicker
-// ---------------------------------------------------------------------------
-
-/// A native `<input type="color">` picker.
-#[component]
-pub fn SettingColorPicker(
-    #[prop(into)] value: Signal<String>,
-    on_change: impl Fn(String) + 'static,
-) -> impl IntoView {
-    view! {
-        <input
-            type="color"
-            class="setting-color"
-            prop:value=move || value.get()
-            on:input=move |ev| {
-                on_change(event_target_value(&ev));
-            }
-        />
     }
 }

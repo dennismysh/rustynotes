@@ -1,4 +1,6 @@
+mod accent;
 mod app;
+mod color;
 mod components;
 mod save;
 mod state;

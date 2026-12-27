@@ -1,24 +1,26 @@
 /* Fallback tokens — JS theme engine overrides these on mount */
 :root {
   --bg-primary: #ffffff;
-  --bg-secondary: #f5f5f7;
-  --bg-tertiary: #e8e8ed;
-  --text-primary: #1d1d1f;
-  --text-secondary: #6e6e73;
-  --text-muted: #6e6e73;
-  --accent: #B0502A;
+  --bg-secondary: #f7f6f5;
+  --bg-tertiary: #eceae8;
+  --text-primary: #1f1c1b;
+  --text-secondary: #56524e;
+  --text-muted: #6d6864;
+  --accent: #b0502a;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-fg: #ffffff;
-  --border: #d2d2d7;
+  --border: #dcdad8;
   --surface: #ffffff;
-  --surface-hover: #f0f0f2;
-  --text: #1d1d1f;
-  --error: #e74c3c;
-  --alert-tip: #2da44e;
-  --alert-important: #8957e5;
-  --alert-warning: #d29922;
-  --alert-caution: #cf222e;
-  --shadow-color: rgba(0, 0, 0, 0.12);
+  --surface-hover: #f1f0ee;
+  --segment-active: #ffffff;
+  --text: #1f1c1b;
+  --error: #b62538;
+  --alert-tip: #25793f;
+  --alert-important: #7747b7;
+  --alert-warning: #855e00;
+  --alert-caution: #b62538;
+  --code-keyword: #b0502a;
+  --shadow-color: rgba(31, 28, 27, 0.14);
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 12px;
@@ -35,24 +37,26 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-primary: #1e1e2e;
-    --bg-secondary: #181825;
-    --bg-tertiary: #313244;
-    --text-primary: #cdd6f4;
-    --text-secondary: #a6adc8;
-    --text-muted: #9399b2;
-    --accent: #E8875B;
-    --accent-fg: #1e1e2e;
-    --border: #45475a;
-    --surface: #1e1e2e;
-    --surface-hover: #313244;
-    --text: #cdd6f4;
-    --error: #f38ba8;
-    --alert-tip: #a6e3a1;
-    --alert-important: #cba6f7;
-    --alert-warning: #f9e2af;
-    --alert-caution: #f38ba8;
-    --shadow-color: rgba(0, 0, 0, 0.4);
+    --bg-primary: #1d1b1a;
+    --bg-secondary: #161413;
+    --bg-tertiary: #302d2b;
+    --text-primary: #e6e4e1;
+    --text-secondary: #b4b0ac;
+    --text-muted: #9b9691;
+    --accent: #e8875b;
+    --accent-fg: #161413;
+    --border: #3c3936;
+    --surface: #262422;
+    --surface-hover: #363331;
+    --segment-active: #4d4946;
+    --text: #e6e4e1;
+    --error: #fe9a9a;
+    --alert-tip: #85cf95;
+    --alert-important: #c5aaf7;
+    --alert-warning: #e3b25a;
+    --alert-caution: #fe9a9a;
+    --code-keyword: #e8875b;
+    --shadow-color: rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -293,7 +297,7 @@ body, #root, main {
 
 .toolbar .mode-switcher button:hover { background: none; color: var(--text-primary); }
 .toolbar .mode-switcher button.active {
-  background: var(--bg-primary);
+  background: var(--segment-active);
   color: var(--text-primary);
   box-shadow: 0 1px 2px var(--shadow-color);
 }
@@ -917,7 +921,7 @@ body, #root, main {
   z-index: 10;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--bg-primary);
+  background: var(--surface);
   box-shadow: 0 4px 12px var(--shadow-color);
   color: var(--text-primary);
   font: 13px var(--font-editor, var(--font-mono));
@@ -1192,7 +1196,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   position: absolute;
   top: 100%;
   width: 320px;
-  background: var(--bg-primary);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 0;
@@ -1238,7 +1242,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 }
 
 .save-indicator.error {
-    color: var(--error, #e74c3c);
+    color: var(--error);
     cursor: help;
 }
 

@@ -3,11 +3,11 @@
 use leptos::prelude::*;
 use rustynotes_common::AppConfig;
 
-use crate::components::settings::shared::{
-    SettingColorPicker, SettingRow, SettingSelect, SettingSlider,
-};
+use crate::components::settings::accent_picker::AccentPicker;
+use crate::components::settings::shared::{SettingRow, SettingSelect, SettingSlider};
+use crate::components::settings::theme_picker::ThemePicker;
 use crate::tauri_ipc;
-use crate::theme::{apply_config, resolve_theme};
+use crate::theme::apply_config;
 
 #[component]
 pub fn AppearanceSettings() -> impl IntoView {
@@ -25,12 +25,17 @@ pub fn AppearanceSettings() -> impl IntoView {
         });
     });
 
-    // Helper: clone config, apply updater, save, and live-preview theme.
-    let update = move |updater: Box<dyn FnOnce(&mut AppConfig)>| {
+    // Show a change in this window without saving it, as while dragging.
+    let preview = move |updater: Box<dyn FnOnce(&mut AppConfig)>| {
         if let Some(mut c) = config.get_untracked() {
             updater(&mut c);
-            config.set(Some(c.clone()));
             apply_config(&c);
+            config.set(Some(c));
+        }
+    };
+
+    let save = move || {
+        if let Some(c) = config.get_untracked() {
             leptos::task::spawn_local(async move {
                 if let Err(e) = tauri_ipc::save_config_cmd(c).await {
                     web_sys::console::error_1(&format!("save_config: {e}").into());
@@ -39,22 +44,13 @@ pub fn AppearanceSettings() -> impl IntoView {
         }
     };
 
-    // Derived signals for each control.
-    let theme_active = Signal::derive(move || {
-        config.get().map(|c| c.theme.active.clone()).unwrap_or_else(|| "auto".into())
-    });
-    let accent_color = Signal::derive(move || {
-        config
-            .get()
-            .and_then(|c| {
-                let custom = c.theme.overrides.colors.get("accent").cloned();
-                custom.or_else(|| resolve_theme(&c.theme.active).colors.get("accent").cloned())
-            })
-            .unwrap_or_default()
-    });
-    let has_custom_accent = move || {
-        config.get().is_some_and(|c| c.theme.overrides.colors.contains_key("accent"))
+    let update = move |updater: Box<dyn FnOnce(&mut AppConfig)>| {
+        preview(updater);
+        save();
     };
+
+    // Derived signals for each control.
+    let theme = Signal::derive(move || config.get().map(|c| c.theme).unwrap_or_default());
     let font_size = Signal::derive(move || {
         config
             .get()
@@ -79,34 +75,25 @@ pub fn AppearanceSettings() -> impl IntoView {
             <h2 class="settings-category-title">"Appearance"</h2>
             <p class="settings-category-subtitle">"Theme, colors, and typography"</p>
 
-            <SettingRow label="Theme" description="Follow system or choose manually">
-                <SettingSelect
-                    value=theme_active
-                    options=vec![
-                        ("auto".into(), "Auto (System)".into()),
-                        ("light".into(), "Light".into()),
-                        ("dark".into(), "Dark".into()),
-                    ]
+            <SettingRow label="Theme" description="Auto follows your system" stacked=true>
+                <ThemePicker
+                    theme=theme
                     on_change=move |v| update(Box::new(move |c| { c.theme.active = v; }))
                 />
             </SettingRow>
 
-            <SettingRow label="Accent Color" description="Used for links, selections, and highlights">
-                <Show when=has_custom_accent>
-                    <button
-                        class="settings-reset-btn"
-                        on:click=move |_| update(Box::new(|c| {
-                            c.theme.overrides.colors.remove("accent");
-                        }))
-                    >
-                        "Reset"
-                    </button>
-                </Show>
-                <SettingColorPicker
-                    value=accent_color
-                    on_change=move |v| update(Box::new(move |c| {
-                        c.theme.overrides.colors.insert("accent".into(), v);
+            <SettingRow
+                label="Accent Color"
+                description="Each has a shade for light and a shade for dark"
+                stacked=true
+            >
+                <AccentPicker
+                    theme=theme
+                    on_preview=move |v| preview(Box::new(move |c| {
+                        c.theme.overrides.colors.remove("accent");
+                        c.theme.accent = v;
                     }))
+                    on_save=save
                 />
             </SettingRow>
 

@@ -147,6 +147,9 @@ pub struct AppConfig {
 pub struct ThemeConfig {
     #[serde(default = "default_active_theme")]
     pub active: String,
+    /// The id of a built-in accent, or a `#rrggbb` colour. Blank for the default.
+    #[serde(default)]
+    pub accent: String,
     #[serde(default)]
     pub overrides: ThemeOverrides,
 }
@@ -238,6 +241,7 @@ impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
             active: default_active_theme(),
+            accent: String::new(),
             overrides: ThemeOverrides::default(),
         }
     }

@@ -1,7 +1,8 @@
 /* Token colours for code blocks in Rich, Preview and exported HTML. The classes are
-   syntect scopes, prefixed in src-tauri/src/markdown_parser.rs. */
+   syntect scopes, prefixed in src-tauri/src/markdown_parser.rs. None is the accent, which
+   could be the same as another one. */
 .syn-comment { color: var(--text-muted); font-style: italic; }
-.syn-keyword, .syn-storage, .syn-constant.syn-language { color: var(--accent); }
+.syn-keyword, .syn-storage, .syn-constant.syn-language { color: var(--code-keyword); }
 .syn-string { color: var(--alert-tip); }
 .syn-constant.syn-numeric, .syn-entity.syn-other.syn-attribute-name { color: var(--alert-warning); }
 .syn-entity.syn-name.syn-function, .syn-support.syn-function { color: var(--alert-important); }
