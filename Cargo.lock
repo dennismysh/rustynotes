@@ -4308,6 +4308,7 @@ dependencies = [
  "html-escape",
  "notify",
  "objc2",
+ "objc2-foundation",
  "once_cell",
  "pulldown-latex",
  "regex",

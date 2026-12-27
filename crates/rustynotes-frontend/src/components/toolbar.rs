@@ -8,7 +8,7 @@ use rustynotes_common::EditorMode;
 use crate::components::export_menu::ExportButton;
 use crate::components::icon::{Icon, IconName};
 use crate::components::navigation::panel::PanelToggle;
-use crate::state::{use_app_state, PendingAction, SaveStatus};
+use crate::state::{use_app_state, SaveStatus};
 use crate::tauri_ipc;
 
 // ---------------------------------------------------------------------------
@@ -142,7 +142,7 @@ pub fn Toolbar() -> impl IntoView {
 
     // ---- Cmd+, keyboard shortcut (app-lifetime) ----
 
-    let is_mac = crate::save::is_mac();
+    let is_mac = tauri_ipc::is_mac();
 
     // Register the global keydown listener once on mount.
     Effect::new(move |_| {
@@ -195,18 +195,6 @@ pub fn Toolbar() -> impl IntoView {
         "Ctrl+K"
     };
 
-    let handle_close = move |ev: web_sys::MouseEvent| {
-        ev.stop_propagation();
-        crate::save::guard(&state, PendingAction::CloseWindow);
-    };
-    let handle_minimize = move |ev: web_sys::MouseEvent| {
-        ev.stop_propagation();
-        tauri_ipc::minimize_current_window();
-    };
-    let handle_maximize = move |ev: web_sys::MouseEvent| {
-        ev.stop_propagation();
-        tauri_ipc::toggle_maximize_current_window();
-    };
     let handle_drag = move |ev: web_sys::MouseEvent| {
         if ev.button() == 0 && !tauri_ipc::is_on_button(&ev) {
             tauri_ipc::start_dragging();
@@ -221,11 +209,6 @@ pub fn Toolbar() -> impl IntoView {
     view! {
         <div class="toolbar" on:mousedown=handle_drag on:dblclick=handle_dblclick>
             <div class="toolbar-group">
-                <div class="titlebar-buttons">
-                    <button class="titlebar-btn close" on:click=handle_close aria-label="Close" />
-                    <button class="titlebar-btn minimize" on:click=handle_minimize aria-label="Minimize" />
-                    <button class="titlebar-btn maximize" on:click=handle_maximize aria-label="Maximize" />
-                </div>
                 <PanelToggle shortcut=if is_mac { "\u{2318}\\" } else { "Ctrl+\\" } />
                 <button
                     class="toolbar-icon-btn"

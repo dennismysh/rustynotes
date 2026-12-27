@@ -56,12 +56,11 @@ fn open_settings_at(app: &AppHandle, url: &str) -> Result<(), String> {
     }
 
     // Create new settings window
-    WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App(url.into()))
+    let builder = WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App(url.into()))
         .title("Settings")
         .inner_size(700.0, 500.0)
-        .min_inner_size(500.0, 350.0)
-        .decorations(false)
-        .build()
+        .min_inner_size(500.0, 350.0);
+    crate::window_frame::build(builder, crate::window_frame::SLIM_BAR_HEIGHT)
         .map_err(|e| e.to_string())?;
 
     Ok(())

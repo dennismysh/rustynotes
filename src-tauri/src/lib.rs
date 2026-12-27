@@ -9,6 +9,7 @@ mod menu;
 mod print;
 mod sanitize;
 mod watcher;
+mod window_frame;
 mod updater;
 mod binary_watcher;
 #[cfg(target_os = "macos")]
@@ -134,25 +135,18 @@ pub fn run() {
                 .filter(|a| !a.starts_with('-'))
                 .collect();
 
-            let has_file_arg = !startup_paths.is_empty();
+            for path in startup_paths {
+                let file_windows = app.state::<commands::window_mgmt::FileWindows>();
+                let config_state = app.state::<commands::config::ConfigState>();
+                let _ = commands::window_mgmt::open_file_in_new_window_inner(
+                    app.handle(), path, &file_windows, &config_state,
+                );
+            }
 
-            if has_file_arg {
-                // Close the auto-created main window to prevent welcome flash
-                if let Some(main) = app.get_webview_window("main") {
-                    let _ = main.close();
-                }
-                let app_handle_args = app.handle().clone();
-                for path in startup_paths {
-                    let file_windows = app_handle_args.state::<commands::window_mgmt::FileWindows>();
-                    let config_state = app_handle_args.state::<commands::config::ConfigState>();
-                    let _ = commands::window_mgmt::open_file_in_new_window_inner(
-                        &app_handle_args, path, &file_windows, &config_state,
-                    );
-                }
-            } else {
-                if let Some(main) = app.get_webview_window("main") {
-                    attach_drop_handler(&main);
-                }
+            // No file to show, or none that could be opened
+            if app.webview_windows().is_empty() {
+                let main = commands::window_mgmt::create_main_window(app.handle())?;
+                attach_drop_handler(&main);
             }
 
             let app_handle = app.handle().clone();

@@ -375,12 +375,28 @@ pub fn close_current_window() {
     call_current_window("close");
 }
 
-pub fn minimize_current_window() {
-    call_current_window("minimize");
-}
-
 pub fn toggle_maximize_current_window() {
     call_current_window("toggleMaximize");
+}
+
+pub fn is_mac() -> bool {
+    web_sys::window()
+        .and_then(|w| w.navigator().platform().ok())
+        .is_some_and(|platform| platform.contains("Mac"))
+}
+
+/// Leave room in our title bars for the close, minimize and zoom buttons that
+/// macOS draws over the page.
+pub fn make_room_for_window_buttons() {
+    if !is_mac() {
+        return;
+    }
+    if let Some(root) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.document_element())
+    {
+        let _ = root.class_list().add_1("window-buttons");
+    }
 }
 
 /// Whether a mouse event landed on a button inside a title bar, rather than on

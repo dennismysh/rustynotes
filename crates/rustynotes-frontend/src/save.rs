@@ -177,13 +177,6 @@ fn init_external_change_reload(state: &AppState) {
     tauri_ipc::listen_file_changed(move |paths| reload_if_changed(&state, &paths));
 }
 
-/// Not with `eval`, which the content security policy doesn't allow.
-pub fn is_mac() -> bool {
-    web_sys::window()
-        .and_then(|window| window.navigator().platform().ok())
-        .is_some_and(|platform| platform.contains("Mac"))
-}
-
 /// The DOM id of the box that filters files, in the sidebar or breadcrumb menu.
 pub const FILTER_INPUT_ID: &str = "file-filter";
 
@@ -214,7 +207,7 @@ pub fn focus_filter_input() {
 
 fn init_keyboard_shortcuts(state: &AppState) {
     let state = state.clone();
-    let mac = is_mac();
+    let mac = tauri_ipc::is_mac();
 
     let handler = Closure::<dyn Fn(web_sys::Event)>::new(move |ev: web_sys::Event| {
         let Ok(ke) = ev.dyn_into::<KeyboardEvent>() else { return };
