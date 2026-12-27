@@ -1,0 +1,43 @@
+/* The look of an exported page. It follows after math.css and code.css, and
+   stands on its own, without the app's other styles. */
+:root {
+  --text-muted: #6d6864; --accent: #b0502a; --code-keyword: #b0502a;
+  --alert-tip: #25793f; --alert-important: #7747b7;
+  --alert-warning: #855e00; --alert-caution: #b62538;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 16px; line-height: 1.6; color: #1f1c1b;
+  max-width: 800px; margin: 0 auto; padding: 40px 20px; background: #fff;
+}
+h1 { font-size: 2em; margin: 0.67em 0; }
+h2 { font-size: 1.5em; margin: 0.75em 0; }
+h3 { font-size: 1.17em; margin: 0.83em 0; }
+code { background: #f7f6f5; padding: 2px 6px; border-radius: 4px; font-family: "SF Mono", ui-monospace, monospace; font-size: 0.9em; }
+pre { background: #f7f6f5; border: 1px solid #dcdad8; border-radius: 8px; padding: 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+blockquote { border-left: 3px solid #b0502a; padding-left: 16px; color: #56524e; margin: 1em 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #dcdad8; padding: 8px 12px; text-align: left; }
+th { background: #f7f6f5; font-weight: 600; }
+[align="center"] { text-align: center; }
+[align="right"] { text-align: right; }
+a { color: #b0502a; text-decoration: none; }
+a.wikilink { color: inherit; }
+img { max-width: 100%; }
+li:has(> input[type="checkbox"]) { list-style: none; }
+li > input[type="checkbox"] { margin: 0 0.4em 0 -1.4em; }
+.markdown-alert { border-left: 3px solid var(--accent); padding-left: 16px; margin: 1em 0; }
+.markdown-alert-title { font-weight: 600; }
+.markdown-alert-tip { border-color: var(--alert-tip); }
+.markdown-alert-important { border-color: var(--alert-important); }
+.markdown-alert-warning { border-color: var(--alert-warning); }
+.markdown-alert-caution { border-color: var(--alert-caution); }
+.footnotes { font-size: 0.9em; border-top: 1px solid #dcdad8; margin-top: 2em; }
+@media print {
+  body { max-width: none; padding: 0; font-size: 11pt; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; }
+  tr, img, .math-display, .markdown-alert { break-inside: avoid; }
+  code, pre, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

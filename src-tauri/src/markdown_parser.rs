@@ -1,6 +1,9 @@
-use crate::math::render_math;
-use comrak::{markdown_to_html, Options};
+use crate::math::{math_as_source, render_math};
+use crate::sanitize::sanitize;
+use comrak::nodes::{AstNode, NodeValue};
+use comrak::{markdown_to_html, parse_document, Arena, Options};
 use once_cell::sync::Lazy;
+use regex::{Captures, Regex};
 use syntect::html::{ClassStyle, ClassedHTMLGenerator};
 use syntect::parsing::{ParseState, ScopeStack, SyntaxReference, SyntaxSet};
 use syntect::util::LinesWithEndings;
@@ -14,9 +17,30 @@ const CLASS_STYLE: ClassStyle = ClassStyle::SpacedPrefixed { prefix: "syn-" };
 pub struct MarkdownParser;
 
 impl MarkdownParser {
+    #[cfg(test)]
     pub fn parse(input: &str) -> String {
-        let html = markdown_to_html(input, &Self::default_options());
+        Self::parse_with_images(input, |_| None)
+    }
+
+    /// The note as HTML that is safe to show. `image` gets the address of each
+    /// image and can return another one.
+    pub fn parse_with_images(input: &str, image: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> String {
+        let html = sanitize(&markdown_to_html(input, &Self::default_options()), image);
+        // After cleaning, because these write HTML that the cleaner doesn't know.
         highlight_code_blocks(&render_math(&html))
+    }
+
+    /// The note as plain HTML without a stylesheet, which other apps can take
+    /// from the clipboard. They can't show MathML, so equations stay LaTeX.
+    pub fn parse_for_pasting(input: &str, image: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> String {
+        let mut options = Self::default_options();
+        options.extension.header_ids = None;
+        let html = sanitize(&markdown_to_html(input, &options), image);
+        let html = unlink_wikilinks(&math_as_source(&html));
+        let html = CHECKBOX.replace_all(&html, |caps: &Captures| {
+            if caps[0].contains("checked") { "\u{2611}" } else { "\u{2610}" }
+        });
+        CELL.replace_all(&html, r#"<$1 style="border: 1px solid #ccc; padding: 4px 8px"$2"#).into_owned()
     }
 
     fn default_options() -> Options<'static> {
@@ -52,27 +76,101 @@ impl MarkdownParser {
     }
 }
 
-fn highlight_code_blocks(html: &str) -> String {
-    let re = regex::Regex::new(
-        r#"<pre><code class="language-(\w+)">([\s\S]*?)</code></pre>"#,
-    )
-    .unwrap();
+static CHECKBOX: Lazy<Regex> = Lazy::new(|| Regex::new("<input [^>]*>").unwrap());
+static CELL: Lazy<Regex> = Lazy::new(|| Regex::new("<(td|th)([ >])").unwrap());
+static WIKILINK: Lazy<Regex> = Lazy::new(|| Regex::new(r#"<a href="[^"]*" data-wikilink="true">"#).unwrap());
+static CODE_BLOCK: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r#"<pre><code class="language-([^"]+)">([^<]*)</code></pre>"#).unwrap());
 
-    re.replace_all(html, |caps: &regex::Captures| {
-        let lang = &caps[1];
-        let code = html_escape::decode_html_entities(&caps[2]);
+/// Outside the app there is nothing for `[[links]]` to lead to.
+pub fn unlink_wikilinks(html: &str) -> String {
+    WIKILINK.replace_all(html, r#"<a class="wikilink">"#).into_owned()
+}
 
-        let syntax = SYNTAX_SET
-            .find_syntax_by_token(lang)
-            .unwrap_or_else(|| SYNTAX_SET.find_syntax_plain_text());
-        match highlight(&code, syntax) {
-            Ok(highlighted) => {
-                format!(r#"<div class="shiki-wrapper"><pre><code>{highlighted}</code></pre></div>"#)
-            }
-            Err(_) => caps[0].to_string(),
+/// What a note points at.
+#[derive(Default)]
+pub struct References {
+    /// The targets of `[[links]]`.
+    pub wikilinks: Vec<String>,
+    /// The targets of links to other files.
+    pub links: Vec<String>,
+    /// How many images it shows.
+    pub images: usize,
+}
+
+pub fn references(markdown: &str) -> References {
+    let arena = Arena::new();
+    let root = parse_document(&arena, markdown, &MarkdownParser::default_options());
+    let decode = |url: &str| urlencoding::decode(url).map_or_else(|_| url.to_owned(), |url| url.into_owned());
+    let mut found = References::default();
+    for node in root.descendants() {
+        match &node.data.borrow().value {
+            NodeValue::WikiLink(link) => found.wikilinks.push(decode(&link.url)),
+            NodeValue::Link(link) if crate::images::is_local(&link.url) => found.links.push(decode(&link.url)),
+            NodeValue::Image(_) => found.images += 1,
+            _ => {}
         }
-    })
-    .to_string()
+    }
+    found
+}
+
+/// The `title` in the front matter, or else the first top-level heading.
+pub fn title(markdown: &str) -> Option<String> {
+    let arena = Arena::new();
+    let root = parse_document(&arena, markdown, &MarkdownParser::default_options());
+    let mut heading = None;
+    for node in root.children() {
+        match &node.data.borrow().value {
+            NodeValue::FrontMatter(text) => {
+                let title = text.lines().find_map(|line| line.strip_prefix("title:"));
+                let title = title.map(|title| title.trim().trim_matches(['"', '\'']).trim());
+                if let Some(title) = title.filter(|title| !title.is_empty()) {
+                    return Some(title.to_owned());
+                }
+            }
+            NodeValue::Heading(found) if found.level == 1 && heading.is_none() => {
+                heading = Some(text_of(node)).filter(|text| !text.is_empty());
+            }
+            _ => {}
+        }
+    }
+    heading
+}
+
+fn text_of<'a>(node: &'a AstNode<'a>) -> String {
+    let mut out = String::new();
+    for node in node.descendants() {
+        match &node.data.borrow().value {
+            NodeValue::Text(text) => out.push_str(text),
+            NodeValue::Code(code) => out.push_str(&code.literal),
+            NodeValue::Math(math) => out.push_str(&math.literal),
+            NodeValue::SoftBreak | NodeValue::LineBreak => out.push(' '),
+            _ => {}
+        }
+    }
+    out.trim().to_owned()
+}
+
+/// The syntax for what follows a code fence, such as `c++` or `rust,ignore`.
+fn syntax_for(info: &str) -> Option<&'static SyntaxReference> {
+    let name = info.split([',', ' ', '{', ':']).next().unwrap_or_default();
+    SYNTAX_SET.find_syntax_by_token(name)
+}
+
+fn highlight_code_blocks(html: &str) -> String {
+    CODE_BLOCK
+        .replace_all(html, |caps: &Captures| {
+            let info = html_escape::decode_html_entities(&caps[1]);
+            let code = html_escape::decode_html_entities(&caps[2]);
+            let syntax = syntax_for(&info).unwrap_or_else(|| SYNTAX_SET.find_syntax_plain_text());
+            match highlight(&code, syntax) {
+                Ok(highlighted) => {
+                    format!(r#"<div class="shiki-wrapper"><pre><code>{highlighted}</code></pre></div>"#)
+                }
+                Err(_) => caps[0].to_string(),
+            }
+        })
+        .into_owned()
 }
 
 fn highlight(code: &str, syntax: &SyntaxReference) -> Result<String, syntect::Error> {
@@ -87,7 +185,7 @@ fn highlight(code: &str, syntax: &SyntaxReference) -> Result<String, syntect::Er
 /// The colours of `code` for the Rich editor: how many bytes, and the class
 /// for them, as in Preview. Nothing for an unknown language.
 pub fn code_colours(language: &str, code: &str) -> Vec<(usize, String)> {
-    let Some(syntax) = SYNTAX_SET.find_syntax_by_token(language) else { return Vec::new() };
+    let Some(syntax) = syntax_for(language) else { return Vec::new() };
     let mut state = ParseState::new(syntax);
     let mut stack = ScopeStack::new();
     let mut colours: Vec<(usize, String)> = Vec::new();
@@ -196,6 +294,23 @@ mod tests {
         assert!(html.contains("syn-string"));
         assert!(html.contains("&lt;b&gt;"));
         assert!(!html.contains("style="));
+    }
+
+    #[test]
+    fn test_languages_with_symbols_are_coloured() {
+        for (info, code) in [("c++", "int a = 1;"), ("objective-c", "int a = 1;"), ("rust,ignore", "let a = 1;")] {
+            let html = MarkdownParser::parse(&format!("```{info}\n{code}\n```"));
+            assert!(html.contains("syn-constant"), "{info} gave {html}");
+            assert!(!code_colours(info, code).is_empty(), "{info}");
+        }
+    }
+
+    #[test]
+    fn test_references() {
+        let found = references("[[A b|c]] `[[no]]` [x](sub/y%20z.md) [w](https://a.b) ![i](i.png)");
+        assert_eq!(found.wikilinks, ["A b"]);
+        assert_eq!(found.links, ["sub/y z.md"]);
+        assert_eq!(found.images, 1);
     }
 
     #[test]

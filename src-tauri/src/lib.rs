@@ -2,9 +2,12 @@ mod commands;
 mod config;
 mod export;
 mod fs_ops;
+mod images;
 mod markdown_parser;
 mod math;
 mod menu;
+mod print;
+mod sanitize;
 mod watcher;
 mod window_frame;
 mod updater;
@@ -105,6 +108,11 @@ pub fn run() {
             commands::config::open_settings,
             commands::config::open_shortcuts,
             commands::export::export_file,
+            commands::export::copy_markdown,
+            commands::export::copy_with_linked_notes,
+            commands::export::copy_formatted,
+            commands::export::copy_text,
+            commands::export::print_window,
             commands::markdown::parse_markdown,
             commands::markdown::highlight_code,
             watch_folder,

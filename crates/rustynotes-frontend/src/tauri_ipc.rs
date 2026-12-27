@@ -169,46 +169,89 @@ pub async fn open_shortcuts() -> Result<(), String> {
 }
 
 // ---------------------------------------------------------------------------
-// Export command
+// Export, copy and print commands
 // ---------------------------------------------------------------------------
 
-pub async fn export_file(
-    markdown: &str,
-    output_path: &str,
-    format: &str,
-    include_theme: bool,
-) -> Result<(), String> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NoteArgs<'a> {
+    markdown: &'a str,
+    note_path: Option<&'a str>,
+}
+
+/// Save the note as a page at `output_path`. Returns how many of its images
+/// were not found.
+pub async fn export_file(markdown: &str, note_path: Option<&str>, output_path: &str) -> Result<usize, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Args<'a> {
         markdown: &'a str,
+        note_path: Option<&'a str>,
         output_path: &'a str,
-        format: &'a str,
-        include_theme: bool,
     }
-    tauri_invoke(
-        "export_file",
-        &Args {
-            markdown,
-            output_path,
-            format,
-            include_theme,
-        },
-    )
-    .await?;
-    Ok(())
+    let val = tauri_invoke("export_file", &Args { markdown, note_path, output_path }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("export_file deser: {e}"))
+}
+
+/// What the backend put on the clipboard.
+#[derive(Debug, Default, serde::Deserialize)]
+pub struct Copied {
+    pub notes: Vec<String>,
+    pub tokens: usize,
+    pub images: usize,
+}
+
+pub async fn copy_markdown(markdown: &str) -> Result<Copied, String> {
+    let val = tauri_invoke("copy_markdown", &NoteArgs { markdown, note_path: None }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("copy_markdown deser: {e}"))
+}
+
+pub async fn copy_with_linked_notes(
+    markdown: &str,
+    note_path: Option<&str>,
+    folder: Option<&str>,
+) -> Result<Copied, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        markdown: &'a str,
+        note_path: Option<&'a str>,
+        folder: Option<&'a str>,
+    }
+    let val = tauri_invoke("copy_with_linked_notes", &Args { markdown, note_path, folder }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("copy_with_linked_notes deser: {e}"))
+}
+
+pub async fn copy_formatted(markdown: &str, note_path: Option<&str>) -> Result<(), String> {
+    tauri_invoke("copy_formatted", &NoteArgs { markdown, note_path }).await.map(|_| ())
+}
+
+pub async fn copy_text(text: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        text: &'a str,
+    }
+    tauri_invoke("copy_text", &Args { text }).await.map(|_| ())
+}
+
+/// Open the print dialog for this window.
+pub async fn print_window(markdown: &str, note_path: Option<&str>) -> Result<(), String> {
+    tauri_invoke("print_window", &NoteArgs { markdown, note_path }).await.map(|_| ())
 }
 
 // ---------------------------------------------------------------------------
 // Markdown command
 // ---------------------------------------------------------------------------
 
-pub async fn parse_markdown(content: &str) -> Result<String, String> {
+/// The note as HTML, with the images that are next to it.
+pub async fn parse_markdown(content: &str, note_path: Option<&str>) -> Result<String, String> {
     #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
     struct Args<'a> {
         content: &'a str,
+        note_path: Option<&'a str>,
     }
-    let val = tauri_invoke("parse_markdown", &Args { content }).await?;
+    let val = tauri_invoke("parse_markdown", &Args { content, note_path }).await?;
     val.as_string()
         .ok_or_else(|| "parse_markdown: expected string result".to_string())
 }

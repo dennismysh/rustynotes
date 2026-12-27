@@ -642,3 +642,21 @@ fn random_edits_never_lose_text() {
         }
     }
 }
+
+#[test]
+fn copies_markdown() {
+    let copied = |note: &str, from: (usize, usize), to: (usize, usize)| {
+        let mut rich = Rich::new(note);
+        rich.select(Selection { anchor: Pos::new(from.0, from.1), head: Pos::new(to.0, to.1) });
+        rich.copied_markdown()
+    };
+    let note = "# One\n\nSome **bold** text\n\n- [x] a\n- [ ] b\n\n```rust\nlet a_b = *c;\n```\n";
+    assert_eq!(copied(note, (0, 0), (0, 0)), None);
+    assert_eq!(copied(note, (0, 0), (4, 13)).as_deref(), Some(note.trim_end()));
+    assert_eq!(copied(note, (1, 5), (1, 9)).as_deref(), Some("**bold**"));
+    assert_eq!(copied(note, (1, 5), (2, 1)).as_deref(), Some("**bold** text\n\n- [x] a"));
+    assert_eq!(copied(note, (4, 4), (4, 12)).as_deref(), Some("a_b = *c"));
+    // The definition may not be copied along, so the link can't lean on it.
+    let note = "See [that][x] now.\n\n[x]: https://example.com\n";
+    assert_eq!(copied(note, (0, 0), (0, 12)).as_deref(), Some("See [that](https://example.com) now"));
+}

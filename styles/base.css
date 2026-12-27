@@ -169,12 +169,6 @@ body, #root, main {
 
 .toolbar-group.end { justify-content: flex-end; }
 
-.toolbar .toolbar-status {
-  font-size: 11px;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
 .toolbar-filename {
   display: flex;
   align-items: center;
@@ -226,6 +220,7 @@ body, #root, main {
 }
 
 .toolbar .toolbar-icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.toolbar .toolbar-icon-btn:disabled { opacity: 0.4; pointer-events: none; }
 .toolbar .toolbar-icon-btn.active { color: var(--accent); }
 
 /* Mode Switcher — overrides generic .toolbar button styles */
@@ -1372,7 +1367,10 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 }
 .overflow-menu .overflow-item {
   font-family: var(--font-body);
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  white-space: nowrap;
   width: 100%;
   text-align: left;
   padding: 6px 10px;
@@ -1384,6 +1382,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   border-radius: 4px;
 }
 .overflow-menu .overflow-item:hover { background: var(--surface-hover); }
+.overflow-menu .overflow-keys { color: var(--text-muted); }
 .overflow-menu .overflow-sep {
   height: 1px;
   background: var(--border);
@@ -1408,4 +1407,65 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin: 10px 0 4px;
+}
+
+/* ===== Notice ===== */
+
+.notice-place {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  max-width: min(560px, 90vw);
+  z-index: 200;
+  pointer-events: none;
+}
+.notice {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 24px var(--shadow-color);
+  font-size: 13px;
+  text-align: center;
+}
+.notice-detail {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* ===== Printing ===== */
+
+/* The note for printing, from export.rs. */
+#print-sheet { display: none; }
+
+@media print {
+  /* Paper is white, whatever the theme. The same colours as in export.css. */
+  #print-sheet {
+    --bg-secondary: #f7f6f5;
+    --bg-tertiary: #f7f6f5;
+    --text-primary: #1f1c1b;
+    --text-secondary: #56524e;
+    --text-muted: #6d6864;
+    --accent: #b0502a;
+    --border: #dcdad8;
+    --alert-tip: #25793f;
+    --alert-important: #7747b7;
+    --alert-warning: #855e00;
+    --alert-caution: #b62538;
+    --code-keyword: #b0502a;
+    display: block;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body > :not(#print-sheet) { display: none !important; }
+  #print-sheet pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #print-sheet :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+  #print-sheet :is(tr, img, .math-display, .markdown-alert) { break-inside: avoid; }
+  #print-sheet :is(code, pre, th, .markdown-alert) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

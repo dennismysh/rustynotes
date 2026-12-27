@@ -31,6 +31,8 @@ pub const GROUPS: &[Group] = &[
             s("Open file", &["⌘O"]),
             s("Open folder", &["⇧⌘O"]),
             s("Save", &["⌘S"]),
+            s("Copy as Markdown", &["⇧⌘C"]),
+            s("Print or save as PDF", &["⌘P"]),
             s("Close window", &["⌘W"]),
             s("Minimize window", &["⌘M"]),
             s("Hide RustyNotes", &["⌘H"]),

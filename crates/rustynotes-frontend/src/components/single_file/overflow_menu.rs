@@ -2,24 +2,10 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use rustynotes_common::EditorMode;
 
+use crate::components::export_menu::ExportItems;
 use crate::components::icon::{Icon, IconName};
 use crate::state::use_app_state;
 use crate::tauri_ipc;
-
-// ---------------------------------------------------------------------------
-// Helpers (mirrors toolbar.rs)
-// ---------------------------------------------------------------------------
-
-fn filename_from_path(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
-fn stem_from_filename(name: &str) -> &str {
-    match name.rfind('.') {
-        Some(pos) => &name[..pos],
-        None => name,
-    }
-}
 
 // ---------------------------------------------------------------------------
 // OverflowMenu component
@@ -32,7 +18,6 @@ pub fn OverflowMenu() -> impl IntoView {
     let state = use_app_state();
     let editor_mode = state.editor_mode;
     let active_file_path = state.active_file_path;
-    let active_file_content = state.active_file_content;
 
     let toggle_menu = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();
@@ -92,35 +77,6 @@ pub fn OverflowMenu() -> impl IntoView {
         });
     };
 
-    let handle_export = move |ev: web_sys::MouseEvent| {
-        ev.stop_propagation();
-        open.set(false);
-        leptos::task::spawn_local(async move {
-            let file_path_val = active_file_path.get_untracked();
-            let Some(ref path) = file_path_val else { return };
-            let content = active_file_content.get_untracked();
-
-            let file_name = filename_from_path(path);
-            let stem = stem_from_filename(file_name);
-            let default_name = format!("{stem}.html");
-
-            let save_path = match tauri_ipc::save_file_dialog(&default_name).await {
-                Ok(Some(p)) => p,
-                Ok(None) => return,
-                Err(e) => {
-                    web_sys::console::error_1(
-                        &format!("save_file_dialog failed: {e}").into(),
-                    );
-                    return;
-                }
-            };
-
-            if let Err(e) = tauri_ipc::export_file(&content, &save_path, "html", true).await {
-                web_sys::console::error_1(&format!("export_file failed: {e}").into());
-            }
-        });
-    };
-
     view! {
         <div class="overflow-menu-wrapper">
             <button
@@ -148,9 +104,7 @@ pub fn OverflowMenu() -> impl IntoView {
                         "Settings\u{2026}"
                     </button>
                     <div class="overflow-sep" />
-                    <button class="overflow-item" on:click=handle_export>
-                        "Export HTML\u{2026}"
-                    </button>
+                    <ExportItems open=open />
                 </div>
             </Show>
         </div>

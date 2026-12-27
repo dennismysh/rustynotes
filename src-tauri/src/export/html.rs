@@ -1,144 +1,121 @@
-use super::{ExportOptions, Exporter};
-use crate::markdown_parser::MarkdownParser;
+//! A note as a web page that needs nothing else, and as formatted text for
+//! other apps.
 
-pub struct HtmlExporter;
+use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
-impl HtmlExporter {
-    fn default_css() -> &'static str {
-        concat!(
-            include_str!("../../../styles/math.css"),
-            include_str!("../../../styles/code.css"),
-            r#"
-        :root {
-            --text-muted: #6d6864; --accent: #b0502a; --code-keyword: #b0502a;
-            --alert-tip: #25793f; --alert-important: #7747b7;
-            --alert-warning: #855e00; --alert-caution: #b62538;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-            font-size: 16px; line-height: 1.6; color: #1f1c1b;
-            max-width: 800px; margin: 0 auto; padding: 40px 20px; background: #fff;
-        }
-        h1 { font-size: 2em; margin: 0.67em 0; }
-        h2 { font-size: 1.5em; margin: 0.75em 0; }
-        h3 { font-size: 1.17em; margin: 0.83em 0; }
-        code { background: #f7f6f5; padding: 2px 6px; border-radius: 4px; font-family: 'SF Mono', monospace; font-size: 0.9em; }
-        pre { background: #f7f6f5; border: 1px solid #dcdad8; border-radius: 8px; padding: 16px; overflow-x: auto; }
-        pre code { background: none; padding: 0; }
-        blockquote { border-left: 3px solid #b0502a; padding-left: 16px; color: #56524e; margin: 1em 0; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #dcdad8; padding: 8px 12px; text-align: left; }
-        th { background: #f7f6f5; font-weight: 600; }
-        a { color: #b0502a; text-decoration: none; }
-        img { max-width: 100%; }
-        "#
-        )
-    }
+use crate::images;
+use crate::markdown_parser::{self, MarkdownParser};
+
+const STYLES: &str = concat!(
+    include_str!("../../../styles/math.css"),
+    include_str!("../../../styles/code.css"),
+    include_str!("../../../styles/export.css"),
+);
+
+pub struct Page {
+    pub html: String,
+    /// Images on this computer that were not found.
+    pub missing: usize,
 }
 
-impl Exporter for HtmlExporter {
-    fn export(&self, markdown: &str, options: &ExportOptions) -> Result<Vec<u8>, String> {
-        let body_html = MarkdownParser::parse(markdown);
-        let html = if options.include_theme {
-            format!(
-                "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Exported Document</title>\n<style>{}</style>\n</head>\n<body>\n{}\n</body>\n</html>",
-                Self::default_css(),
-                body_html
-            )
-        } else {
-            format!(
-                "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Exported Document</title>\n</head>\n<body>\n{}\n</body>\n</html>",
-                body_html
-            )
-        };
-        Ok(html.into_bytes())
-    }
+/// What to do with each image: build it in, and count the ones that are gone.
+fn embed(note: Option<&Path>) -> (impl Fn(&str) -> Option<String> + Send + Sync + 'static, Arc<AtomicUsize>) {
+    let folder = note.and_then(Path::parent).map(Path::to_path_buf);
+    let missing = Arc::new(AtomicUsize::new(0));
+    let count = missing.clone();
+    let image = move |src: &str| {
+        let data = images::find(folder.as_deref(), src).and_then(|path| images::data_url(&path));
+        if data.is_none() && images::is_local(src) {
+            count.fetch_add(1, Ordering::Relaxed);
+        }
+        data
+    };
+    (image, missing)
+}
 
-    fn file_extension(&self) -> &str {
-        "html"
-    }
+/// The note at `note` as a page. A note that was never saved has no path.
+pub fn page(markdown: &str, note: Option<&Path>) -> Page {
+    let (image, missing) = embed(note);
+    let body = markdown_parser::unlink_wikilinks(&MarkdownParser::parse_with_images(markdown, image));
+    let title = title(markdown, note);
+    let title = html_escape::encode_text(&title);
+    let html = format!(
+        "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n\
+         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\
+         <title>{title}</title>\n<style>{STYLES}</style>\n</head>\n<body>\n{body}\n</body>\n</html>\n"
+    );
+    Page { html, missing: missing.load(Ordering::Relaxed) }
+}
 
-    fn mime_type(&self) -> &str {
-        "text/html"
-    }
+/// The note for pasting into Mail, Word or Google Docs.
+pub fn formatted(markdown: &str, note: Option<&Path>) -> String {
+    MarkdownParser::parse_for_pasting(markdown, embed(note).0)
+}
+
+/// What the note calls itself, or else its file name.
+pub fn title(markdown: &str, note: Option<&Path>) -> String {
+    markdown_parser::title(markdown)
+        .or_else(|| Some(note?.file_stem()?.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "Untitled".to_owned())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_html_export_basic() {
-        let exporter = HtmlExporter;
-        let options = ExportOptions {
-            format: "html".into(),
-            include_theme: true,
-        };
-        let result = exporter.export("# Hello\n\nWorld", &options).unwrap();
-        let html = String::from_utf8(result).unwrap();
-        assert!(html.contains("<!DOCTYPE html>"));
-        assert!(html.contains("Hello"));
-        assert!(html.contains("<style>"));
+    fn html(markdown: &str) -> String {
+        page(markdown, None).html
     }
 
     #[test]
-    fn test_html_export_no_theme() {
-        let exporter = HtmlExporter;
-        let options = ExportOptions {
-            format: "html".into(),
-            include_theme: false,
-        };
-        let result = exporter.export("# Hello", &options).unwrap();
-        let html = String::from_utf8(result).unwrap();
-        assert!(!html.contains("<style>"));
+    fn page_has_the_note_and_styles() {
+        let html = html("# Hello\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n$x^2$\n\n```rust\nfn main() {}\n```");
+        assert!(html.starts_with("<!DOCTYPE html>"));
+        for part in ["Hello</h1>", "<table>", "<msup>", ".math-display", "class=\"syn-", ".syn-storage", "@media print"] {
+            assert!(html.contains(part), "no {part}");
+        }
     }
 
     #[test]
-    fn test_html_export_gfm() {
-        let exporter = HtmlExporter;
-        let options = ExportOptions {
-            format: "html".into(),
-            include_theme: true,
-        };
-        let result = exporter
-            .export("| A | B |\n|---|---|\n| 1 | 2 |", &options)
-            .unwrap();
-        let html = String::from_utf8(result).unwrap();
-        assert!(html.contains("<table>"));
+    fn title_is_what_the_note_says() {
+        let path = Some(Path::new("/notes/Tide pools.md"));
+        assert_eq!(title("---\ntitle: \"A & B\"\ntags: x\n---\n\n# Other", path), "A & B");
+        assert_eq!(title("Text\n\n# The *real* `title`\n\n# Other", path), "The real title");
+        assert_eq!(title("## Smaller\n\nText", path), "Tide pools");
+        assert_eq!(title("", None), "Untitled");
+        assert!(html("# A < B").contains("<title>A &lt; B</title>"));
     }
 
     #[test]
-    fn test_html_export_math() {
-        let options = ExportOptions {
-            format: "html".into(),
-            include_theme: true,
-        };
-        let html = String::from_utf8(HtmlExporter.export("$x^2$", &options).unwrap()).unwrap();
-        assert!(html.contains("<msup>"));
-        assert!(html.contains(".math-display"));
+    fn images_are_built_in() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.png"), "x").unwrap();
+        let page = page(
+            "![a](a.png) ![gone](gone.png) ![web](https://example.com/a.png)",
+            Some(&dir.path().join("note.md")),
+        );
+        assert!(page.html.contains("<img src=\"data:image/png;base64,eA==\" alt=\"a\">"), "{}", page.html);
+        assert!(page.html.contains("src=\"https://example.com/a.png\""));
+        assert_eq!(page.missing, 1);
     }
 
     #[test]
-    fn test_html_export_styles_code() {
-        let options = ExportOptions {
-            format: "html".into(),
-            include_theme: true,
-        };
-        let html = String::from_utf8(
-            HtmlExporter.export("```rust\nfn main() {}\n```", &options).unwrap(),
-        )
-        .unwrap();
-        assert!(html.contains("class=\"syn-"));
-        assert!(html.contains(".syn-storage"));
+    fn wikilinks_do_not_lead_nowhere() {
+        let html = html("See [[Method notes]] and [site](https://example.com).");
+        assert!(html.contains("<a class=\"wikilink\">Method notes</a>"), "{html}");
+        assert!(html.contains("<a href=\"https://example.com\">"));
     }
 
     #[test]
-    fn test_get_exporter_html() {
-        assert!(crate::export::get_exporter("html").is_some());
-    }
-
-    #[test]
-    fn test_get_exporter_unknown() {
-        assert!(crate::export::get_exporter("pdf").is_none());
+    fn formatted_text_suits_other_apps() {
+        let html = formatted("# A\n\n- [x] one\n- [ ] two\n\n$a_1 < b_2$\n\n```rust\nlet a = 1;\n```\n\n|a|\n|-|\n|1|\n\n[[Two]]", None);
+        for part in ["<h1>A</h1>", "\u{2611} one", "\u{2610} two", "$a_1 &lt; b_2$", "let a = 1;", "<td style=", "Two"] {
+            assert!(html.contains(part), "no {part} in {html}");
+        }
+        for part in ["<input", "<math", "syn-", "href=\"Two\""] {
+            assert!(!html.contains(part), "{part} in {html}");
+        }
     }
 }

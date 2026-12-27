@@ -5,6 +5,7 @@ use rustynotes_common::{AppConfig, EditorMode, NavMode};
 
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
+use crate::components::notice::Notice;
 use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::preview::preview::Preview;
 use crate::components::settings::SettingsWindow;
@@ -54,6 +55,7 @@ fn MainView() -> impl IntoView {
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
     save::init_tree_refresh(&state);
+    crate::export::init_menu(&state);
 
     // Load config on mount, apply theme, then show window
     {
@@ -141,6 +143,7 @@ fn MainView() -> impl IntoView {
                 <WelcomeEmptyState />
             </Show>
             <UnsavedPrompt />
+            <Notice />
         </div>
     }
 }

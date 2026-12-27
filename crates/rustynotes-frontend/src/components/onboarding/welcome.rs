@@ -29,10 +29,7 @@ fn file_name_and_parent(path: &str) -> (String, String) {
 
 /// Detect macOS via `navigator.platform`.
 pub(super) fn is_mac() -> bool {
-    js_sys::eval("navigator.platform.includes('Mac')")
-        .ok()
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
+    crate::tauri_ipc::is_mac()
 }
 
 // ---------------------------------------------------------------------------
