@@ -6,6 +6,7 @@ use rustynotes_common::{EditorMode, NavMode, SaveMode, WriteOutcome};
 use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
+use crate::components::navigation::panel;
 use crate::state::{AppState, PendingAction, SaveStatus};
 use crate::tauri_ipc;
 
@@ -191,6 +192,7 @@ pub const FILTER_INPUT_ID: &str = "file-filter";
 pub fn open_file_filter(state: &AppState) {
     if state.nav_mode.get_untracked() != NavMode::Breadcrumb {
         state.nav_mode.set(NavMode::Sidebar);
+        panel::set_hidden(state, false);
     }
     state.show_search.set(true);
     focus_filter_input();
@@ -233,7 +235,15 @@ fn init_keyboard_shortcuts(state: &AppState) {
             if let Some(nav) = nav {
                 ke.prevent_default();
                 state.nav_mode.set(nav);
+                panel::set_hidden(&state, false);
             }
+            return;
+        }
+
+        // Alt is part of typing a backslash on some keyboards, so not with Alt.
+        if !ke.alt_key() && (ke.key() == "\\" || ke.code() == "Backslash") {
+            ke.prevent_default();
+            panel::toggle(&state);
             return;
         }
 
