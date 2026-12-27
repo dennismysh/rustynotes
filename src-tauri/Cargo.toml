@@ -1,6 +1,6 @@
 [package]
 name = "rustynotes"
-version = "0.7.0"
+version = "0.8.0"
 description = "Local-first markdown editor for the Mac"
 authors = ["you"]
 edition = "2021"
