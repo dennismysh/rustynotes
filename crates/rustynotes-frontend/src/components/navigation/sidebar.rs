@@ -2,8 +2,9 @@ use leptos::prelude::*;
 use web_sys::KeyboardEvent;
 
 use super::file_list::{move_cursor, on_note_opened, row_at, row_id, FileList};
+use super::filter::{empty_message, is_filtering, FilterBox};
 use super::tree::{matching_rows, tree_rows, Query, Row};
-use crate::save::{self, FILTER_INPUT_ID};
+use crate::save;
 use crate::state::use_app_state;
 
 #[component]
@@ -11,10 +12,9 @@ pub fn Sidebar() -> impl IntoView {
     let state = use_app_state();
     let expanded = state.expanded_folders;
     let search_query = state.search_query;
-    let show_search = state.show_search;
     let cursor: RwSignal<Option<String>> = RwSignal::new(None);
 
-    let filtering = Memo::new(move |_| search_query.with(|q| !q.trim().is_empty()));
+    let filtering = is_filtering(&state);
     let rows = Memo::new(move |_| {
         let query = search_query.with(|q| Query::new(q));
         state.file_tree.with(|tree| {
@@ -24,13 +24,6 @@ pub fn Sidebar() -> impl IntoView {
                 matching_rows(tree, &query)
             }
         })
-    });
-
-    // A closed filter box must not leave files hidden.
-    Effect::new(move || {
-        if !show_search.get() {
-            search_query.set(String::new());
-        }
     });
 
     on_note_opened(&state, move |folders, note| {
@@ -91,64 +84,14 @@ pub fn Sidebar() -> impl IntoView {
         }
     };
 
-    let on_filter_key = move |ev: KeyboardEvent| {
-        if ev.is_composing() {
-            return;
-        }
-        match ev.key().as_str() {
-            "Escape" => show_search.set(false),
-            "Enter" => {
-                if let Some(row) = rows.with_untracked(|rows| row_at(rows, cursor)) {
-                    activate(row);
-                }
-            }
-            key @ ("ArrowDown" | "ArrowUp") => {
-                rows.with_untracked(|rows| move_cursor(rows, cursor, key, filtering.get_untracked()));
-            }
-            _ => return,
-        }
-        ev.prevent_default();
-    };
-
-    let empty_message = move || {
-        if !state.tree_loaded.get() {
-            "Reading folder\u{2026}"
-        } else if filtering.get() {
-            "No files match your search"
-        } else {
-            "No .md files in this folder"
-        }
-    };
     let cursor_id = move || cursor.with(|c| c.as_deref().map(row_id));
 
     view! {
         <div class="sidebar">
-            <Show when=move || show_search.get()>
-                <div class="sidebar-search">
-                    <input
-                        id=FILTER_INPUT_ID
-                        type="text"
-                        placeholder="Filter files"
-                        aria-label="Filter files"
-                        aria-activedescendant=cursor_id
-                        autocomplete="off"
-                        spellcheck="false"
-                        prop:value=move || search_query.get()
-                        on:input=move |ev| {
-                            search_query.set(event_target_value(&ev));
-                            if filtering.get_untracked() {
-                                cursor.set(None);
-                                rows.with_untracked(|rows| move_cursor(rows, cursor, "Home", true));
-                            }
-                        }
-                        on:keydown=on_filter_key
-                        autofocus=true
-                    />
-                </div>
-            </Show>
+            <FilterBox rows cursor activate=Callback::new(activate) />
             <Show
                 when=move || rows.with(|r| !r.is_empty())
-                fallback=move || view! { <div class="file-list-empty">{empty_message}</div> }
+                fallback=move || view! { <div class="file-list-empty">{move || empty_message(&state, filtering.get())}</div> }
             >
                 <div
                     class="file-tree"

@@ -4,8 +4,9 @@ use rustynotes_common::FileNode;
 use wasm_bindgen::prelude::*;
 use web_sys::{HtmlElement, KeyboardEvent};
 
-use super::file_list::{on_note_opened, request_animation_frame};
-use super::tree::contents;
+use super::file_list::{on_note_opened, request_animation_frame, FileList};
+use super::filter::{empty_message, is_filtering, FilterBox};
+use super::tree::{contents, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save;
 use crate::state::use_app_state;
@@ -166,12 +167,32 @@ pub fn MillerColumns() -> impl IntoView {
     let open: RwSignal<Vec<String>> = RwSignal::new(Vec::new());
     let panel: NodeRef<html::Div> = NodeRef::new();
 
+    // While something is typed in the filter, the notes that match are listed in
+    // place of the columns.
+    let filtering = is_filtering(&state);
+    let cursor: RwSignal<Option<String>> = RwSignal::new(None);
+    let found = Memo::new(move |_| {
+        if !filtering.get() {
+            return Vec::new();
+        }
+        let query = state.search_query.with(|q| Query::new(q));
+        tree.with(|tree| search(tree, &query))
+    });
+    let is_empty = move || {
+        if filtering.get() { found.with(Vec::is_empty) } else { tree.with(Vec::is_empty) }
+    };
+    let activate = move |row: Row| {
+        cursor.set(Some(row.path.clone()));
+        save::guard_file_switch(&state, row.path);
+    };
+
     // Show where the open note is, whichever way it was opened.
     on_note_opened(&state, move |folders, _| open.set(folders));
 
-    // Keep the innermost column in view.
+    // Keep the innermost column in view, also when the columns come back.
     Effect::new(move || {
         open.track();
+        filtering.track();
         request_animation_frame(move || {
             if let Some(panel) = panel.get_untracked() {
                 panel.set_scroll_left(panel.scroll_width());
@@ -181,19 +202,16 @@ pub fn MillerColumns() -> impl IntoView {
 
     view! {
         <div class="sidebar miller-panel" class:two=move || open.with(|o| !o.is_empty())>
-            <Show
-                when=move || tree.with(|t| !t.is_empty())
-                fallback=move || {
-                    let message = move || {
-                        if state.tree_loaded.get() {
-                            "No .md files in this folder"
-                        } else {
-                            "Reading folder\u{2026}"
-                        }
-                    };
-                    view! { <div class="file-list-empty">{message}</div> }
-                }
-            >
+            <FilterBox rows=found cursor activate=Callback::new(activate) />
+            <Show when=move || filtering.get() && found.with(|f| !f.is_empty())>
+                <div class="file-tree" role="listbox" aria-label="Matching files">
+                    <FileList rows=found cursor item_role="option" activate=Callback::new(activate) />
+                </div>
+            </Show>
+            <Show when=is_empty>
+                <div class="file-list-empty">{move || empty_message(&state, filtering.get())}</div>
+            </Show>
+            <Show when=move || !filtering.get() && tree.with(|t| !t.is_empty())>
                 <div class="miller-columns" role="group" aria-label="Column file browser" node_ref=panel>
                     // Keyed by folder, so that opening another folder draws its own column.
                     <For

@@ -180,11 +180,9 @@ fn init_external_change_reload(state: &AppState) {
 /// The DOM id of the box that filters files, in the sidebar or breadcrumb menu.
 pub const FILTER_INPUT_ID: &str = "file-filter";
 
-/// Show the file filter of the current navigation style. Columns have none, so
-/// they give way to the sidebar.
+/// Show the file filter of the current navigation style.
 pub fn open_file_filter(state: &AppState) {
     if state.nav_mode.get_untracked() != NavMode::Breadcrumb {
-        state.nav_mode.set(NavMode::Sidebar);
         panel::set_hidden(state, false);
     }
     state.show_search.set(true);
