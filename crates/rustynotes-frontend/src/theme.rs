@@ -149,6 +149,9 @@ pub fn apply_config(config: &AppConfig) {
         let _ = style.set_property("--line-height", &config.line_height.to_string());
     }
 
+    // The widths are in base.css.
+    let _ = root.set_attribute("data-text-width", &config.text_width);
+
     // --- native controls and scrollbars ---
     let is_dark = colors
         .get("bg-primary")

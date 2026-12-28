@@ -70,6 +70,10 @@ pub fn AppearanceSettings() -> impl IntoView {
         config.get().map(|c| c.line_height.to_string()).unwrap_or_else(|| "1.6".into())
     });
 
+    let text_width = Signal::derive(move || {
+        config.get().map(|c| c.text_width).unwrap_or_else(|| "adaptive".into())
+    });
+
     view! {
         <div class="settings-category">
             <h2 class="settings-category-title">"Appearance"</h2>
@@ -139,6 +143,18 @@ pub fn AppearanceSettings() -> impl IntoView {
                         let parsed: f64 = v.parse().unwrap_or(1.6);
                         update(Box::new(move |c| { c.line_height = parsed; }));
                     }
+                />
+            </SettingRow>
+
+            <SettingRow label="Text Width" description="How much of the window the text fills, in every view">
+                <SettingSelect
+                    value=text_width
+                    options=vec![
+                        ("narrow".into(), "Narrow".into()),
+                        ("adaptive".into(), "Adaptive".into()),
+                        ("full".into(), "Full Width".into()),
+                    ]
+                    on_change=move |v| update(Box::new(move |c| { c.text_width = v; }))
                 />
             </SettingRow>
         </div>
