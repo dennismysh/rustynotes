@@ -3,6 +3,7 @@ use leptos_router::components::*;
 use leptos_router::path;
 use rustynotes_common::{AppConfig, EditorMode, NavMode};
 
+use crate::components::copy_code::CopyCode;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
 use crate::components::notice::Notice;
@@ -142,6 +143,7 @@ fn MainView() -> impl IntoView {
             <Show when=move || !has_folder()>
                 <WelcomeEmptyState />
             </Show>
+            <CopyCode />
             <UnsavedPrompt />
             <Notice />
         </div>

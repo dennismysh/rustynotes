@@ -41,19 +41,37 @@ pub fn closest(event: &Event, selector: &str) -> Option<HtmlElement> {
 pub struct Listener {
     target: EventTarget,
     event: &'static str,
+    capture: bool,
     handler: Closure<dyn FnMut(Event)>,
 }
 
 impl Listener {
-    pub fn new<E: JsCast>(target: &EventTarget, event: &'static str, mut handler: impl FnMut(E) + 'static) -> Self {
+    pub fn new<E: JsCast>(target: &EventTarget, event: &'static str, handler: impl FnMut(E) + 'static) -> Self {
+        Self::add(target, event, false, handler)
+    }
+
+    /// Hears the event on its way down to where it happens, so also events
+    /// that don't bubble.
+    pub fn capture<E: JsCast>(target: &EventTarget, event: &'static str, handler: impl FnMut(E) + 'static) -> Self {
+        Self::add(target, event, true, handler)
+    }
+
+    fn add<E: JsCast>(
+        target: &EventTarget,
+        event: &'static str,
+        capture: bool,
+        mut handler: impl FnMut(E) + 'static,
+    ) -> Self {
         let handler = Closure::<dyn FnMut(Event)>::new(move |event: Event| handler(event.unchecked_into()));
-        let _ = target.add_event_listener_with_callback(event, handler.as_ref().unchecked_ref());
-        Self { target: target.clone(), event, handler }
+        let function = handler.as_ref().unchecked_ref();
+        let _ = target.add_event_listener_with_callback_and_bool(event, function, capture);
+        Self { target: target.clone(), event, capture, handler }
     }
 }
 
 impl Drop for Listener {
     fn drop(&mut self) {
-        let _ = self.target.remove_event_listener_with_callback(self.event, self.handler.as_ref().unchecked_ref());
+        let function = self.handler.as_ref().unchecked_ref();
+        let _ = self.target.remove_event_listener_with_callback_and_bool(self.event, function, self.capture);
     }
 }

@@ -24,7 +24,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
-- **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path
+- **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
 - **Export and print:** a single HTML file with its images built in, or print and save as PDF
 - **Safe to open:** scripts in a note never run
 - **Picks up where you left off:** window size, position and last folder
@@ -139,6 +139,7 @@ crates/
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
       components/
+        copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)
         titlebar.rs     Reusable title bar for secondary windows
         editor/         Source, Rich, Split editors

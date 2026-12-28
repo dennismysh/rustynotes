@@ -1,3 +1,4 @@
+pub mod copy_code;
 pub mod editor;
 pub mod export_menu;
 pub mod icon;

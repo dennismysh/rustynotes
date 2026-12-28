@@ -1411,6 +1411,27 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   margin: 10px 0 4px;
 }
 
+/* ===== Copying a Code Block ===== */
+
+/* copy_code.rs places it, and knows its size. */
+.copy-code {
+  position: fixed;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.copy-code:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.copy-code.copied { color: var(--accent); }
+.copy-code .icon { width: 14px; height: 14px; }
+
 /* ===== Notice ===== */
 
 .notice-place {
