@@ -1,4 +1,4 @@
-mod dom;
+pub mod dom;
 mod note_view;
 mod rich_view;
 mod source_view;

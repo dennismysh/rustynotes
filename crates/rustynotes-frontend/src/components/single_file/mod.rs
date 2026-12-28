@@ -5,6 +5,7 @@ use leptos::prelude::*;
 
 use rustynotes_common::EditorMode;
 
+use crate::components::copy_code::CopyCode;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::notice::Notice;
 use crate::components::preview::preview::Preview;
@@ -120,6 +121,7 @@ pub fn SingleFileView() -> impl IntoView {
                     }
                 }}
             </div>
+            <CopyCode />
             <UnsavedPrompt />
             <Notice />
         </div>
