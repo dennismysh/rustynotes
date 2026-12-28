@@ -44,22 +44,30 @@ fn Column(
         path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
     };
     let label = title.clone();
-    let heading = if index == 0 {
-        view! { <div class="miller-heading"><span class="name">{title}</span></div> }.into_any()
-    } else {
-        let close_label = title.clone();
-        let close = move |_| {
-            open.update(|o| o.truncate(index - 1));
-            request_animation_frame(move || focus_column(panel, index - 1));
-        };
+    // The innermost column is the selected folder. The heading of any other
+    // selects that one, by closing the columns after it.
+    let is_selected = Memo::new(move |_| open.with(|o| o.len() == index));
+    let select = move |_| {
+        open.update(|o| o.truncate(index));
+        request_animation_frame(move || focus_column(panel, index));
+    };
+    let heading = move || {
+        let title = title.clone();
+        if is_selected.get() {
+            return view! {
+                <div class="miller-heading selected"><span class="name">{title}</span></div>
+            }
+            .into_any();
+        }
+        let name = title.clone();
         view! {
             <button
                 class="miller-heading"
-                title="Close this column"
-                aria-label=move || format!("Close {}", close_label())
-                on:click=close
+                title="Go back to this folder"
+                aria-label=move || format!("Go back to {}", name())
+                on:click=select
             >
-                <Icon name=IconName::ChevronLeft />
+                {(index > 0).then(|| view! { <Icon name=IconName::ChevronLeft /> })}
                 <span class="name">{title}</span>
             </button>
         }

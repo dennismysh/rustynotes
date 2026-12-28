@@ -157,7 +157,8 @@ pub fn search(entries: &[FileNode], query: &Query) -> Vec<Row> {
 }
 
 /// The steps from the open folder to a file: the name of each, and the folder
-/// it is in. Only the file itself when it is somewhere else.
+/// it stands for, which for the file is the one it is in. Only the file itself,
+/// in the open folder, when it is somewhere else.
 pub fn path_steps(root: &str, file: &str) -> Vec<(String, String)> {
     let inside = file.strip_prefix(root).and_then(|rest| rest.strip_prefix('/'));
     let Some(inside) = inside else {
@@ -165,14 +166,15 @@ pub fn path_steps(root: &str, file: &str) -> Vec<(String, String)> {
         return vec![(name.to_string(), root.to_string())];
     };
     let mut folder = root.to_string();
-    inside
-        .split('/')
-        .map(|name| {
-            let step = (name.to_string(), folder.clone());
+    let mut names = inside.split('/').peekable();
+    let mut steps = Vec::new();
+    while let Some(name) = names.next() {
+        if names.peek().is_some() {
             folder = format!("{folder}/{name}");
-            step
-        })
-        .collect()
+        }
+        steps.push((name.to_string(), folder.clone()));
+    }
+    steps
 }
 
 #[cfg(test)]
@@ -252,7 +254,11 @@ mod tests {
     fn splits_a_path_into_steps() {
         let steps = |file| path_steps("/n", file);
         let step = |a: &str, b: &str| (a.to_string(), b.to_string());
-        assert_eq!(steps("/n/a/b.md"), [step("a", "/n"), step("b.md", "/n/a")]);
+        assert_eq!(steps("/n/b.md"), [step("b.md", "/n")]);
+        assert_eq!(
+            steps("/n/a/b/c.md"),
+            [step("a", "/n/a"), step("b", "/n/a/b"), step("c.md", "/n/a/b")]
+        );
         assert_eq!(steps("/n2/a/b.md"), [step("b.md", "/n")]);
     }
 }
