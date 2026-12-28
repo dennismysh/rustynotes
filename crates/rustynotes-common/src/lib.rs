@@ -127,6 +127,9 @@ pub struct AppConfig {
     pub editor_font: String,
     #[serde(default = "default_line_height")]
     pub line_height: f64,
+    /// How much of the window the text takes: `narrow`, `adaptive` or `full`.
+    #[serde(default = "default_text_width")]
+    pub text_width: String,
     #[serde(default)]
     pub rendering: RenderingToggles,
     #[serde(default)]
@@ -210,6 +213,9 @@ pub fn default_active_theme() -> String {
 pub fn default_line_height() -> f64 {
     1.6
 }
+pub fn default_text_width() -> String {
+    "adaptive".to_string()
+}
 pub fn default_auto_save_delay_ms() -> u64 {
     1000
 }
@@ -226,6 +232,7 @@ impl Default for AppConfig {
             nav_mode: default_nav_mode(),
             editor_font: String::default(),
             line_height: default_line_height(),
+            text_width: default_text_width(),
             rendering: RenderingToggles::default(),
             recent_folders: Vec::new(),
             recent_files: Vec::new(),
@@ -441,6 +448,7 @@ mod tests {
         assert!(config.rendering.show_line_numbers);
         assert!(config.rendering.render_wikilinks);
         assert_eq!(config.line_height, 1.6);
+        assert_eq!(config.text_width, "adaptive");
         assert!(config.editor_font.is_empty());
         assert!(config.recent_folders.is_empty());
     }

@@ -28,7 +28,12 @@
   --space-xl: 32px;
   --space-2xl: 48px;
   --sidebar-width: 250px;
-  --content-width: 720px;
+  /* The text column: at least --content-width, then a share of its pane, up to
+     --text-max. In step with the font size, so lines hold as many words. */
+  --content-width: calc(var(--font-size) * 48);
+  --text-share: 0.667;
+  --text-max: calc(var(--font-size) * 72);
+  --text-side: 40px;
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", monospace;
   --font-size: 15px;
@@ -403,6 +408,25 @@ body, #root, main {
   font-weight: 400;
 }
 
+/* ===== Text Column ===== */
+/* One column for Source, Rich, Split and Preview, so that the text stays in
+   place when switching. The Text Width setting is on the root element. */
+
+:root[data-text-width="narrow"] { --text-max: var(--content-width); }
+:root[data-text-width="full"] { --text-share: 1; --text-max: 100%; }
+/* Half a window has no room to spare. */
+.split-pane { --text-share: 1; --text-side: var(--space-lg); }
+
+.preview-container, .wysiwyg-editor, .rn-chunk {
+  --text-pane: 100%;
+  /* From the side of the pane to the text. */
+  --text-edge: max(
+    var(--text-side),
+    (var(--text-pane) - clamp(var(--content-width), var(--text-pane) * var(--text-share), var(--text-max))) / 2
+  );
+}
+.preview-container, .wysiwyg-editor { padding: var(--space-xl) var(--text-edge) var(--space-lg); }
+
 /* ===== Shared Markdown Content ===== */
 /* For Preview (.markdown-content) and the Rich editor (.rich-text), so that
    switching between Rich, Split and Preview looks the same. */
@@ -483,8 +507,8 @@ body, #root, main {
 /* ===== Preview ===== */
 
 .preview-container {
-  padding: var(--space-xl) max(40px, (100% - var(--content-width)) / 2) var(--space-lg);
   overflow-y: auto;
+  overflow-wrap: break-word;
   height: 100%;
   font-family: var(--font-body);
   font-size: var(--font-size);
@@ -764,9 +788,12 @@ body, #root, main {
 .rn-fold:hover { color: var(--text-primary); }
 /* Positioned to be over the selections. */
 .rn-rows { position: relative; padding-left: var(--rn-gutter); }
-/* Lines wrap in the same centred column as Rich and Preview. */
-.rn-chunk { margin: 0 max(40px, (100% + var(--rn-gutter) - var(--content-width)) / 2); }
-.split-pane .rn-chunk { margin: 0 var(--space-lg); }
+/* Lines wrap in the same column as Rich and Preview. The line numbers take
+   their room from the space beside it, while there is enough. */
+.rn-chunk {
+  --text-pane: (100% + var(--rn-gutter));
+  margin: 0 var(--text-edge) 0 max(var(--space-lg), var(--text-edge) - var(--rn-gutter));
+}
 /* Keep rows plain blocks: WebKit is slow with many flex or positioned ones. */
 .rn-line, .rn-ruler {
   white-space: pre-wrap;
@@ -908,7 +935,6 @@ body, #root, main {
 .wysiwyg-editor {
   height: 100%;
   overflow-y: auto;
-  padding: var(--space-xl) max(40px, (100% - var(--content-width)) / 2) var(--space-lg);
 }
 
 .rich-text {
@@ -995,10 +1021,6 @@ body, #root, main {
 
 .split-pane-right {
   overflow-y: auto;
-}
-
-.split-pane-right .preview-container {
-  padding: var(--space-xl) max(var(--space-lg), (100% - var(--content-width)) / 2) var(--space-lg);
 }
 
 /* ===== Admonitions / GitHub-style Alerts ===== */

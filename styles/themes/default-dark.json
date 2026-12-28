@@ -29,7 +29,7 @@
     "line-height": "1.6"
   },
   "spacing": {
-    "content-width": "720px",
+    "content-width": "calc(var(--font-size) * 48)",
     "sidebar-width": "250px"
   }
 }
