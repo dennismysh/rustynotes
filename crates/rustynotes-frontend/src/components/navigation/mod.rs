@@ -1,5 +1,6 @@
 pub mod breadcrumb;
 mod file_list;
+mod filter;
 pub mod miller_columns;
 pub mod panel;
 pub mod sidebar;
