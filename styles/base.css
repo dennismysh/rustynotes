@@ -1104,7 +1104,9 @@ body, #root, main {
   text-align: left;
 }
 
-button.miller-heading { padding-left: 2px; cursor: pointer; }
+.miller-heading.selected { color: var(--text-primary); font-weight: 500; }
+.miller-heading .icon { margin-left: -6px; }
+button.miller-heading { cursor: pointer; }
 button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 
 .miller-list { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 6px; }

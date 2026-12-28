@@ -19,7 +19,8 @@ fn last_part(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_string()
 }
 
-/// The path to the open note. Each step opens a menu of what is next to it.
+/// The path to the open note. Each folder in it opens a menu of what it holds,
+/// and the note a menu of what is next to it.
 /// The menu reads the tree in memory, never the disk.
 #[component]
 pub fn Breadcrumb() -> impl IntoView {
@@ -49,7 +50,8 @@ pub fn Breadcrumb() -> impl IntoView {
 
     let first_row = move || rows.with_untracked(|r| r.first().map(|r| r.path.clone()));
 
-    // List `folder` in the menu, with the cursor on `select` or the first row.
+    // List `folder` in the menu, with the cursor on `select`, or on the first
+    // row when that isn't there.
     let show_folder = move |folder: String, left: i32, select: Option<String>| {
         if menu.with_untracked(Option::is_none) {
             let focused = document()
@@ -59,6 +61,7 @@ pub fn Breadcrumb() -> impl IntoView {
         }
         query.set(String::new());
         menu.set(Some(Menu { folder, left }));
+        let select = select.filter(|p| rows.with_untracked(|r| r.iter().any(|r| r.path == *p)));
         cursor.set(select.or_else(first_row));
         save::focus_filter_input();
     };
@@ -147,14 +150,19 @@ pub fn Breadcrumb() -> impl IntoView {
     let keep_focus = |ev: MouseEvent| ev.prevent_default();
 
     let root_name = move || current_folder.with(|f| f.as_deref().map(last_part).unwrap_or_default());
-    // The name of each step, the folder it is in, and whether it is the last.
+    // The name of each step, the folder its menu lists, the row that is on the
+    // way to the note there, and whether the step is the last.
     let steps = move || {
         let (Some(root), Some(note)) = (current_folder.get(), state.current_note()) else {
             return Vec::new();
         };
         let steps = path_steps(&root, &note);
-        let last = steps.len() - 1;
-        steps.into_iter().enumerate().map(|(i, (name, folder))| (name, folder, i == last)).collect()
+        let step = |(i, (name, folder)): (usize, &(String, String))| {
+            let next = steps.get(i + 1);
+            let on_the_way = next.map_or(name, |(next, _)| next);
+            (name.clone(), folder.clone(), format!("{folder}/{on_the_way}"), next.is_none())
+        };
+        steps.iter().enumerate().map(step).collect()
     };
     let menu_folder = move || menu.with(|m| m.as_ref().map(|m| m.folder.clone()).unwrap_or_default());
     let at_root = move || current_folder.with(|root| root.as_ref() == Some(&menu_folder()));
@@ -176,7 +184,9 @@ pub fn Breadcrumb() -> impl IntoView {
                 on:mousedown=keep_focus
                 on:click=move |ev| {
                     if let Some(root) = current_folder.get_untracked() {
-                        toggle(ev, root, None);
+                        let next = untrack(steps).into_iter().next();
+                        let on_the_way = next.map(|(name, ..)| format!("{root}/{name}"));
+                        toggle(ev, root, on_the_way);
                     }
                 }
             >
@@ -185,8 +195,7 @@ pub fn Breadcrumb() -> impl IntoView {
             <For
                 each=steps
                 key=|step| step.clone()
-                children=move |(name, folder, is_last)| {
-                    let label = name.clone();
+                children=move |(name, folder, on_the_way, is_last)| {
                     view! {
                         <span class="breadcrumb-separator" aria-hidden="true">"/"</span>
                         <button
@@ -195,10 +204,10 @@ pub fn Breadcrumb() -> impl IntoView {
                             aria-current=is_last.then_some("page")
                             on:mousedown=keep_focus
                             on:click=move |ev| {
-                                toggle(ev, folder.clone(), Some(format!("{folder}/{name}")));
+                                toggle(ev, folder.clone(), Some(on_the_way.clone()));
                             }
                         >
-                            {label}
+                            {name}
                         </button>
                     }
                 }
