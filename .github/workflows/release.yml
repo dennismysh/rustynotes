@@ -109,16 +109,7 @@ jobs:
           TAG="${GITHUB_REF#refs/tags/}"
           APP_PATH="target/universal-apple-darwin/release/bundle/macos/rustynotes.app"
 
-          create-dmg \
-            --volname "RustyNotes" \
-            --window-pos 200 120 \
-            --window-size 600 400 \
-            --icon-size 100 \
-            --icon "rustynotes.app" 150 200 \
-            --app-drop-link 450 200 \
-            --no-internet-enable \
-            "RustyNotes-${TAG}-macos-universal.dmg" \
-            "$APP_PATH"
+          resources/dmg/create.sh "$APP_PATH" "RustyNotes-${TAG}-macos-universal.dmg"
 
       # ── 5. Sign + notarize DMG ────────────────────────────────
       - name: Sign and notarize DMG
