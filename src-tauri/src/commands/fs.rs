@@ -27,7 +27,11 @@ pub fn write_file(
 
 #[tauri::command(async)]
 pub fn list_directory(path: String) -> Result<Vec<FileNode>, CommandError> {
-    Ok(fs_ops::list_directory(std::path::Path::new(&path))?)
+    let notes = fs_ops::list_directory(std::path::Path::new(&path))?;
+    let list = notes.clone();
+    // The page doesn't wait for this.
+    std::thread::spawn(move || crate::remembered_list::save(path, list));
+    Ok(notes)
 }
 
 #[tauri::command(async)]

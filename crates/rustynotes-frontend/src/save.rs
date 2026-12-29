@@ -2,7 +2,7 @@
 //! focus-loss handler, and the guard that protects unsaved edits.
 
 use leptos::prelude::*;
-use rustynotes_common::{EditorMode, NavMode, SaveMode, WriteOutcome};
+use rustynotes_common::{AppConfig, EditorMode, NavMode, RememberedList, SaveMode, WriteOutcome};
 use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
@@ -545,6 +545,16 @@ pub fn init_tree_refresh(state: &AppState) {
     });
 }
 
+/// Show the notes that were in the last folder when the app was last used.
+/// `open_folder` then brings the list up to date.
+pub fn show_remembered(state: &AppState, config: &AppConfig, list: RememberedList) {
+    if config.recent_folders.first() == Some(&list.folder) {
+        state.current_folder.set(Some(list.folder));
+        state.file_tree.set(list.notes);
+        state.tree_loaded.set(true);
+    }
+}
+
 /// Open a folder: set it as current, load file tree, watch for changes,
 /// and persist it to recent_folders in the config.
 pub async fn open_folder(state: &AppState, folder: String) {
@@ -561,6 +571,10 @@ pub async fn open_folder(state: &AppState, folder: String) {
     load_tree(state).await;
     // Persist to recent_folders
     if let Some(mut config) = state.app_config.get_untracked() {
+        // Nothing to save when it was the last one already, as on every start.
+        if config.recent_folders.first() == Some(&folder) {
+            return;
+        }
         config.recent_folders.retain(|f| f != &folder);
         config.recent_folders.insert(0, folder);
         config.recent_folders.truncate(10);

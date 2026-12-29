@@ -173,7 +173,8 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .iter()
         .find(|window| window.label == "main")
         .expect("tauri.conf.json describes the main window");
-    let builder = WebviewWindowBuilder::from_config(app, config)?;
+    let start = crate::remembered_list::start_script(&app.state::<ConfigState>().config.lock().unwrap());
+    let builder = WebviewWindowBuilder::from_config(app, config)?.initialization_script(start);
     window_frame::build(crate::full_screen::place(app, "main", builder), TOOLBAR_HEIGHT)
 }
 

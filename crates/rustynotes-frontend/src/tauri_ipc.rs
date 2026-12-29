@@ -4,7 +4,7 @@
 //! await promises. No `async fn` in `wasm_bindgen` extern blocks — everything
 //! is done through reflection on the JS runtime objects.
 
-use rustynotes_common::{AppConfig, FileNode, SearchResult, WriteOutcome};
+use rustynotes_common::{AppConfig, FileNode, RememberedList, SearchResult, WriteOutcome};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -139,6 +139,16 @@ pub async fn watch_folder(path: &str) -> Result<(), String> {
 // ---------------------------------------------------------------------------
 // Config commands
 // ---------------------------------------------------------------------------
+
+/// The config, and the notes that were in the last folder when it was last
+/// read, as the backend left them for the page before it started.
+pub fn start_info() -> Option<(AppConfig, Option<RememberedList>)> {
+    let start = reflect_get(&web_sys::window()?.into(), "__RUSTYNOTES_START__").ok()?;
+    let text = |key| reflect_get(&start, key).ok()?.as_string();
+    let config = serde_json::from_str(&text("config")?).ok()?;
+    let list = text("list").and_then(|list| serde_json::from_str(&list).ok());
+    Some((config, list))
+}
 
 pub async fn get_config() -> Result<AppConfig, String> {
     let val = tauri_invoke_no_args("get_config").await?;

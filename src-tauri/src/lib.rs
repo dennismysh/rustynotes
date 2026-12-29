@@ -8,6 +8,7 @@ mod markdown_parser;
 mod math;
 mod menu;
 mod print;
+mod remembered_list;
 mod sanitize;
 mod watcher;
 mod window_frame;

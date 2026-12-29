@@ -15,6 +15,13 @@ pub struct FileNode {
     pub children: Option<Vec<FileNode>>,
 }
 
+/// The notes that were in a folder when it was last read.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RememberedList {
+    pub folder: String,
+    pub notes: Vec<FileNode>,
+}
+
 /// A search hit returned by full-text / filename search.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SearchResult {
