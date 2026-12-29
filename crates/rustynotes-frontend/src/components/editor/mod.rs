@@ -8,6 +8,9 @@ pub mod split_pane;
 
 use leptos::prelude::*;
 
+/// How much of the window stays free above and below the cursor in focus mode.
+const FOCUS_MARGIN: f64 = 0.4;
+
 pub use split_pane::SplitPane;
 
 /// The Source editor: the note's markdown as text.

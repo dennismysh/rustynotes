@@ -64,6 +64,7 @@ pub struct OnScreen {
     pub selected: Box<dyn Fn() -> Option<String>>,
     pub headings_passed: Box<dyn Fn(&[Heading]) -> usize>,
     pub insert: Box<dyn Fn(&str, Option<(f64, f64)>)>,
+    pub paragraph: Box<dyn Fn() -> Option<(f64, f64)>>,
 }
 
 // Every field is a signal handle, so copies refer to the same state.
@@ -100,6 +101,11 @@ pub struct AppState {
     /// Whether the panel with the outline is open. Set it with
     /// `note_panel::toggle`.
     pub note_panel: RwSignal<bool>,
+    /// How often the find bar of Rich and Preview was asked for. 0 when it is
+    /// closed. Open it with `find_bar::open`.
+    pub find_bar: RwSignal<usize>,
+    /// Set it with `focus::toggle`.
+    pub focus_mode: RwSignal<bool>,
     pub search_query: RwSignal<String>,
     pub show_search: RwSignal<bool>,
     // Save-related state
@@ -138,6 +144,8 @@ impl AppState {
             nav_mode: RwSignal::new(NavMode::Sidebar),
             sidebar_hidden: RwSignal::new(panel::was_hidden()),
             note_panel: RwSignal::new(note_panel::was_open()),
+            find_bar: RwSignal::new(0),
+            focus_mode: RwSignal::new(false),
             search_query: RwSignal::new(String::new()),
             show_search: RwSignal::new(false),
             save_status: RwSignal::new(SaveStatus::Idle),

@@ -34,6 +34,7 @@ pub const GROUPS: &[Group] = &[
             s("Copy as Markdown", &["⇧⌘C"]),
             s("Print or save as PDF", &["⌘P"]),
             s("Hide or show the outline and word count", &["⌥⌘O"]),
+            s("Enter or leave focus mode", &["⇧⌘F"]),
             s("Close window", &["⌘W"]),
             s("Minimize window", &["⌘M"]),
             s("Enter or leave full screen", &["⌃⌘F", "fn F"]),
@@ -89,6 +90,7 @@ pub const GROUPS: &[Group] = &[
             s("Copy", &["⌘C"]),
             s("Paste", &["⌘V"]),
             s("Select all", &["⌘A"]),
+            s("Find in the note, also in Preview", &["⌘F"]),
         ],
     },
     Group {

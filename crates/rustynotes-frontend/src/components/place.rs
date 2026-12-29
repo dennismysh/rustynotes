@@ -7,6 +7,7 @@ use gloo_timers::callback::Timeout;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, Node, Text};
 
+use super::editor::dom::{document, element};
 use super::navigation::marks;
 use crate::state::Place;
 
@@ -44,7 +45,7 @@ impl Line {
     }
 
     fn rects(&self, from: usize, to: usize) -> Option<web_sys::DomRectList> {
-        let range = super::editor::dom::document().create_range().ok()?;
+        let range = document().create_range().ok()?;
         let (start, end) = (self.find(from)?, self.find(to)?);
         range.set_start(start.0, start.1).ok()?;
         range.set_end(end.0, end.1).ok()?;
@@ -171,19 +172,35 @@ pub fn show(scroller: &HtmlElement, content: &Element, note: &str, place: &Place
     if found.is_empty() {
         found.push((0, line.text.len()));
     }
+    let rects = found.into_iter().map(|(from, to)| line.rects(from, to));
+    let (layer, tops) = draw_marks(scroller, "found-marks", rects);
+    let first = tops.into_iter().flatten().next();
+    let Some(first) = first else { return };
+    show_marks(scroller, &layer);
+    scroller.set_scroll_top(scroll_to(first, scroller, place));
+    Timeout::new(MARK_MS, move || layer.remove()).forget();
+}
+
+/// Boxes over pieces of text in what `scroller` scrolls, and how far down each
+/// piece starts.
+fn draw_marks(
+    scroller: &HtmlElement,
+    class: &str,
+    pieces: impl Iterator<Item = Option<web_sys::DomRectList>>,
+) -> (HtmlElement, Vec<Option<f64>>) {
     let area = scroller.get_bounding_client_rect();
     // From the page to the sheet that scrolls.
     let left = scroller.scroll_left() as f64 - area.left() - scroller.client_left() as f64;
     let top = scroller.scroll_top() as f64 - area.top() - scroller.client_top() as f64;
-
-    let layer: HtmlElement = super::editor::dom::element("div", "found-marks");
+    let layer: HtmlElement = element("div", class);
     let _ = layer.set_attribute("aria-hidden", "true");
-    let mut first = None;
-    for (from, to) in found {
-        let Some(rects) = line.rects(from, to) else { continue };
+    let mut tops = Vec::new();
+    for rects in pieces {
+        let mut first = None;
+        let rects = rects.iter().flat_map(|rects| (0..rects.length()).filter_map(|i| rects.item(i)));
         // The edge of formatted text has an empty one.
-        for rect in (0..rects.length()).filter_map(|i| rects.item(i)).filter(|rect| rect.width() > 0.0) {
-            let mark: HtmlElement = super::editor::dom::element("div", "found-mark");
+        for rect in rects.filter(|rect| rect.width() > 0.0) {
+            let mark: HtmlElement = element("div", "found-mark");
             let style = mark.style();
             for (name, value) in [
                 ("left", rect.left() + left),
@@ -193,17 +210,110 @@ pub fn show(scroller: &HtmlElement, content: &Element, note: &str, place: &Place
             ] {
                 let _ = style.set_property(name, &format!("{value:.1}px"));
             }
+            // For the one to go on from.
+            let _ = mark.set_attribute("data-piece", &tops.len().to_string());
             let _ = layer.append_child(&mark);
             first.get_or_insert(rect.top() + top);
         }
+        tops.push(first);
     }
-    let Some(first) = first else { return };
-    if let Ok(Some(old)) = scroller.query_selector(".found-marks") {
+    (layer, tops)
+}
+
+/// Put marks on the page, in place of the ones of the same kind.
+fn show_marks(scroller: &HtmlElement, layer: &HtmlElement) {
+    remove_marks(scroller, &layer.class_name());
+    let _ = scroller.append_child(layer);
+}
+
+fn remove_marks(scroller: &HtmlElement, class: &str) {
+    if let Ok(Some(old)) = scroller.query_selector(&format!(".{class}")) {
         old.remove();
     }
-    let _ = scroller.append_child(&layer);
-    scroller.set_scroll_top(scroll_to(first, scroller, place));
-    Timeout::new(MARK_MS, move || layer.remove()).forget();
+}
+
+/// The places in the page that the find bar found.
+pub struct Found {
+    lines: Vec<Line>,
+    /// The line, and from where to where in it.
+    matches: Vec<(usize, usize, usize)>,
+    tops: Vec<Option<f64>>,
+    scroller: HtmlElement,
+}
+
+/// Marking more than this takes long, and there is no room to see them.
+const MAX_MARKS: usize = 2_000;
+const FIND_MARKS: &str = "find-marks";
+
+impl Found {
+    /// Look for `query` in `content`, and mark it.
+    pub fn new(scroller: &HtmlElement, content: &Element, query: &str, case: bool, word: bool) -> Self {
+        let mut lines = vec![Line::default()];
+        if !query.is_empty() {
+            read(content, &mut lines);
+        }
+        let find = |(index, line): (usize, &Line)| {
+            let found = rustynotes_editor::search::find(&line.text, query, case, word);
+            found.into_iter().map(move |(from, to)| (index, from, to)).collect::<Vec<_>>()
+        };
+        let matches: Vec<_> = lines.iter().enumerate().flat_map(find).collect();
+        let rects = matches.iter().take(MAX_MARKS).map(|(line, from, to)| lines[*line].rects(*from, *to));
+        let (layer, tops) = draw_marks(scroller, FIND_MARKS, rects);
+        show_marks(scroller, &layer);
+        Self { lines, matches, tops, scroller: scroller.clone() }
+    }
+
+    pub fn len(&self) -> usize {
+        self.matches.len()
+    }
+
+    /// How far down a match starts.
+    fn top(&self, index: usize) -> Option<f64> {
+        if let Some(top) = self.tops.get(index) {
+            return *top;
+        }
+        let (line, from, to) = self.matches.get(index)?;
+        let rects = self.lines[*line].rects(*from, *to);
+        draw_marks(&self.scroller, FIND_MARKS, std::iter::once(rects)).1.pop()?
+    }
+
+    /// The first match in or below what is in view.
+    pub fn in_view(&self) -> usize {
+        let top = self.scroller.scroll_top() as f64;
+        (0..self.len()).find(|index| self.top(*index).is_some_and(|at| at >= top)).unwrap_or(0)
+    }
+
+    /// Mark one match as the one to go on from, and scroll to it if asked.
+    pub fn show(&self, index: usize, scroll: bool) {
+        let get = |selector: &str| self.scroller.query_selector_all(selector).ok();
+        let marks = |found: Option<web_sys::NodeList>| {
+            found.into_iter().flat_map(|found| (0..found.length()).filter_map(move |i| found.item(i)?.dyn_into::<Element>().ok()))
+        };
+        for mark in marks(get(&format!(".{FIND_MARKS} .current"))) {
+            mark.set_class_name("found-mark");
+        }
+        for mark in marks(get(&format!(".{FIND_MARKS} [data-piece=\"{index}\"]"))) {
+            mark.set_class_name("found-mark current");
+        }
+        let Some(top) = self.top(index).filter(|_| scroll) else { return };
+        let (view, height) = (self.scroller.scroll_top() as f64, self.scroller.client_height() as f64);
+        if top < view + HEADING_MARGIN || top > view + height - HEADING_AREA {
+            self.scroller.set_scroll_top((top - height / 3.0).max(0.0) as i32);
+        }
+    }
+
+    /// Select a match, as if with the mouse.
+    pub fn select(&self, index: usize) -> Option<()> {
+        let (line, from, to) = *self.matches.get(index)?;
+        let (start, end) = (self.lines[line].find(from)?, self.lines[line].find(to)?);
+        let selection = web_sys::window()?.get_selection().ok()??;
+        selection.set_base_and_extent(start.0, start.1, end.0, end.1).ok()
+    }
+}
+
+/// The find bar was closed.
+pub fn clear_found(scroller: &HtmlElement) {
+    remove_marks(scroller, FIND_MARKS);
 }
 
 /// Where to scroll to have `place`, which is at `top`, a third of the way down.

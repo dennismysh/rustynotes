@@ -25,6 +25,8 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Drawn as you write:** equations, diagrams, pictures and links to notes show in Rich as they will look. Put the cursor in one to see and edit its markdown
 - **Pictures:** paste or drop one on a note. It is saved next to the note, and linked to
 - **Links between notes:** type `[[` for a list of notes to link to, click a link to open the note, and see which notes link to the open one
+- **Finding text:** in every mode, with replacing in Source
+- **Focus mode:** only the note on screen, dimmed but for the paragraph you are in
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
@@ -46,6 +48,8 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+Shift+1 / 2 / 3 | Sidebar / Miller columns / breadcrumb |
 | Cmd+\\ | Hide / show the sidebar or Miller columns |
 | Cmd+Option+O | Hide / show the outline and word count |
+| Cmd+F | Find in the note |
+| Cmd+Shift+F | Enter / leave focus mode |
 | Cmd+N | New file |
 | Cmd+O | Open file |
 | Cmd+Shift+O | Open folder |
@@ -151,6 +155,8 @@ crates/
       theme.rs          Theme resolution + CSS variable injection
       components/
         place.rs        Scrolling to a search match in Rich and Preview
+        find_bar.rs     Find bar of Rich and Preview
+        focus.rs        Focus mode
         note_panel/     Outline, notes that link here, and word count
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)

@@ -1,6 +1,8 @@
 pub mod copy_code;
 pub mod editor;
 pub mod export_menu;
+pub mod find_bar;
+pub mod focus;
 pub mod icon;
 pub mod navigation;
 pub mod note_panel;

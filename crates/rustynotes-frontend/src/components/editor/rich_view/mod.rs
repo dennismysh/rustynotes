@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use leptos::prelude::{Effect, Memo, Track, With};
+use leptos::prelude::{Effect, GetUntracked, Memo, Track, With};
 use rustynotes_rich::html::Look;
 use rustynotes_rich::outline::Heading;
 use rustynotes_rich::{Node, Rich, Selection, Slice};
@@ -28,6 +28,7 @@ use web_sys::HtmlElement;
 
 use super::dom::{document, element, now, Listener};
 use super::note_view::NoteView;
+use super::FOCUS_MARGIN;
 use crate::components::place;
 use crate::state::{AppState, Place};
 use colours::{code_of, Code, Colours};
@@ -161,6 +162,15 @@ impl NoteView for RichView {
     fn selected(&self) -> Option<String> {
         self.view.follow_selection();
         self.view.state.borrow().rich.copied_markdown()
+    }
+
+    fn paragraph(&self) -> Option<(f64, f64)> {
+        let state = self.view.state.borrow();
+        let leaf = state.leaves.get(state.rich.selection().head.leaf)?;
+        // Rows of a table and items of a list belong together.
+        let block = leaf.closest("tr, li").ok().flatten().unwrap_or_else(|| leaf.clone().into());
+        let rect = block.get_bounding_client_rect();
+        Some((rect.top(), rect.bottom()))
     }
 
     fn insert(&self, markdown: &str, at: Option<(f64, f64)>) {
@@ -319,8 +329,11 @@ impl View {
         }
         let Some(rect) = self.cursor_rect() else { return };
         let edge = self.parent.get_bounding_client_rect();
-        let above = edge.top() + SCROLL_MARGIN - rect.0;
-        let below = rect.1 - (edge.bottom() - SCROLL_MARGIN);
+        // Focus mode keeps the cursor near the middle.
+        let focus = self.app.focus_mode.get_untracked();
+        let margin = if focus { edge.height() * FOCUS_MARGIN } else { SCROLL_MARGIN };
+        let above = edge.top() + margin - rect.0;
+        let below = rect.1 - (edge.bottom() - margin);
         if above > 0.0 {
             self.parent.set_scroll_top(self.parent.scroll_top() - above.ceil() as i32);
         } else if below > 0.0 {

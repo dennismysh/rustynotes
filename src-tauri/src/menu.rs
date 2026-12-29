@@ -167,6 +167,9 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .maximize()
         .fullscreen()
         .separator()
+        // Without its keys, which the page handles.
+        .item(&MenuItemBuilder::with_id("window.focus", "Focus Mode").build(app)?)
+        .separator()
         .close_window()
         .build()?;
 
@@ -254,6 +257,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "file.open-folder" => {
             let _ = app.emit("menu:open-folder", ());
+        }
+        "window.focus" => {
+            emit_to_focused(app, "menu:focus-mode");
         }
         "file.save" => {
             emit_to_focused(app, "menu:save");

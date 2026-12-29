@@ -7,6 +7,8 @@ use rustynotes_common::EditorMode;
 
 use crate::components::copy_code::CopyCode;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
+use crate::components::find_bar::FindBar;
+use crate::components::focus::FocusShades;
 use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
 use crate::components::preview::preview::Preview;
@@ -101,8 +103,9 @@ pub fn SingleFileView() -> impl IntoView {
 
     let editor_mode = state.editor_mode;
 
+    let focus_mode = use_app_state().focus_mode;
     view! {
-        <div class="single-file-shell">
+        <div class="single-file-shell" class:focus-mode=focus_mode>
             <SlimTitleBar />
             <div class="note-area">
             <div class="single-file-content">
@@ -122,6 +125,8 @@ pub fn SingleFileView() -> impl IntoView {
                         EditorMode::Preview => view! { <Preview /> }.into_any(),
                     }
                 }}
+                <FocusShades />
+                <FindBar />
             </div>
             <NotePanel />
             </div>

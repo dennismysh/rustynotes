@@ -335,6 +335,30 @@ body, #root, main {
   position: relative;
 }
 
+/* The find bar of Rich and Preview goes under the note. */
+.content-area, .single-file-content { display: flex; flex-direction: column; }
+.content-area > :first-child, .single-file-content > :first-child { flex: 1; min-height: 0; }
+
+/* ===== Focus Mode ===== */
+
+/* The toolbar moves the window, so it stays, but shows only under the mouse. */
+.focus-mode .toolbar, .focus-mode .slim-titlebar { border-bottom-color: transparent; background: var(--bg-primary); }
+.focus-mode .toolbar > *, .focus-mode .slim-titlebar > * { opacity: 0; transition: opacity 0.2s; }
+.focus-mode .toolbar:hover > *, .focus-mode .toolbar:focus-within > *,
+.focus-mode .slim-titlebar:hover > *, .focus-mode .slim-titlebar:focus-within > * { opacity: 1; }
+.focus-mode .sidebar, .focus-mode .miller-columns, .focus-mode .breadcrumb-bar, .focus-mode .note-panel { display: none; }
+.focus-shade {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg-primary) 62%, transparent);
+  pointer-events: none;
+}
+.find-bar { z-index: 6; }
+.focus-shade.above { top: 0; }
+.focus-shade.below { bottom: 0; }
+
 /* ===== Note Panel ===== */
 
 /* The note, and beside it the panel about it. */
@@ -552,6 +576,9 @@ body, #root, main {
   border-radius: 2px;
   background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
+.find-marks { position: absolute; top: 0; left: 0; pointer-events: none; }
+.find-marks .found-mark { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.find-marks .found-mark.current { background: color-mix(in srgb, var(--accent) 50%, transparent); }
 @keyframes found-marks { 90% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ===== Shared Markdown Content ===== */
@@ -1473,6 +1500,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 }
 .single-file-content {
   flex: 1 1 auto;
+  position: relative;
   min-width: 0;
   overflow: auto;
   min-height: 0;

@@ -69,6 +69,12 @@ fn follow_link(state: &AppState, event: &web_sys::MouseEvent) {
     let target = event.target().and_then(|target| target.dyn_into::<web_sys::Element>().ok());
     let Some(link) = target.and_then(|target| target.closest("a[href]").ok().flatten()) else { return };
     let href = link.get_attribute("href").unwrap_or_default();
+    // Within the page, such as a footnote.
+    if let Some(name) = href.strip_prefix('#') {
+        if link.owner_document().and_then(|page| page.get_element_by_id(name)).is_some() {
+            return;
+        }
+    }
     event.prevent_default();
     note_links::follow(state, href, link.has_attribute("data-wikilink"));
 }

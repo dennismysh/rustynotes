@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
-use crate::components::note_panel;
+use crate::components::{find_bar, focus, note_panel};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tauri_ipc::{self, StartInfo};
 
@@ -148,6 +148,9 @@ fn init_menu_listeners(state: &AppState) {
         });
     });
 
+    let state_focus = *state;
+    tauri_ipc::listen_window_event("menu:focus-mode", move || focus::toggle(&state_focus));
+
     let state_new = *state;
     tauri_ipc::listen_window_event("menu:new-file", move || {
         guard(&state_new, PendingAction::NewFile);
@@ -219,6 +222,11 @@ fn init_keyboard_shortcuts(state: &AppState) {
 
         // Shift+digit: navigation style. Match on the physical key, since
         // Shift changes `key()` ("!" instead of "1").
+        if ke.shift_key() && !ke.alt_key() && ke.code() == "KeyF" {
+            ke.prevent_default();
+            focus::toggle(&state);
+            return;
+        }
         if ke.shift_key() {
             let nav = match ke.code().as_str() {
                 "Digit1" => Some(NavMode::Sidebar),
@@ -265,6 +273,7 @@ fn init_keyboard_shortcuts(state: &AppState) {
                 ke.prevent_default();
                 state.editor_mode.set(EditorMode::Preview);
             }
+            "f" if !ke.alt_key() && find_bar::open(&state) => ke.prevent_default(),
             // Search: only meaningful with a folder open.
             "k" if state.current_folder.get_untracked().is_some() => {
                 ke.prevent_default();

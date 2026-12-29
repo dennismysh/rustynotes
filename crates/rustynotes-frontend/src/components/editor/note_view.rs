@@ -31,6 +31,9 @@ pub trait NoteView: Sized + 'static {
     /// Put `markdown` at a point in the window, or without one, in place of
     /// what is selected.
     fn insert(&self, markdown: &str, at: Option<(f64, f64)>);
+
+    /// The top and bottom of the paragraph with the cursor, in the window.
+    fn paragraph(&self) -> Option<(f64, f64)>;
 }
 
 pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
@@ -63,6 +66,7 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
         insert: Box::new(move |markdown, at| {
             editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.insert(markdown, at)));
         }),
+        paragraph: Box::new(move || editor.try_with_value(|editor| editor.as_ref().and_then(V::paragraph)).flatten()),
     });
     state.editor.set_value(Some(on_screen.clone()));
 

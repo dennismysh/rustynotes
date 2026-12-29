@@ -4,6 +4,8 @@ use leptos_router::path;
 use rustynotes_common::{AppConfig, EditorMode, NavMode};
 
 use crate::components::copy_code::CopyCode;
+use crate::components::find_bar::FindBar;
+use crate::components::focus::FocusShades;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
 use crate::components::note_panel::NotePanel;
@@ -165,6 +167,7 @@ fn MainView() -> impl IntoView {
             class="app-shell"
             class:nav-breadcrumb=move || nav_mode.get() == NavMode::Breadcrumb
             class:sidebar-hidden=state.sidebar_hidden
+            class:focus-mode=state.focus_mode
         >
             <Toolbar />
             <div class="app-body" style:display=move || if has_folder() { "flex" } else { "none" }>
@@ -182,6 +185,8 @@ fn MainView() -> impl IntoView {
                         EditorMode::Preview => view! { <Preview /> }.into_any(),
                     }}
                     <NoFileHint />
+                    <FocusShades />
+                    <FindBar />
                 </div>
                 <NotePanel />
                 </div>
