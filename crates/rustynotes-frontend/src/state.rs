@@ -1,12 +1,14 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use leptos::prelude::*;
 use rustynotes_common::{AppConfig, EditorMode, FileNode, NavMode};
 use rustynotes_rich::outline::Heading;
 
+use crate::changes::Known;
 use crate::components::navigation::panel;
 use crate::components::note_panel;
+use crate::review::Session;
 use crate::tabs::Tabs;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -119,10 +121,15 @@ pub struct AppState {
     /// File content as last read from or written to disk. A save is refused
     /// if the file no longer matches it.
     pub disk_content: RwSignal<Option<String>>,
-    /// The last save was refused because the file changed on disk. Auto-save
+    /// The file changed on disk while the note had unsaved edits. Auto-save
     /// stays paused until the user resolves it.
     pub disk_conflict: RwSignal<bool>,
     pub show_conflict_prompt: RwSignal<bool>,
+    /// Every note that was on screen, by its path, to tell what other programs
+    /// change in it. For the open note it can be behind: use it through `review`.
+    pub known: RwSignal<HashMap<String, Known>>,
+    /// Shown in place of the editor. Open it with `review::open`.
+    pub review: RwSignal<Option<Session>>,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
     /// The editor on screen. Preview has none.
@@ -159,6 +166,8 @@ impl AppState {
             disk_content: RwSignal::new(None),
             disk_conflict: RwSignal::new(false),
             show_conflict_prompt: RwSignal::new(false),
+            known: RwSignal::new(HashMap::new()),
+            review: RwSignal::new(None),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
             editor: StoredValue::new_local(None),

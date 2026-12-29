@@ -30,6 +30,7 @@ unicode-segmentation = "1"
 gloo-storage = "0.3"
 gloo-timers = { version = "0.3", features = ["futures"] }
 console_error_panic_hook = "0.1"
+similar = { version = "3", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3"

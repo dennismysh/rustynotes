@@ -638,7 +638,7 @@ body, #root, main {
 /* Half a window has no room to spare. */
 .split-pane { --text-share: 1; --text-side: var(--space-lg); }
 
-.preview-container, .wysiwyg-editor, .rn-chunk {
+.preview-container, .wysiwyg-editor, .rn-chunk, .review-scroller {
   --text-pane: 100%;
   /* From the side of the pane to the text. */
   --text-edge: max(
@@ -1543,7 +1543,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
     border-radius: 8px;
     padding: 20px 24px;
     min-width: 300px;
-    max-width: 400px;
+    max-width: 520px;
 }
 
 .modal-dialog p {
@@ -1756,6 +1756,87 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* ===== Reviewing Changes ===== */
+
+/* After the note on the page, so that the editor stays the first child. */
+.review-bar-place { order: -1; flex: none; position: relative; z-index: 6; }
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.review-bar-text { flex: 1 1 auto; }
+.review-hint { margin-left: 12px; color: var(--text-secondary); }
+.review-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 13px/1.4 var(--font-body);
+  cursor: pointer;
+}
+.review-button:hover { background: var(--surface-hover); }
+.review-button:disabled { opacity: 0.45; pointer-events: none; }
+.review-button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.review-button.primary:hover { opacity: 0.9; }
+.review-button .icon { width: 14px; height: 14px; }
+
+.review { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.review-scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-lg) var(--text-edge);
+  font-family: var(--font-editor, var(--font-mono));
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+}
+.review-scroller:focus-visible { outline: none; }
+.review-line {
+  position: relative;
+  min-height: calc(1em * var(--line-height));
+  padding: 0 8px 0 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.review-line::before { content: attr(data-sign); position: absolute; left: 8px; }
+.review-hidden {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 4px 8px 4px 24px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font: 12px/1.5 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.review-hidden:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.review-change { margin: 6px 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.review-change.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.review-old, .review-new { display: block; padding: 4px 0; text-decoration: none; }
+.review-old { --tint: var(--alert-caution); }
+.review-new { --tint: var(--alert-tip); }
+.review-old, .review-new { background: color-mix(in srgb, var(--tint) 11%, transparent); }
+.review-old .review-line::before, .review-new .review-line::before { color: var(--tint); }
+.review-change mark { border-radius: 2px; background: color-mix(in srgb, var(--tint) 32%, transparent); color: inherit; }
+.review-choice { display: flex; justify-content: flex-end; gap: 6px; padding: 6px; border-top: 1px solid var(--border); }
 
 /* ===== Printing ===== */
 

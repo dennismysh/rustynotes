@@ -720,6 +720,19 @@ pub fn listen_window_event(event_name: &str, cb: impl Fn() + 'static) {
     listen_window(event_name, move |_| cb());
 }
 
+/// Listen for notes saved in other windows of the app. The callback gets the
+/// path and the note.
+pub fn listen_note_saved(callback: impl Fn(String, String) + 'static) {
+    listen_window("note-saved", move |event| {
+        let saved = reflect_get(&event, "payload")
+            .and_then(|payload| serde_wasm_bindgen::from_value::<(String, String)>(payload).map_err(|e| e.to_string()));
+        match saved {
+            Ok((path, content)) => callback(path, content),
+            Err(e) => web_sys::console::error_1(&format!("note-saved deser: {e}").into()),
+        }
+    });
+}
+
 /// Listen for pictures dropped on this window. The callback gets their paths,
 /// and where on the page they were dropped.
 pub fn listen_images_dropped(callback: impl Fn(Vec<String>, (f64, f64)) + 'static) {

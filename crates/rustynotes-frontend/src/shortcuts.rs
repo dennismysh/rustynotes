@@ -2,7 +2,7 @@
 //! them. The keys are written as on a Mac, the only place the app ships. No DOM.
 //!
 //! Nothing here handles a key. That is done in `src-tauri/src/menu.rs`,
-//! `save.rs`, `toolbar.rs`, `components/navigation/` and the `keys.rs` of each
+//! `save.rs`, `toolbar.rs`, `components/review_view.rs`, `components/navigation/` and the `keys.rs` of each
 //! editor, so change this list along with them.
 
 pub struct Group {
@@ -104,6 +104,17 @@ pub const GROUPS: &[Group] = &[
             s("Paste", &["⌘V"]),
             s("Select all", &["⌘A"]),
             s("Find in the note, also in Preview", &["⌘F"]),
+        ],
+    },
+    Group {
+        title: "Reviewing changes",
+        note: "While you go through what another app changed in the note.",
+        shortcuts: &[
+            s("Previous or next change", &["↑", "↓"]),
+            s("Accept the change", &["↩"]),
+            s("Reject the change", &["⌫"]),
+            s("Undo accepting or rejecting", &["⌘Z"]),
+            s("Back to the note", &["Esc"]),
         ],
     },
     Group {

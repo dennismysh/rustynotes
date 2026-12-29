@@ -12,6 +12,8 @@ use crate::components::focus::FocusShades;
 use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
 use crate::components::preview::preview::Preview;
+use crate::components::review_bar::ReviewBar;
+use crate::components::review_view::ReviewView;
 use crate::components::unsaved_prompt::UnsavedPrompt;
 use crate::save;
 use crate::state::use_app_state;
@@ -102,6 +104,7 @@ pub fn SingleFileView() -> impl IntoView {
     }
 
     let editor_mode = state.editor_mode;
+    let reviewing = Memo::new(move |_| state.review.with(Option::is_some));
 
     let focus_mode = use_app_state().focus_mode;
     view! {
@@ -117,6 +120,8 @@ pub fn SingleFileView() -> impl IntoView {
                             <button on:click=move |_| tauri_ipc::close_current_window()>"Close"</button>
                         </div>
                     }.into_any()
+                } else if reviewing.get() {
+                    view! { <ReviewView /> }.into_any()
                 } else {
                     match editor_mode.get() {
                         EditorMode::Source => view! { <SourceEditor /> }.into_any(),
@@ -127,6 +132,7 @@ pub fn SingleFileView() -> impl IntoView {
                 }}
                 <FocusShades />
                 <FindBar />
+                <ReviewBar />
             </div>
             <NotePanel />
             </div>
