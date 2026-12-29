@@ -33,7 +33,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
-- **Export and print:** a single HTML file with its images built in, or print and save as PDF
+- **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
 - **Safe to open:** scripts in a note never run
 - **Picks up where you left off:** window size, position and last folder
 
@@ -145,7 +145,7 @@ src-tauri/              Tauri backend (Rust)
     updater.rs          Updates from GitHub Releases
     menu.rs             Menu bar
     commands/           Tauri IPC command handlers
-    export/             HTML export, copying with linked notes
+    export/             HTML and Word export, copying with linked notes
 
 crates/
   rustynotes-frontend/  Leptos frontend (Rust -> WASM)

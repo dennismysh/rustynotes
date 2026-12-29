@@ -121,6 +121,10 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .build(app)?,
         )
         .item(
+            &MenuItemBuilder::with_id("file.export-word", "Export Word…")
+                .build(app)?,
+        )
+        .item(
             &MenuItemBuilder::with_id("file.export", "Export HTML…")
                 .build(app)?,
         )
@@ -263,6 +267,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "file.save" => {
             emit_to_focused(app, "menu:save");
+        }
+        "file.export-word" => {
+            emit_to_focused(app, "menu:export-word");
         }
         "file.export" => {
             emit_to_focused(app, "menu:export");

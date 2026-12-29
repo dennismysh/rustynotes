@@ -131,6 +131,8 @@ pub fn run() {
             commands::config::open_settings,
             commands::config::open_shortcuts,
             commands::export::export_file,
+            commands::export::pictures_to_draw,
+            commands::export::export_word,
             commands::export::copy_markdown,
             commands::export::copy_with_linked_notes,
             commands::export::copy_formatted,

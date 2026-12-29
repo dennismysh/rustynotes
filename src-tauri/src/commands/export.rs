@@ -2,7 +2,7 @@ use std::path::Path;
 
 use arboard::Clipboard;
 
-use crate::export::html;
+use crate::export::{docx, html};
 use crate::export::links::{self, Copied};
 use crate::markdown_parser;
 
@@ -12,6 +12,28 @@ pub fn export_file(markdown: String, note_path: Option<String>, output_path: Str
     let page = html::page(&markdown, note_path.as_deref().map(Path::new));
     std::fs::write(&output_path, page.html).map_err(|e| format!("Failed to write export file: {e}"))?;
     Ok(page.missing)
+}
+
+/// The pictures in the note that Word can't show. The window turns them into
+/// ones it can, for `export_word`.
+#[tauri::command(async)]
+pub fn pictures_to_draw(markdown: String, note_path: Option<String>) -> Vec<docx::ToDraw> {
+    docx::to_draw(&markdown, note_path.as_deref().map(Path::new))
+}
+
+/// Save the note as a Word document. Returns how many of its images were not
+/// found.
+#[tauri::command(async)]
+pub fn export_word(
+    markdown: String,
+    note_path: Option<String>,
+    output_path: String,
+    drawn: Vec<docx::DrawnPicture>,
+) -> Result<usize, String> {
+    let failed = |e| format!("Failed to write export file: {e}");
+    let document = docx::document(&markdown, note_path.as_deref().map(Path::new), drawn).map_err(failed)?;
+    std::fs::write(&output_path, document.bytes).map_err(failed)?;
+    Ok(document.missing)
 }
 
 fn set_text(text: &str) -> Result<(), String> {

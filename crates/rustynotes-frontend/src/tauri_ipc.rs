@@ -275,6 +275,52 @@ struct NoteArgs<'a> {
 
 /// Save the note as a page at `output_path`. Returns how many of its images
 /// were not found.
+/// A picture in the note that Word can't show.
+#[derive(serde::Deserialize)]
+pub struct ToDraw {
+    pub key: String,
+    pub url: String,
+}
+
+/// The same picture as a PNG in base64, with its size in pixels.
+#[derive(Serialize)]
+pub struct DrawnPicture {
+    pub key: String,
+    pub png: String,
+    pub width: f64,
+    pub height: f64,
+}
+
+pub async fn pictures_to_draw(markdown: &str, note_path: Option<&str>) -> Result<Vec<ToDraw>, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        markdown: &'a str,
+        note_path: Option<&'a str>,
+    }
+    let val = tauri_invoke("pictures_to_draw", &Args { markdown, note_path }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("pictures_to_draw deser: {e}"))
+}
+
+/// Returns how many of the note's images were not found.
+pub async fn export_word(
+    markdown: &str,
+    note_path: Option<&str>,
+    output_path: &str,
+    drawn: &[DrawnPicture],
+) -> Result<usize, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        markdown: &'a str,
+        note_path: Option<&'a str>,
+        output_path: &'a str,
+        drawn: &'a [DrawnPicture],
+    }
+    let val = tauri_invoke("export_word", &Args { markdown, note_path, output_path, drawn }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("export_word deser: {e}"))
+}
+
 pub async fn export_file(markdown: &str, note_path: Option<&str>, output_path: &str) -> Result<usize, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]

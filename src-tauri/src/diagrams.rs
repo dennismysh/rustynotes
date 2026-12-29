@@ -68,6 +68,17 @@ pub fn render_diagrams<'a>(html: &'a str, colors: &Colors) -> Cow<'a, str> {
     })
 }
 
+/// The diagram as the address of a picture, in the colours for paper. `None` if
+/// it has an error.
+pub fn address(source: &str) -> Option<String> {
+    let theme = theme_document(&Colors::new());
+    drawing(source, &theme, Instant::now() + TIME).ok().map(|svg| data_url(&svg))
+}
+
+fn data_url(svg: &str) -> String {
+    format!("data:image/svg+xml;base64,{}", base64::engine::general_purpose::STANDARD.encode(svg))
+}
+
 fn image(source: &str, svg: &str) -> String {
     let title = TITLE.captures(source).map_or(String::new(), |caps| format!(": {}", &caps[1]));
     let size = SIZE.captures(svg).map_or(String::new(), |caps| {
@@ -75,9 +86,9 @@ fn image(source: &str, svg: &str) -> String {
         format!(" width=\"{}\" height=\"{}\"", round(&caps[1]), round(&caps[2]))
     });
     format!(
-        "<img class=\"diagram\" alt=\"Diagram{}\"{size} src=\"data:image/svg+xml;base64,{}\">",
+        "<img class=\"diagram\" alt=\"Diagram{}\"{size} src=\"{}\">",
         html_escape::encode_double_quoted_attribute(&title),
-        base64::engine::general_purpose::STANDARD.encode(svg),
+        data_url(svg),
     )
 }
 

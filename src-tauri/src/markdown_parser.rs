@@ -48,7 +48,7 @@ impl MarkdownParser {
         CELL.replace_all(&html, r#"<$1 style="border: 1px solid #ccc; padding: 4px 8px"$2"#).into_owned()
     }
 
-    fn default_options() -> Options<'static> {
+    pub fn default_options() -> Options<'static> {
         let mut options = Options::default();
 
         // GFM extensions

@@ -6,7 +6,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 
 use crate::state::{AppState, Notice};
-use crate::tauri_ipc::{self, Copied};
+use crate::tauri_ipc::{self, Copied, DrawnPicture};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -15,6 +15,7 @@ pub enum Action {
     CopyFormatted,
     CopyPath,
     ExportHtml,
+    ExportWord,
     Print,
 }
 
@@ -34,6 +35,7 @@ pub fn init_menu(state: &AppState) {
         ("menu:copy-formatted", Action::CopyFormatted),
         ("menu:copy-path", Action::CopyPath),
         ("menu:export", Action::ExportHtml),
+        ("menu:export-word", Action::ExportWord),
         ("menu:print", Action::Print),
     ] {
         tauri_ipc::listen_window_event(event, move || run(&state, action));
@@ -73,6 +75,7 @@ pub fn run(state: &AppState, action: Action) {
                 None => Ok(Some(notice("This note has no file yet", "Save it first"))),
             },
             Action::ExportHtml => export_html(&note, path).await,
+            Action::ExportWord => export_word(&note, path).await,
             Action::Print => print(&note, path).await.map(|()| None),
         };
         match done {
@@ -81,7 +84,7 @@ pub fn run(state: &AppState, action: Action) {
             Err(error) => {
                 web_sys::console::error_1(&format!("{action:?}: {error}").into());
                 let text = match action {
-                    Action::ExportHtml => "Could not export",
+                    Action::ExportHtml | Action::ExportWord => "Could not export",
                     Action::Print => "Could not print",
                     _ => "Could not copy",
                 };
@@ -143,19 +146,65 @@ fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
-fn page_name(path: Option<&str>) -> String {
+fn export_name(path: Option<&str>, extension: &str) -> String {
     let name = path.map_or("Untitled", file_name);
     let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
-    format!("{stem}.html")
+    format!("{stem}.{extension}")
 }
 
 async fn export_html(note: &str, path: Option<&str>) -> Result<Option<Notice>, String> {
-    let Some(output) = tauri_ipc::save_file_dialog(&page_name(path)).await? else {
+    let Some(output) = tauri_ipc::save_file_dialog(&export_name(path, "html")).await? else {
         return Ok(None);
     };
     let missing = tauri_ipc::export_file(note, path, &output).await?;
+    Ok(Some(saved(&output, missing)))
+}
+
+fn saved(output: &str, missing: usize) -> Notice {
     let detail = if missing > 0 { format!("{} not found", count(missing, "image")) } else { String::new() };
-    Ok(Some(Notice { text: format!("Saved {}", file_name(&output)), detail }))
+    Notice { text: format!("Saved {}", file_name(output)), detail }
+}
+
+async fn export_word(note: &str, path: Option<&str>) -> Result<Option<Notice>, String> {
+    let Some(output) = tauri_ipc::save_file_dialog(&export_name(path, "docx")).await? else {
+        return Ok(None);
+    };
+    let mut drawn = Vec::new();
+    for picture in tauri_ipc::pictures_to_draw(note, path).await? {
+        // Without it, the diagram's source or the image's name goes in.
+        match draw(&picture.url).await {
+            Ok((png, width, height)) => drawn.push(DrawnPicture { key: picture.key, png, width, height }),
+            Err(e) => web_sys::console::error_1(&e),
+        }
+    }
+    let missing = tauri_ipc::export_word(note, path, &output, &drawn).await?;
+    Ok(Some(saved(&output, missing)))
+}
+
+/// Dots for each pixel of a drawing, so that it is sharp on paper.
+const SHARPNESS: f64 = 2.0;
+/// The web view has no room for a bigger drawing.
+const MAX_SIDE: f64 = 4_096.0;
+
+/// The picture at `url` as a PNG in base64, and its width and height.
+async fn draw(url: &str) -> Result<(String, f64, f64), wasm_bindgen::JsValue> {
+    let document = web_sys::window().and_then(|window| window.document()).ok_or("no document")?;
+    let image = web_sys::HtmlImageElement::new()?;
+    image.set_src(url);
+    JsFuture::from(image.decode()).await?;
+    let (width, height) = (f64::from(image.natural_width()), f64::from(image.natural_height()));
+    if width < 1.0 || height < 1.0 {
+        return Err("the picture has no size".into());
+    }
+    let scale = SHARPNESS.min(MAX_SIDE / width).min(MAX_SIDE / height);
+    let canvas: web_sys::HtmlCanvasElement = document.create_element("canvas")?.dyn_into()?;
+    canvas.set_width((width * scale) as u32);
+    canvas.set_height((height * scale) as u32);
+    let context: web_sys::CanvasRenderingContext2d = canvas.get_context("2d")?.ok_or("no canvas")?.dyn_into()?;
+    context.draw_image_with_html_image_element_and_dw_and_dh(&image, 0.0, 0.0, width * scale, height * scale)?;
+    let png = canvas.to_data_url()?;
+    let data = png.split_once(";base64,").ok_or("no picture")?.1.to_owned();
+    Ok((data, width, height))
 }
 
 async fn print(note: &str, path: Option<&str>) -> Result<(), String> {
@@ -214,7 +263,7 @@ mod tests {
 
     #[test]
     fn pages_are_named_after_the_note() {
-        assert_eq!(page_name(Some("/a/b.c/Tide pools.md")), "Tide pools.html");
-        assert_eq!(page_name(None), "Untitled.html");
+        assert_eq!(export_name(Some("/a/b.c/Tide pools.md"), "html"), "Tide pools.html");
+        assert_eq!(export_name(None, "docx"), "Untitled.docx");
     }
 }
