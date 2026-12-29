@@ -18,6 +18,7 @@ pub fn toggle(state: &AppState) {
     let on = !state.focus_mode.get_untracked();
     state.focus_mode.set(on);
     if on {
+        crate::history::close(state);
         state.notice.set(Some(Notice { text: "Focus mode".into(), detail: format!("Press {} to leave", shortcut()) }));
     }
 }

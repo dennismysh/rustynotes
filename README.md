@@ -33,14 +33,15 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
-- **Reviewing AI edits:** when Claude Code or any other app changes a note you have open, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
+- **Reviewing AI edits:** when Claude Code or any other app changes a note, also while RustyNotes is closed, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
+- **Version history:** go back to an earlier copy of any note, or bring back just one part of it. Copies are made as notes change, also by other apps, and stay on your Mac
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
 - **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
 - **Safe to open:** scripts in a note never run
 - **Picks up where you left off:** window size, position, folder and tabs
 
-Settings are kept in `~/Library/Application Support/rustynotes/config.json`.
+Settings are kept in `~/Library/Application Support/rustynotes/config.json`, and earlier copies of notes as text files in the `history` folder next to it. Copies thin out as they get older: one a minute for the last hour, then one every ten minutes for a day, one an hour for a week, one a day for a year, and one a week after that.
 
 ## Keyboard shortcuts
 
@@ -52,6 +53,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+Shift+1 / 2 / 3 | Sidebar / Miller columns / breadcrumb |
 | Cmd+\\ | Hide / show the sidebar or Miller columns |
 | Cmd+Option+O | Hide / show the outline and word count |
+| Cmd+Shift+H | Open / close the version history |
 | Cmd+F | Find in the note |
 | Cmd+Shift+F | Enter / leave focus mode |
 | Cmd+N | New file |
@@ -145,6 +147,7 @@ src-tauri/              Tauri backend (Rust)
     images.rs           Finds images next to a note
     print.rs            Print dialog
     fs_ops.rs           File I/O, directory listing, search
+    history.rs          Earlier copies of notes, and what is left to review
     config.rs           Config load/save
     watcher.rs          File system watcher
     updater.rs          Updates from GitHub Releases
@@ -161,6 +164,7 @@ crates/
       save.rs           Save logic, file loading, folder opening
       changes.rs        Comparing and merging notes, accepting and rejecting changes
       review.rs         Reviewing what another app changed in the open note
+      history.rs        Going back to an earlier copy of the open note
       export.rs         Copying, exporting and printing the open note
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
@@ -171,6 +175,7 @@ crates/
         tab_bar.rs      Tabs above the note
         review_bar.rs   Says that another app changed the note
         review_view.rs  The changes in red and green
+        history_view.rs Earlier copies of the note
         note_panel/     Outline, notes that link here, and word count
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)

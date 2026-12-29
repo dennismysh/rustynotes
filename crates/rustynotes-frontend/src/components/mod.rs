@@ -3,6 +3,7 @@ pub mod editor;
 pub mod export_menu;
 pub mod find_bar;
 pub mod focus;
+pub mod history_view;
 pub mod icon;
 pub mod navigation;
 pub mod note_panel;

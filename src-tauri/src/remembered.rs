@@ -7,6 +7,8 @@ use rustynotes_common::{AppConfig, FileNode, RememberedList, StartNote};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+use crate::history;
+
 fn dir() -> Option<PathBuf> {
     Some(dirs::cache_dir()?.join("rustynotes"))
 }
@@ -81,7 +83,7 @@ fn read_note(folder: &str, last: LastNote) -> Option<StartNote> {
     tabs.retain(|tab| Path::new(tab).starts_with(folder) && Path::new(tab).is_file());
     let mut paths = std::iter::once(&note).chain(&tabs).filter(|path| Path::new(path).starts_with(folder));
     let (path, content) = paths.find_map(|path| Some((path.clone(), std::fs::read_to_string(path).ok()?)))?;
-    Some(StartNote { path, content, tabs })
+    Some(StartNote { path, content, tabs, before: None })
 }
 
 /// A script that gives the page the config, the remembered list and the last
@@ -91,7 +93,12 @@ pub fn start_script(config: &AppConfig) -> String {
     let read = |path: Option<PathBuf>| std::fs::read_to_string(path?).ok();
     let folder = config.recent_folders.first().filter(|f| Path::new(f).is_dir());
     let list = folder.and_then(|_| read(path()));
-    let note = folder.and_then(|folder| read_note(folder, last_note(read(note_path())?)));
+    let mut note = folder.and_then(|folder| read_note(folder, last_note(read(note_path())?)));
+    if let Some(note) = &mut note {
+        if let Ok(opened) = history::open(Path::new(&note.path)) {
+            (note.content, note.before) = (opened.content, opened.before);
+        }
+    }
     script(config, list.as_deref(), note.as_ref())
 }
 

@@ -125,6 +125,9 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .accelerator("CmdOrCtrl+S")
                 .build(app)?,
         )
+        // Without its keys, which the page handles.
+        .item(&MenuItemBuilder::with_id("file.history", "Version History").build(app)?)
+        .separator()
         .item(
             &MenuItemBuilder::with_id("file.export-word", "Export Word…")
                 .build(app)?,
@@ -293,6 +296,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "file.save" => {
             emit_to_focused(app, "menu:save");
+        }
+        "file.history" => {
+            emit_to_focused(app, "menu:history");
         }
         "file.export-word" => {
             emit_to_focused(app, "menu:export-word");

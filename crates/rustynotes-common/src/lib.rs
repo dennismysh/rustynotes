@@ -29,6 +29,36 @@ pub struct StartNote {
     pub content: String,
     /// The notes in all the tabs.
     pub tabs: Vec<String>,
+    /// As in `OpenedNote`.
+    pub before: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct OpenedNote {
+    pub content: String,
+    /// The note without what another program changed since the person last had
+    /// it, if there is anything to review.
+    pub before: Option<String>,
+}
+
+/// An earlier copy of a note, or the current one.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Version {
+    /// In milliseconds since 1970. No two copies of a note have the same.
+    pub time: u64,
+    pub by: ChangedBy,
+}
+
+/// Who made the note say what it does in a copy.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ChangedBy {
+    /// The person, in the app.
+    Here,
+    /// Another program.
+    Elsewhere,
+    /// The person went back to an earlier copy, or to part of one.
+    Restored,
 }
 
 /// The notes whose text matches a search, the best ones first.

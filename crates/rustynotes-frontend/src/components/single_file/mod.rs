@@ -9,6 +9,7 @@ use crate::components::copy_code::CopyCode;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::find_bar::FindBar;
 use crate::components::focus::FocusShades;
+use crate::components::history_view::HistoryView;
 use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
 use crate::components::preview::preview::Preview;
@@ -59,9 +60,9 @@ pub fn SingleFileView() -> impl IntoView {
                         state.app_config.set(Some(config));
                         // Load the file specified in the query param
                         if let Some(path) = read_path_param() {
-                            match tauri_ipc::read_file(&path).await {
-                                Ok(content) => {
-                                    save::show_document(&state, path, content);
+                            match tauri_ipc::open_note(&path).await {
+                                Ok(note) => {
+                                    save::show_document(&state, path, note.content, note.before);
                                 }
                                 Err(e) => {
                                     load_error.set(Some(e));
@@ -76,9 +77,9 @@ pub fn SingleFileView() -> impl IntoView {
                         web_sys::console::error_1(&format!("get_config: {e}").into());
                         // Still try to load file and show window even if config fails
                         if let Some(path) = read_path_param() {
-                            match tauri_ipc::read_file(&path).await {
-                                Ok(content) => {
-                                    save::show_document(&state, path, content);
+                            match tauri_ipc::open_note(&path).await {
+                                Ok(note) => {
+                                    save::show_document(&state, path, note.content, note.before);
                                 }
                                 Err(e) => {
                                     load_error.set(Some(e));
@@ -104,6 +105,7 @@ pub fn SingleFileView() -> impl IntoView {
     }
 
     let editor_mode = state.editor_mode;
+    let in_history = Memo::new(move |_| state.history.with(Option::is_some));
     let reviewing = Memo::new(move |_| state.review.with(Option::is_some));
 
     let focus_mode = use_app_state().focus_mode;
@@ -120,6 +122,8 @@ pub fn SingleFileView() -> impl IntoView {
                             <button on:click=move |_| tauri_ipc::close_current_window()>"Close"</button>
                         </div>
                     }.into_any()
+                } else if in_history.get() {
+                    view! { <HistoryView /> }.into_any()
                 } else if reviewing.get() {
                     view! { <ReviewView /> }.into_any()
                 } else {

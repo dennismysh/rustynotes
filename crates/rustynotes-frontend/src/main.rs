@@ -4,6 +4,7 @@ mod changes;
 mod color;
 mod components;
 mod export;
+mod history;
 mod note_links;
 mod review;
 mod save;

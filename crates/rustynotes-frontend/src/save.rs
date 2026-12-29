@@ -2,13 +2,13 @@
 //! focus-loss handler, and the guard that protects unsaved edits.
 
 use leptos::prelude::*;
-use rustynotes_common::{EditorMode, NavMode, SaveMode, WriteOutcome};
+use rustynotes_common::{EditorMode, NavMode, OpenedNote, SaveMode, WriteOutcome};
 use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::review;
+use crate::{history, review};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -23,18 +23,27 @@ use crate::tauri_ipc::{self, StartInfo};
 /// Returns true only if everything in the editor is now on disk. Callers must
 /// not replace or close the document when this returns false.
 pub async fn perform_save(state: &AppState) -> bool {
+    save_as(state, false).await
+}
+
+/// Save the note after going back to an earlier copy, which its history says.
+pub async fn save_restored(state: &AppState) -> bool {
+    save_as(state, true).await
+}
+
+async fn save_as(state: &AppState, restored: bool) -> bool {
     // One save at a time: an overlapping one would compare against outdated
     // `disk_content` and report a false conflict.
     while state.save_in_flight.get_untracked() {
         gloo_timers::future::TimeoutFuture::new(20).await;
     }
     state.save_in_flight.set(true);
-    let saved = write_document(state).await;
+    let saved = write_document(state, restored).await;
     state.save_in_flight.set(false);
     saved
 }
 
-async fn write_document(state: &AppState) -> bool {
+async fn write_document(state: &AppState, restored: bool) -> bool {
     let original_path = state.active_file_path.get_untracked();
     let tab = state.tabs.with_untracked(Tabs::current);
 
@@ -60,9 +69,10 @@ async fn write_document(state: &AppState) -> bool {
     };
     let content = state.active_file_content.get_untracked();
 
+    let before = review::before_with(state, &path, &content);
     state.save_status.set(SaveStatus::Saving);
 
-    let result = tauri_ipc::write_file(&path, &content, expected.as_deref()).await;
+    let result = tauri_ipc::write_file(&path, &content, expected.as_deref(), before.as_deref(), restored).await;
 
     // Another document replaced this one meanwhile, so its state is not ours to
     // touch. Its edits were settled by `guard`, or are kept in their tab.
@@ -78,6 +88,9 @@ async fn write_document(state: &AppState) -> bool {
         Ok(WriteOutcome::Saved) => {
             if original_path.is_none() {
                 set_path(state, Some(path));
+            }
+            if let Some(path) = state.active_file_path.get_untracked() {
+                review::edited(state, &path, &content);
             }
             // Edits typed while the write was running are not on disk yet.
             let up_to_date = state.active_file_content.with_untracked(|c| *c == content);
@@ -158,6 +171,9 @@ fn init_menu_listeners(state: &AppState) {
 
     let state_focus = *state;
     tauri_ipc::listen_window_event("menu:focus-mode", move || focus::toggle(&state_focus));
+
+    let state_history = *state;
+    tauri_ipc::listen_window_event("menu:history", move || history::toggle(&state_history));
 
     let state_new = *state;
     tauri_ipc::listen_window_event("menu:new-file", move || {
@@ -250,6 +266,11 @@ fn init_keyboard_shortcuts(state: &AppState) {
         if ke.shift_key() && !ke.alt_key() && ke.code() == "KeyF" {
             ke.prevent_default();
             focus::toggle(&state);
+            return;
+        }
+        if ke.shift_key() && !ke.alt_key() && ke.code() == "KeyH" {
+            ke.prevent_default();
+            history::toggle(&state);
             return;
         }
         if ke.shift_key() && !ke.alt_key() && matches!(ke.code().as_str(), "BracketLeft" | "BracketRight") {
@@ -673,9 +694,9 @@ pub fn run_action(state: &AppState, action: PendingAction) {
 }
 
 /// Put freshly read file content into the editor as a clean document.
-pub fn show_document(state: &AppState, path: String, content: String) {
+pub fn show_document(state: &AppState, path: String, content: String, before: Option<String>) {
     review::leave(state);
-    review::read(state, &path, &content);
+    review::read(state, &path, &content, before);
     show(state, Some(path), Some(content.clone()), content);
 }
 
@@ -696,6 +717,9 @@ fn show(state: &AppState, path: Option<String>, disk_content: Option<String>, co
 }
 
 fn set_path(state: &AppState, path: Option<String>) {
+    if state.active_file_path.with_untracked(|open| *open != path) {
+        history::close(state);
+    }
     state.tabs.update(|tabs| tabs.set_path(path.clone()));
     state.active_file_path.set(path);
 }
@@ -719,7 +743,7 @@ fn load_file(state: &AppState, path: String, to: Load) {
     let state = *state;
     state.opening_file.set(Some(path.clone()));
     leptos::task::spawn_local(async move {
-        let result = tauri_ipc::read_file(&path).await;
+        let result = tauri_ipc::open_note(&path).await;
         if state.opening_file.with_untracked(|p| p.as_ref() != Some(&path)) {
             return;
         }
@@ -727,7 +751,7 @@ fn load_file(state: &AppState, path: String, to: Load) {
             Ok(_) if matches!(to, Load::Here { discard: false }) && state.is_dirty.get_untracked() => {
                 state.pending_action.set(Some(PendingAction::OpenFile(path)));
             }
-            Ok(content) => {
+            Ok(OpenedNote { content, before }) => {
                 match to {
                     Load::Here { .. } => {}
                     Load::NewTab => {
@@ -736,7 +760,7 @@ fn load_file(state: &AppState, path: String, to: Load) {
                     }
                     Load::Tab { id, close } => switch_tab(&state, id, close),
                 }
-                show_document(&state, path, content);
+                show_document(&state, path, content, before);
                 // Reset scroll position to top for the new file
                 if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
                     for selector in [".content-area", ".editor-container", ".preview-container"] {
@@ -803,7 +827,8 @@ fn reload_if_changed(state: &AppState, paths: &[String]) {
             review::close_if_held(&state);
         } else if !state.is_dirty.get_untracked() {
             let reviewing = review::is_open(&state);
-            show_document(&state, path, content);
+            // It is known already, so what is up for review is too.
+            show_document(&state, path, content, None);
             if reviewing {
                 review::open(&state);
             }
@@ -859,7 +884,7 @@ pub fn show_remembered(state: &AppState, start: StartInfo) {
     if let Some(note) = start.note {
         state.current_folder.set(folder);
         state.tabs.set(Tabs::remembered(note.tabs, &note.path));
-        show_document(state, note.path, note.content);
+        show_document(state, note.path, note.content, note.before);
     }
 }
 

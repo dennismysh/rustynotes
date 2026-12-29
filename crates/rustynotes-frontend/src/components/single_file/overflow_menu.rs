@@ -5,6 +5,7 @@ use rustynotes_common::EditorMode;
 use crate::components::export_menu::ExportItems;
 use crate::components::icon::{Icon, IconName};
 use crate::components::note_panel;
+use crate::history;
 use crate::state::use_app_state;
 use crate::tauri_ipc;
 
@@ -63,6 +64,12 @@ pub fn OverflowMenu() -> impl IntoView {
         note_panel::toggle(&state);
     };
 
+    let handle_history = move |ev: web_sys::MouseEvent| {
+        ev.stop_propagation();
+        open.set(false);
+        history::toggle(&state);
+    };
+
     let handle_open_in_folder = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();
         open.set(false);
@@ -106,6 +113,10 @@ pub fn OverflowMenu() -> impl IntoView {
                     <button class="overflow-item" on:click=handle_outline>
                         {move || if state.note_panel.get() { "Hide outline" } else { "Show outline" }}
                         <span class="overflow-keys">{note_panel::shortcut()}</span>
+                    </button>
+                    <button class="overflow-item" on:click=handle_history>
+                        "Version history"
+                        <span class="overflow-keys">{history::shortcut()}</span>
                     </button>
                     <button class="overflow-item" on:click=handle_open_in_folder>
                         "Open in folder window"
