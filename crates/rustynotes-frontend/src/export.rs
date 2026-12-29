@@ -99,22 +99,26 @@ fn selected(state: &AppState) -> Option<String> {
     (editor.selected)().filter(|text| !text.trim().is_empty())
 }
 
-fn notice(text: &str, detail: &str) -> Notice {
+pub fn notice(text: &str, detail: &str) -> Notice {
     Notice { text: text.to_owned(), detail: detail.to_owned() }
 }
 
 /// `count` of something, in words.
-fn count(count: usize, one: &str) -> String {
+pub fn count(count: usize, one: &str) -> String {
     format!("{count} {one}{}", if count == 1 { "" } else { "s" })
 }
 
 /// A size that doesn't look more exact than it is.
-fn tokens(tokens: usize) -> String {
+pub fn size(tokens: usize) -> String {
+    format!("{} {} tokens", if tokens < 100 { "under" } else { "about" }, short_size(tokens).trim_start_matches('<'))
+}
+
+pub fn short_size(tokens: usize) -> String {
     match tokens {
-        0..=99 => "under 100 tokens".into(),
-        100..=949 => format!("about {} tokens", (tokens + 50) / 100 * 100),
-        950..=9_949 => format!("about {:.1}k tokens", tokens as f64 / 1000.0).replace(".0k", "k"),
-        _ => format!("about {}k tokens", (tokens + 500) / 1000),
+        0..=99 => "<100".into(),
+        100..=949 => ((tokens + 50) / 100 * 100).to_string(),
+        950..=9_949 => format!("{:.1}k", tokens as f64 / 1000.0).replace(".0k", "k"),
+        _ => format!("{}k", (tokens + 500) / 1000),
     }
 }
 
@@ -124,7 +128,7 @@ fn left_out(images: usize) -> String {
 
 fn about(text: &str, copied: &Copied) -> Notice {
     let detail = if copied.images > 0 { left_out(copied.images) } else { String::new() };
-    Notice { text: format!("{text}, {}", tokens(copied.tokens)), detail }
+    Notice { text: format!("{text}, {}", size(copied.tokens)), detail }
 }
 
 fn about_linked(copied: &Copied) -> Notice {
@@ -138,7 +142,7 @@ fn about_linked(copied: &Copied) -> Notice {
     if copied.images > 0 {
         detail = format!("{detail}. {}", left_out(copied.images));
     }
-    Notice { text: format!("Copied {}, {}", count(copied.notes.len(), "note"), tokens(copied.tokens)), detail }
+    Notice { text: format!("Copied {}, {}", count(copied.notes.len(), "note"), size(copied.tokens)), detail }
 }
 
 /// The last part of a path.
@@ -246,7 +250,7 @@ mod tests {
 
     #[test]
     fn sizes_are_round() {
-        let words = [12, 240, 960, 4_161, 9_990, 20_257].map(tokens);
+        let words = [12, 240, 960, 4_161, 9_990, 20_257].map(size);
         let sizes = ["under 100", "about 200", "about 1k", "about 4.2k", "about 10k", "about 20k"];
         assert_eq!(words, sizes.map(|size| format!("{size} tokens")));
     }

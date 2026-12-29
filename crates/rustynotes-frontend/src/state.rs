@@ -109,6 +109,14 @@ pub struct AppState {
     /// Whether the panel with the outline is open. Set it with
     /// `note_panel::toggle`.
     pub note_panel: RwSignal<bool>,
+    /// The paths of the notes in the AI context tray. Set it with
+    /// `context_tray::set`.
+    pub context_tray: RwSignal<Vec<String>>,
+    /// Set it with `context_tray::set_open`. Always false in a window that shows
+    /// a single file.
+    pub context_open: RwSignal<bool>,
+    /// Counts what other apps change in the notes of the tray.
+    pub context_changes: RwSignal<u32>,
     /// How often the find bar of Rich and Preview was asked for. 0 when it is
     /// closed. Open it with `find_bar::open`.
     pub find_bar: RwSignal<usize>,
@@ -160,6 +168,9 @@ impl AppState {
             nav_mode: RwSignal::new(NavMode::Sidebar),
             sidebar_hidden: RwSignal::new(panel::was_hidden()),
             note_panel: RwSignal::new(note_panel::was_open()),
+            context_tray: RwSignal::new(Vec::new()),
+            context_open: RwSignal::new(false),
+            context_changes: RwSignal::new(0),
             find_bar: RwSignal::new(0),
             focus_mode: RwSignal::new(false),
             search_query: RwSignal::new(String::new()),

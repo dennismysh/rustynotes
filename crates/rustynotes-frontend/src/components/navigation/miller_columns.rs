@@ -8,9 +8,10 @@ use super::file_list::{on_note_opened, request_animation_frame, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
 use super::found::{follow_search, open_row, text_search};
 use super::tree::{contents, search, Query, Row};
+use crate::components::context_tray::PickButton;
 use crate::components::icon::{Icon, IconName};
 use crate::components::resizer::{Pane, Resizer};
-use crate::save;
+use crate::{context_tray, save};
 use crate::state::use_app_state;
 
 /// Focus the open folder in column `index`, or its first row.
@@ -106,6 +107,7 @@ fn Column(
                 }
             };
             match ev.key().as_str() {
+                "Enter" if ev.alt_key() => context_tray::toggle_notes(&state, &path.get_value()),
                 "Enter" | " " => activate(&path.get_value(), is_dir),
                 "ArrowDown" => focus(row.and_then(|r| r.next_element_sibling())),
                 "ArrowUp" => focus(row.and_then(|r| r.previous_element_sibling())),
@@ -134,6 +136,7 @@ fn Column(
                 aria-label=format!("{}: {}", if is_dir { "Folder" } else { "File" }, name)
             >
                 <span class="name" title=name.clone()>{name.clone()}</span>
+                <PickButton path=path.get_value() is_dir />
                 {is_dir.then(|| view! { <Icon name=IconName::ChevronRight /> })}
             </div>
         }

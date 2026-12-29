@@ -2,7 +2,7 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 
-use super::file_list::{move_cursor, move_to_note, row_at, row_id, FileList};
+use super::file_list::{move_cursor, move_to_note, pick_at, row_at, row_id, FileList};
 use super::filter::empty_message;
 use super::found::{follow_search, open_row, text_search, MatchSteps};
 use super::tree::{contents, flat_rows, path_steps, search, Query, Row};
@@ -130,6 +130,9 @@ pub fn Breadcrumb() -> impl IntoView {
         if ev.alt_key() {
             if let key @ ("ArrowDown" | "ArrowUp") = ev.key().as_str() {
                 rows.with_untracked(|rows| move_to_note(rows, cursor, key == "ArrowDown"));
+                ev.prevent_default();
+            } else if ev.key() == "Enter" {
+                rows.with_untracked(|rows| pick_at(&state, rows, cursor));
                 ev.prevent_default();
             }
             return;

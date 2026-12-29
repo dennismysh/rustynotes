@@ -101,6 +101,7 @@ fn MainView() -> impl IntoView {
     save::init_tree_refresh(&state);
     tab_bar::init_menu();
     crate::export::init_menu(&state);
+    crate::context_tray::init(&state);
 
     // The first frame already has the theme, and the folder and note of last time.
     if let Some(start) = tauri_ipc::start_info() {

@@ -168,6 +168,11 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .build(app)?,
         )
         .item(
+            &MenuItemBuilder::with_id("edit.copy-context", "Copy AI Context")
+                .accelerator("CmdOrCtrl+Alt+Shift+C")
+                .build(app)?,
+        )
+        .item(
             &MenuItemBuilder::with_id("edit.copy-formatted", "Copy Formatted")
                 .build(app)?,
         )
@@ -185,6 +190,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .separator()
         // Without its keys, which the page handles.
         .item(&MenuItemBuilder::with_id("window.focus", "Focus Mode").build(app)?)
+        .item(&MenuItemBuilder::with_id("window.context", "AI Context").build(app)?)
         .separator()
         .item(
             &MenuItemBuilder::with_id("window.close-tab", "Close Tab")
@@ -315,6 +321,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         "window.focus" => {
             emit_to_focused(app, "menu:focus-mode");
         }
+        "window.context" => {
+            emit_to_focused(app, "menu:context");
+        }
         "file.save" => {
             emit_to_focused(app, "menu:save");
         }
@@ -335,6 +344,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "edit.copy-linked" => {
             emit_to_focused(app, "menu:copy-linked");
+        }
+        "edit.copy-context" => {
+            emit_to_focused(app, "menu:copy-context");
         }
         "edit.copy-formatted" => {
             emit_to_focused(app, "menu:copy-formatted");

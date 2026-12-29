@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use web_sys::KeyboardEvent;
 
-use super::file_list::{move_cursor, on_note_opened, row_at, row_id, FileList};
+use super::file_list::{move_cursor, on_note_opened, pick_at, row_at, row_id, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
 use super::found::{follow_search, open_row, text_search};
 use super::tree::{matching_rows, tree_rows, Query, Row};
@@ -63,6 +63,11 @@ pub fn Sidebar() -> impl IntoView {
     };
 
     let on_tree_key = move |ev: KeyboardEvent| {
+        if ev.alt_key() && ev.key() == "Enter" {
+            rows.with_untracked(|rows| pick_at(&state, rows, cursor));
+            ev.prevent_default();
+            return;
+        }
         if ev.meta_key() || ev.ctrl_key() || ev.alt_key() {
             return;
         }

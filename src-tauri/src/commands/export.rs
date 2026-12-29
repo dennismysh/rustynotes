@@ -3,7 +3,7 @@ use std::path::Path;
 use arboard::Clipboard;
 
 use crate::export::{docx, html};
-use crate::export::links::{self, Copied};
+use crate::export::links::{self, Copied, Picked, Sizes};
 use crate::markdown_parser;
 
 /// Save the note as a web page. Returns how many of its images were not found.
@@ -60,6 +60,29 @@ pub fn copy_with_linked_notes(
         links::with_linked_notes(&markdown, note_path.as_deref().map(Path::new), folder.as_deref().map(Path::new));
     set_text(&text)?;
     Ok(copied)
+}
+
+#[tauri::command(async)]
+pub fn context_sizes(notes: Vec<Picked>, folder: Option<String>) -> Sizes {
+    links::together(&notes, folder.as_deref().map(Path::new)).2
+}
+
+/// Copy the notes in the context tray. If none can be read, the clipboard stays
+/// as it is.
+#[tauri::command(async)]
+pub fn copy_context(notes: Vec<Picked>, folder: Option<String>) -> Result<Copied, String> {
+    let (text, copied, _) = links::together(&notes, folder.as_deref().map(Path::new));
+    if !copied.notes.is_empty() {
+        set_text(&text)?;
+    }
+    Ok(copied)
+}
+
+/// The paths of the notes that `notes` link to.
+#[tauri::command(async)]
+pub fn context_links(notes: Vec<Picked>, folder: String) -> Vec<String> {
+    let found = links::linked_from(&notes, Path::new(&folder));
+    found.iter().map(|path| path.to_string_lossy().into_owned()).collect()
 }
 
 /// Copy as formatted text, with the markdown for apps that take only text.
