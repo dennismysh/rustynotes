@@ -2,7 +2,7 @@
 //! them. The keys are written as on a Mac, the only place the app ships. No DOM.
 //!
 //! Nothing here handles a key. That is done in `src-tauri/src/menu.rs`,
-//! `save.rs`, `toolbar.rs`, `components/review_view.rs`, `components/history_view.rs`, `components/navigation/` and the `keys.rs` of each
+//! `src-tauri/src/capture.rs`, `save.rs`, `toolbar.rs`, `components/review_view.rs`, `components/history_view.rs`, `components/navigation/` and the `keys.rs` of each
 //! editor, so change this list along with them.
 
 pub struct Group {
@@ -21,6 +21,10 @@ pub struct Shortcut {
 const fn s(action: &'static str, keys: &'static [&'static str]) -> Shortcut {
     Shortcut { action, keys }
 }
+
+/// In a group of its own, as its keys can be changed in Settings.
+pub const CAPTURE: &str = "Save a thought to your notes";
+pub const CAPTURE_GROUP: &str = "From any app";
 
 pub const GROUPS: &[Group] = &[
     Group {
@@ -234,9 +238,9 @@ pub const GROUPS: &[Group] = &[
 
 /// Whether every word of `query` is in what the shortcut does, where it works
 /// or its keys, which can be spelled out, as in "cmd shift".
-pub fn matches(group: &Group, shortcut: &Shortcut, query: &str) -> bool {
-    let mut text = format!("{} {}", group.title, shortcut.action);
-    for keys in shortcut.keys {
+pub fn matches(title: &str, action: &str, keys: &[&str], query: &str) -> bool {
+    let mut text = format!("{title} {action}");
+    for keys in keys {
         text.push(' ');
         text.push_str(keys);
         text.push(' ');
@@ -258,7 +262,7 @@ pub fn matches(group: &Group, shortcut: &Shortcut, query: &str) -> bool {
         }
     }
     let text = text.to_lowercase();
-    let is_key = |word: &str| shortcut.keys.iter().any(|keys| keys.to_lowercase().contains(word));
+    let is_key = |word: &str| keys.iter().any(|keys| keys.to_lowercase().contains(word));
     // One letter is a key, not a part of some word.
     query.to_lowercase().split_whitespace().all(|word| if word.chars().count() == 1 { is_key(word) } else { text.contains(word) })
 }
@@ -269,7 +273,7 @@ mod tests {
 
     fn found(query: &str) -> Vec<&'static str> {
         let all = GROUPS.iter().flat_map(|g| g.shortcuts.iter().map(move |s| (g, s)));
-        all.filter(|(g, s)| matches(g, s, query)).map(|(_, s)| s.action).collect()
+        all.filter(|(g, s)| matches(g.title, s.action, s.keys, query)).map(|(_, s)| s.action).collect()
     }
 
     #[test]

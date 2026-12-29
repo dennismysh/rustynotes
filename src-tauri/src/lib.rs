@@ -1,3 +1,6 @@
+mod capture;
+#[cfg(target_os = "macos")]
+mod capture_panel;
 mod commands;
 mod config;
 mod diagrams;
@@ -76,6 +79,21 @@ fn watch_folder(
     Ok(())
 }
 
+/// Whether there is any window but that of quick capture, hidden or not.
+fn has_windows(app: &tauri::AppHandle) -> bool {
+    app.webview_windows().keys().any(|label| label != capture::LABEL)
+}
+
+fn show_main_if_none(app: &tauri::AppHandle) {
+    if has_windows(app) {
+        return;
+    }
+    match commands::window_mgmt::create_main_window(app) {
+        Ok(main) => attach_drop_handler(&main),
+        Err(e) => eprintln!("main window: {e}"),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -93,7 +111,9 @@ pub fn run() {
                     app, path, &file_windows, &config_state,
                 );
             }
+            show_main_if_none(app);
         }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
             // Full screen is left to `full_screen.rs`.
             tauri_plugin_window_state::Builder::new()
@@ -103,8 +123,10 @@ pub fn run() {
                         | tauri_plugin_window_state::StateFlags::MAXIMIZED
                         | tauri_plugin_window_state::StateFlags::VISIBLE,
                 )
+                .with_denylist(&[capture::LABEL])
                 .build(),
         )
+        .manage(capture::Capture::default())
         .manage(WatcherState {
             _watcher: Mutex::new(None),
         })
@@ -117,6 +139,7 @@ pub fn run() {
         .manage(full_screen::Windows::default())
         .on_window_event(commands::unsaved::handle_window_event)
         .on_window_event(full_screen::handle_window_event)
+        .on_window_event(capture::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::fs::read_file,
             commands::fs::open_note,
@@ -136,6 +159,12 @@ pub fn run() {
             commands::config::save_view,
             commands::config::open_settings,
             commands::config::open_shortcuts,
+            commands::config::open_capture_settings,
+            capture::capture_ready,
+            capture::capture_info,
+            capture::save_capture,
+            capture::hide_capture,
+            capture::set_capture_shortcut,
             commands::export::export_file,
             commands::export::pictures_to_draw,
             commands::export::export_word,
@@ -182,6 +211,8 @@ pub fn run() {
                 let main = commands::window_mgmt::create_main_window(app.handle())?;
                 attach_drop_handler(&main);
             }
+
+            capture::start(app.handle());
 
             let app_handle = app.handle().clone();
 
@@ -264,6 +295,16 @@ pub fn run() {
         .run(|app, event| {
             if let tauri::RunEvent::Exit = &event {
                 full_screen::save(app);
+            }
+            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = &event {
+                if capture::keeps_running(app) {
+                    api.prevent_exit();
+                }
+            }
+            // A click on the Dock icon.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = &event {
+                show_main_if_none(app);
             }
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             if let tauri::RunEvent::Opened { urls } = &event {

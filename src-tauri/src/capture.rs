@@ -1,0 +1,255 @@
+//! Quick capture: a shortcut that works in every app opens a small window, and
+//! what is typed there goes at the end of a note.
+//!
+//! The window is made the first time it is needed, and only hidden after that,
+//! so it opens at once and keeps what wasn't saved. On a Mac the page is shown
+//! in a panel instead (see `capture_panel.rs`), and the app keeps running
+//! without windows so that the shortcut goes on working.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use rustynotes_common::{AppConfig, CaptureInfo};
+use tauri::{AppHandle, Emitter, EventTarget, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+use crate::commands::config::ConfigState;
+use crate::{config, history};
+
+pub const LABEL: &str = "capture";
+const NOTE_NAME: &str = "Inbox.md";
+pub const WIDTH: f64 = 560.0;
+pub const HEIGHT: f64 = 210.0;
+
+#[derive(Default)]
+pub struct Capture {
+    /// Why the shortcut doesn't work, if it doesn't.
+    problem: Mutex<Option<String>>,
+    /// The page has loaded, so the window can be shown.
+    ready: Mutex<bool>,
+}
+
+fn config(app: &AppHandle) -> AppConfig {
+    app.state::<ConfigState>().config.lock().unwrap().clone()
+}
+
+// ---- The shortcut ----
+
+/// Call once, when the app starts.
+pub fn start(app: &AppHandle) {
+    let problem = register(app, &config(app).capture_shortcut).err();
+    if let Some(problem) = &problem {
+        eprintln!("quick capture: {problem}");
+    }
+    *app.state::<Capture>().problem.lock().unwrap() = problem;
+}
+
+/// Have this shortcut open the window, and no other one.
+fn register(app: &AppHandle, shortcut: &str) -> Result<(), String> {
+    let shortcuts = app.global_shortcut();
+    shortcuts.unregister_all().map_err(|e| e.to_string())?;
+    if shortcut.is_empty() {
+        return Ok(());
+    }
+    let keys: Shortcut = shortcut.parse().map_err(|_| "This key can't be used".to_string())?;
+    let pressed = |app: &AppHandle, _: &Shortcut, event: tauri_plugin_global_shortcut::ShortcutEvent| {
+        if event.state == ShortcutState::Pressed {
+            toggle(app);
+        }
+    };
+    shortcuts.on_shortcut(keys, pressed).map_err(|e| {
+        eprintln!("quick capture: {e}");
+        "Another app uses this shortcut".to_string()
+    })
+}
+
+/// Use another shortcut from now on, or none if it is blank. If that doesn't
+/// work, the old one stays.
+#[tauri::command]
+pub fn set_capture_shortcut(app: AppHandle, shortcut: String) -> Result<(), String> {
+    let mut config = config(&app);
+    if let Err(e) = register(&app, &shortcut) {
+        let _ = register(&app, &config.capture_shortcut);
+        return Err(e);
+    }
+    *app.state::<Capture>().problem.lock().unwrap() = None;
+    config.capture_shortcut = shortcut;
+    config::save_config(&config)?;
+    *app.state::<ConfigState>().config.lock().unwrap() = config.clone();
+    let _ = app.emit("config-changed", config);
+    Ok(())
+}
+
+/// Whether the app stays when its last window is closed. Mac apps can, as
+/// their icon in the Dock brings them back.
+pub fn keeps_running(app: &AppHandle) -> bool {
+    cfg!(target_os = "macos") && !config(app).capture_shortcut.is_empty()
+}
+
+/// The hidden window doesn't keep the app running on its own.
+pub fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    let app = window.app_handle();
+    match event {
+        tauri::WindowEvent::CloseRequested { api, .. } if window.label() == LABEL => {
+            api.prevent_close();
+            hide(app);
+        }
+        tauri::WindowEvent::Destroyed => {
+            let others = app.webview_windows();
+            let is_last = others.keys().all(|label| label == LABEL || label == window.label());
+            if is_last && others.contains_key(LABEL) && !keeps_running(app) {
+                app.exit(0);
+            }
+        }
+        _ => {}
+    }
+}
+
+// ---- The window ----
+
+fn toggle(app: &AppHandle) {
+    if is_focused(app) {
+        hide(app);
+    } else {
+        show(app);
+    }
+}
+
+/// Call on the main thread, as for the ones below.
+pub fn show(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(LABEL) else {
+        // The page shows it once it has loaded.
+        let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("/capture".into()))
+            .title("Quick Capture")
+            .inner_size(WIDTH, HEIGHT)
+            .resizable(false)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .center()
+            .visible(false)
+            .build();
+        if let Err(e) = window {
+            eprintln!("quick capture: {e}");
+        }
+        return;
+    };
+    if !*app.state::<Capture>().ready.lock().unwrap() {
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    crate::capture_panel::show(&window);
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    let _ = window.emit_to(EventTarget::webview_window(LABEL), "capture-shown", ());
+}
+
+/// The app that was in front gets the keyboard back.
+pub fn hide(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = app;
+        crate::capture_panel::hide();
+    }
+    #[cfg(not(target_os = "macos"))]
+    if let Some(window) = app.get_webview_window(LABEL) {
+        let _ = window.hide();
+    }
+}
+
+pub fn is_focused(app: &AppHandle) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = app;
+        crate::capture_panel::is_focused()
+    }
+    #[cfg(not(target_os = "macos"))]
+    app.get_webview_window(LABEL).is_some_and(|window| window.is_focused().unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn capture_ready(app: AppHandle) {
+    *app.state::<Capture>().ready.lock().unwrap() = true;
+    show(&app);
+}
+
+#[tauri::command]
+pub fn hide_capture(app: AppHandle) {
+    hide(&app);
+}
+
+// ---- The note ----
+
+#[tauri::command(async)]
+pub fn capture_info(app: AppHandle) -> CaptureInfo {
+    let note = note(&config(&app)).map(|path| path.to_string_lossy().into_owned());
+    CaptureInfo { note, problem: app.state::<Capture>().problem.lock().unwrap().clone() }
+}
+
+/// Add `text` to the note, under the `time` that it was written.
+#[tauri::command(async)]
+pub fn save_capture(app: AppHandle, text: String, time: String) -> Result<(), String> {
+    let path = note(&config(&app)).ok_or("Choose a note to save to in Settings first")?;
+    let content = add(&path, &text, &time)?;
+    let path = path.to_string_lossy().into_owned();
+    // Or they would take it for a change by another program.
+    for label in app.webview_windows().into_keys().filter(|label| label != LABEL) {
+        let _ = app.emit_to(EventTarget::webview_window(label), "note-saved", (&path, &content));
+    }
+    Ok(())
+}
+
+fn note(config: &AppConfig) -> Option<PathBuf> {
+    if !config.capture_note.is_empty() {
+        return Some(PathBuf::from(&config.capture_note));
+    }
+    let folder = config.recent_folders.iter().map(Path::new).find(|folder| folder.is_dir())?;
+    // By the name that it has in the list of notes, as a Mac takes `inbox.md`
+    // for the same file.
+    let names = fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.file_name());
+    let names: Vec<_> = names.filter(|name| name.eq_ignore_ascii_case(NOTE_NAME)).collect();
+    let name = names.iter().find(|name| *name == NOTE_NAME).or(names.first());
+    Some(folder.join(name.map_or(NOTE_NAME.as_ref(), |name| name.as_os_str())))
+}
+
+fn add(path: &Path, text: &str, time: &str) -> Result<String, String> {
+    if !path.parent().is_some_and(Path::is_dir) {
+        return Err(format!("The folder of {} isn't there", path.display()));
+    }
+    // Without the empty lines around it, but with any indent of the first line.
+    let start = text.len() - text.trim_start().len();
+    let start = text[..start].rfind('\n').map_or(0, |at| at + 1);
+    let entry = format!("## {time}\n\n{}\n", text[start..].trim_end());
+    let title = path.file_stem().unwrap_or_default().to_string_lossy();
+    history::append(path, &entry, &format!("# {title}\n")).map_err(|e| format!("Could not save: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_to_the_inbox_of_the_last_folder_unless_told_otherwise() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().to_str().unwrap().to_owned();
+        let mut config = AppConfig::default();
+        assert_eq!(note(&config), None);
+        config.recent_folders = vec![format!("{folder}/gone"), folder];
+        assert_eq!(note(&config), Some(dir.path().join("Inbox.md")));
+        fs::write(dir.path().join("inbox.md"), "").unwrap();
+        assert_eq!(note(&config), Some(dir.path().join("inbox.md")));
+        config.capture_note = "/notes/Ideas.md".into();
+        assert_eq!(note(&config), Some(PathBuf::from("/notes/Ideas.md")));
+    }
+
+    #[test]
+    fn a_shortcut_is_read_as_the_settings_write_it() {
+        for keys in [rustynotes_common::default_capture_shortcut().as_str(), "Alt+Space", "Ctrl+Shift+F5"] {
+            assert!(keys.parse::<Shortcut>().is_ok(), "{keys}");
+        }
+    }
+}

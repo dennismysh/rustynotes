@@ -3,6 +3,7 @@ use leptos_router::components::*;
 use leptos_router::path;
 use rustynotes_common::{AppConfig, EditorMode, NavMode};
 
+use crate::components::capture_window::CaptureWindow;
 use crate::components::copy_code::CopyCode;
 use crate::components::find_bar::FindBar;
 use crate::components::focus::FocusShades;
@@ -85,6 +86,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("") view=MainView />
                     <Route path=path!("/settings") view=SettingsView />
                     <Route path=path!("/file") view=SingleFileView />
+                    <Route path=path!("/capture") view=CaptureWindow />
                 </Routes>
             </main>
         </Router>

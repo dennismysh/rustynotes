@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use rustynotes_common::{
-    AppConfig, EditorMode, FileNode, NavMode, NoteMatches, OpenedNote, RememberedList, SearchResults, StartNote, Version, WriteOutcome,
+    AppConfig, CaptureInfo, EditorMode, FileNode, NavMode, NoteMatches, OpenedNote, RememberedList, SearchResults, StartNote, Version, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -310,6 +310,58 @@ pub async fn open_shortcuts() -> Result<(), String> {
 }
 
 // ---------------------------------------------------------------------------
+// Quick capture
+// ---------------------------------------------------------------------------
+
+pub async fn capture_info() -> Result<CaptureInfo, String> {
+    let val = tauri_invoke_no_args("capture_info").await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("capture_info deser: {e}"))
+}
+
+/// Add `text` to the note for quick capture. `time` goes above it.
+pub async fn save_capture(text: &str, time: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        text: &'a str,
+        time: &'a str,
+    }
+    tauri_invoke("save_capture", &Args { text, time }).await?;
+    Ok(())
+}
+
+/// Blank turns quick capture off.
+pub async fn set_capture_shortcut(shortcut: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        shortcut: &'a str,
+    }
+    tauri_invoke("set_capture_shortcut", &Args { shortcut }).await?;
+    Ok(())
+}
+
+fn run_command(cmd: &'static str) {
+    leptos::task::spawn_local(async move {
+        if let Err(e) = tauri_invoke_no_args(cmd).await {
+            web_sys::console::error_1(&format!("{cmd}: {e}").into());
+        }
+    });
+}
+
+/// Tell the backend that the page can be shown.
+pub fn capture_ready() {
+    run_command("capture_ready");
+}
+
+pub fn hide_capture() {
+    run_command("hide_capture");
+}
+
+/// Open the settings window at quick capture.
+pub fn open_capture_settings() {
+    run_command("open_capture_settings");
+}
+
+// ---------------------------------------------------------------------------
 // Export, copy and print commands
 // ---------------------------------------------------------------------------
 
@@ -520,6 +572,24 @@ pub async fn open_folder_dialog() -> Result<Option<String>, String> {
     } else {
         Ok(val.as_string())
     }
+}
+
+/// Have the person pick a note. The dialog starts at `current`.
+pub async fn open_note_dialog(current: &str) -> Result<Option<String>, String> {
+    #[derive(Serialize)]
+    struct Filter {
+        name: &'static str,
+        extensions: [&'static str; 2],
+    }
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Options<'a> {
+        default_path: &'a str,
+        filters: [Filter; 1],
+    }
+    let filters = [Filter { name: "Markdown", extensions: ["md", "markdown"] }];
+    let options = serde_wasm_bindgen::to_value(&Options { default_path: current, filters }).map_err(|e| e.to_string())?;
+    Ok(dialog_call("open", &options).await?.as_string())
 }
 
 pub async fn save_file_dialog(default_name: &str) -> Result<Option<String>, String> {

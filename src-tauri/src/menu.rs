@@ -4,6 +4,7 @@ use tauri::{
 };
 
 use crate::commands::config::ConfigState;
+use crate::commands::window_mgmt::push_recent;
 
 /// Build the full application menu from the current config state.
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::Menu<R>> {
@@ -117,6 +118,9 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .accelerator("CmdOrCtrl+Shift+O")
                 .build(app)?,
         )
+        .separator()
+        // Without its keys, which work in every app.
+        .item(&MenuItemBuilder::with_id("file.capture", "Quick Capture").build(app)?)
         .separator()
         .item(&open_recent)
         .separator()
@@ -260,6 +264,12 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
                 .get(idx)
                 .cloned();
             if let Some(folder) = folder {
+                if !crate::has_windows(app) {
+                    let config_state = app.state::<ConfigState>();
+                    push_recent(&mut config_state.config.lock().unwrap().recent_folders, folder, 10);
+                    crate::show_main_if_none(app);
+                    return;
+                }
                 let _ = app.emit(
                     "open-folder-with-file",
                     serde_json::json!({ "folder": folder, "file": "" }),
@@ -269,7 +279,14 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         return;
     }
 
+    // The app may still be there for quick capture only.
+    if matches!(id, "file.new" | "file.new-tab" | "file.open-folder") && !crate::has_windows(app) {
+        crate::show_main_if_none(app);
+        return;
+    }
+
     match id {
+        "file.capture" => crate::capture::show(app),
         "file.new" => {
             emit_to_focused(app, "menu:new-file");
         }
@@ -283,6 +300,10 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
             emit_to_focused(app, "menu:new-tab");
         }
         "window.close-tab" | "window.close" => {
+            if crate::capture::is_focused(app) {
+                crate::capture::hide(app);
+                return;
+            }
             let Some((label, window)) = focused_window(app) else { return };
             // The other windows have no tabs.
             if id == "window.close-tab" && label == "main" {
