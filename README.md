@@ -46,6 +46,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+Shift+O | Open folder |
 | Cmd+S | Save |
 | Cmd+K | Search the names and text of your notes |
+| Cmd+G / Cmd+Shift+G | Next / previous match |
 | Cmd+Shift+C | Copy the selection or note as Markdown |
 | Cmd+P | Print or save as PDF |
 | Cmd+, | Settings |

@@ -57,6 +57,8 @@ pub const GROUPS: &[Group] = &[
         note: "Not in a window that shows a single file.",
         shortcuts: &[
             s("Search notes", &["⌘K"]),
+            s("Next match in your notes", &["⌘G"]),
+            s("Previous match in your notes", &["⇧⌘G"]),
             s("Settings", &["⌘,"]),
             s("Hide or show the sidebar or Miller columns", &["⌘\\"]),
             s("Browse files in the sidebar", &["⇧⌘1"]),
@@ -69,6 +71,7 @@ pub const GROUPS: &[Group] = &[
         note: "While the list or its search box has the keyboard.",
         shortcuts: &[
             s("Previous or next file", &["↑", "↓"]),
+            s("First match in the next or previous file", &["⌥↓", "⌥↑"]),
             s("Open file or folder", &["↩"]),
             s("Go into folder", &["→"]),
             s("Go back out", &["←"]),

@@ -6,11 +6,14 @@ use std::cell::Cell;
 use gloo_timers::callback::Timeout;
 use leptos::prelude::*;
 use rustynotes_common::SearchResults;
+use wasm_bindgen::prelude::*;
+use web_sys::KeyboardEvent;
 
 use super::file_list::move_cursor;
 use super::tree::Row;
+use crate::components::icon::{Icon, IconName};
 use crate::save;
-use crate::state::{AppState, Place};
+use crate::state::{use_app_state, AppState, Matches, Place};
 use crate::tauri_ipc;
 
 /// How long to wait for more typing before searching.
@@ -113,7 +116,7 @@ fn rows_of(results: &SearchResults, folder: &str, query: &str) -> Vec<Row> {
         rows.push(row(name.into(), key("note"), 0, location.into(), Found::Note(first.clone())));
         for place in lines {
             let text = place.text.trim().to_owned();
-            rows.push(row(text, key(&place.line.to_string()), 1, String::new(), Found::Line(place)));
+            rows.push(row(text, line_key(&place), 1, String::new(), Found::Line(place)));
         }
         if note.more > 0 {
             let lines = if note.more == 1 { "line" } else { "lines" };
@@ -193,8 +196,35 @@ pub fn text_search(state: &AppState, query: Signal<String>, folder: Signal<Optio
     TextSearch { rows, busy }
 }
 
-/// While searching, keep the cursor on a row that is there.
-pub fn keep_cursor(rows: Memo<Vec<Row>>, cursor: RwSignal<Option<String>>, searching: Signal<bool>) {
+/// What `Row::path` is for a line.
+fn line_key(place: &Place) -> String {
+    format!("{}#{}", place.path, place.line)
+}
+
+/// While searching, keep the cursor on a row that is there, and in step with
+/// the match that is open.
+pub fn follow_search(state: &AppState, rows: Memo<Vec<Row>>, cursor: RwSignal<Option<String>>, searching: Signal<bool>) {
+    let matches = state.matches;
+    let places = Memo::new(move |_| {
+        let line = |row: &Row| match &row.found {
+            Some(Found::Line(place)) => Some(place.clone()),
+            _ => None,
+        };
+        rows.with(|rows| rows.iter().filter_map(line).collect::<Vec<_>>())
+    });
+    Effect::new(move || {
+        // The breadcrumb's menu closes when a note opens. Its matches stay.
+        if !searching.get() {
+            return;
+        }
+        let places = places.get();
+        matches.update(|matches| {
+            let old = matches.at.and_then(|at| matches.places.get(at)).map(line_key);
+            matches.at = places.iter().position(|place| Some(line_key(place)) == old);
+            matches.opened &= matches.at.is_some();
+            matches.places = places;
+        });
+    });
     Effect::new(move || {
         rows.with(|rows| {
             let is_there = cursor.with_untracked(|c| rows.iter().any(|row| Some(&row.path) == c.as_ref()));
@@ -204,13 +234,117 @@ pub fn keep_cursor(rows: Memo<Vec<Row>>, cursor: RwSignal<Option<String>>, searc
             }
         });
     });
+    // The user moved the cursor to a line.
+    Effect::new(move || {
+        let Some(key) = cursor.get() else { return };
+        let (at, now) = matches.with_untracked(|m| (m.places.iter().position(|p| line_key(p) == key), m.at));
+        if at.is_some() && at != now {
+            matches.update(|matches| (matches.at, matches.opened) = (at, false));
+        }
+    });
+    // A match was opened some other way.
+    Effect::new(move || {
+        let key = matches.with(|m| m.at.filter(|_| m.opened).and_then(|at| m.places.get(at)).map(line_key));
+        if searching.get_untracked() && key.is_some() && cursor.with_untracked(|c| *c != key) {
+            cursor.set(key);
+        }
+    });
+}
+
+/// The match after the one at `at`, or before it, going round at the ends.
+fn next(matches: &Matches, forward: bool) -> Option<usize> {
+    let count = matches.places.len();
+    if count == 0 {
+        return None;
+    }
+    Some(match matches.at {
+        Some(at) if !matches.opened => at,
+        Some(at) => (at + if forward { 1 } else { count - 1 }) % count,
+        None if forward => 0,
+        None => count - 1,
+    })
+}
+
+/// Open the next or previous match, which can be in another note.
+fn step(state: &AppState, forward: bool) {
+    let next = state.matches.with_untracked(|m| next(m, forward).map(|at| (at, m.places[at].clone())));
+    if let Some((at, place)) = next {
+        state.matches.update(|matches| (matches.at, matches.opened) = (Some(at), true));
+        save::open_at(state, place);
+    }
+}
+
+/// Cmd+G and Shift+Cmd+G go through the matches wherever the keyboard is. The
+/// find bar in Source has the same keys, and gets them while it is open.
+pub fn init_match_keys(state: &AppState) {
+    let state = *state;
+    let mac = tauri_ipc::is_mac();
+    let handler = Closure::<dyn Fn(KeyboardEvent)>::new(move |event: KeyboardEvent| {
+        let modifier = if mac { event.meta_key() } else { event.ctrl_key() };
+        if !modifier || event.alt_key() || event.key().to_lowercase() != "g" {
+            return;
+        }
+        let find_bar = document().query_selector("input[name=find]").ok().flatten();
+        if find_bar.is_none() && state.matches.with_untracked(|m| !m.places.is_empty()) {
+            event.prevent_default();
+            event.stop_propagation();
+            step(&state, !event.shift_key());
+        }
+    });
+    let callback = handler.as_ref().unchecked_ref();
+    // Before the editors see the key.
+    let _ = window().add_event_listener_with_callback_and_bool("keydown", callback, true);
+    handler.forget();
+}
+
+/// How many lines match, and buttons to go through them.
+#[component]
+pub fn MatchSteps() -> impl IntoView {
+    let state = use_app_state();
+    let matches = state.matches;
+    let shortcuts = if tauri_ipc::is_mac() { ["\u{21e7}\u{2318}G", "\u{2318}G"] } else { ["Ctrl+Shift+G", "Ctrl+G"] };
+    let count = move || {
+        matches.with(|m| match (m.at, m.places.len()) {
+            (Some(at), count) => format!("{} of {count}", at + 1),
+            (None, 1) => "1 line".to_owned(),
+            (None, count) => format!("{count} lines"),
+        })
+    };
+    let button = move |label: &'static str, shortcut: &str, icon, forward| {
+        view! {
+            <button
+                title=format!("{label} ({shortcut})")
+                aria-label=label
+                // The keyboard stays where it is.
+                on:mousedown=|event| event.prevent_default()
+                on:click=move |_| step(&state, forward)
+            >
+                <Icon name=icon />
+            </button>
+        }
+    };
+    view! {
+        <Show when=move || matches.with(|m| !m.places.is_empty())>
+            <div class="match-steps">
+                <span role="status">{count}</span>
+                {button("Previous match", shortcuts[0], IconName::ChevronUp, false)}
+                {button("Next match", shortcuts[1], IconName::ChevronDown, true)}
+            </div>
+        </Show>
+    }
 }
 
 /// Open the note of a row that isn't a folder.
 pub fn open_row(state: &AppState, row: Row) {
     match row.found {
         None => save::guard_file_switch(state, row.path),
-        Some(Found::Note(place) | Found::Line(place)) => save::open_at(state, place),
+        Some(Found::Note(place) | Found::Line(place)) => {
+            state.matches.update(|matches| {
+                matches.at = matches.places.iter().position(|other| *other == place);
+                matches.opened = true;
+            });
+            save::open_at(state, place);
+        }
         Some(Found::Label) => {}
     }
 }
@@ -258,5 +392,19 @@ mod tests {
         assert_eq!(rows[1].location, "a");
         let paths: std::collections::HashSet<_> = rows.iter().map(|r| &r.path).collect();
         assert_eq!(paths.len(), rows.len());
+    }
+
+    #[test]
+    fn goes_round_the_matches() {
+        let place = |line| Place { path: "/n/a.md".into(), line, text: "one".into(), query: "one".into() };
+        let after = |at, opened, forward| {
+            next(&Matches { places: vec![place(1), place(2), place(3)], at, opened }, forward)
+        };
+        assert_eq!((after(None, false, true), after(None, false, false)), (Some(0), Some(2)));
+        // The cursor is on it, but it isn't open yet.
+        assert_eq!(after(Some(1), false, true), Some(1));
+        assert_eq!((after(Some(1), true, true), after(Some(1), true, false)), (Some(2), Some(0)));
+        assert_eq!((after(Some(2), true, true), after(Some(0), true, false)), (Some(0), Some(2)));
+        assert_eq!(next(&Matches::default(), true), None);
     }
 }

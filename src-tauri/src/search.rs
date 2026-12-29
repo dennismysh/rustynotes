@@ -9,8 +9,11 @@ use rustynotes_common::{LineMatch, NoteMatches, SearchResults};
 use crate::fs_ops;
 
 const MAX_NOTES: usize = 100;
-/// Listed for each note.
-const MAX_LINES: usize = 5;
+/// Listed for one note.
+const MAX_LINES: usize = 100;
+/// Listed in all, but each note gets `MIN_LINES` even so.
+const MAX_TOTAL: usize = 1000;
+const MIN_LINES: usize = 5;
 
 /// What to look for: words that must all be in a line, in any order and in
 /// either case.
@@ -89,6 +92,13 @@ pub fn search(folder: &Path, query: &str, open: Option<(&Path, &str)>) -> Search
     exact.append(&mut others);
     let more = exact.len() > MAX_NOTES;
     exact.truncate(MAX_NOTES);
+    let mut left = MAX_TOTAL;
+    for note in &mut exact {
+        let listed = note.lines.len().min(left.max(MIN_LINES));
+        note.more += note.lines.len() - listed;
+        note.lines.truncate(listed);
+        left = left.saturating_sub(listed);
+    }
     SearchResults { notes: exact, more }
 }
 
@@ -166,5 +176,10 @@ mod tests {
         let dir = folder(&names.iter().map(|name| (name.as_str(), "word")).collect::<Vec<_>>());
         let found = search(dir.path(), "word", None);
         assert_eq!((found.notes.len(), found.more), (MAX_NOTES, true));
+
+        let long = "word\n".repeat(MAX_LINES);
+        let dir = folder(&names[..20].iter().map(|name| (name.as_str(), long.as_str())).collect::<Vec<_>>());
+        let last = search(dir.path(), "word", None).notes.pop().unwrap();
+        assert_eq!((last.lines.len(), last.more), (MIN_LINES, MAX_LINES - MIN_LINES));
     }
 }

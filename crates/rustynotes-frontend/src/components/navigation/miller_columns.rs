@@ -6,7 +6,7 @@ use web_sys::{HtmlElement, KeyboardEvent};
 
 use super::file_list::{on_note_opened, request_animation_frame, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
-use super::found::{keep_cursor, open_row, text_search};
+use super::found::{follow_search, open_row, text_search};
 use super::tree::{contents, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save;
@@ -182,7 +182,7 @@ pub fn MillerColumns() -> impl IntoView {
         in_notes.rows.with(|found| rows.extend_from_slice(found));
         rows
     });
-    keep_cursor(found, cursor, filtering.into());
+    follow_search(&state, found, cursor, filtering.into());
     // Opening a note from the matches opens its folders too, but the panel keeps
     // its width until the columns are back, so that the note doesn't move.
     let is_wide = Memo::new(move |was: Option<&bool>| match was {

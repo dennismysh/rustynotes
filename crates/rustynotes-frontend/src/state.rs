@@ -43,6 +43,16 @@ pub struct Place {
     pub query: String,
 }
 
+/// The lines that the last search found, to go through one by one.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Matches {
+    pub places: Vec<Place>,
+    /// The one to go on from.
+    pub at: Option<usize>,
+    /// Whether the note was opened there, and not just the cursor put on it.
+    pub opened: bool,
+}
+
 /// Gives the selected part of the note as markdown.
 pub type Selected = std::rc::Rc<dyn Fn() -> Option<String>>;
 
@@ -68,6 +78,8 @@ pub struct AppState {
     /// with `save::open_at`. It lasts until the note is edited, so that another
     /// editor mode starts at the same place.
     pub place: RwSignal<Option<Place>>,
+    /// Go through them with `navigation::step`.
+    pub matches: RwSignal<Matches>,
     pub is_dirty: RwSignal<bool>,
     pub rendered_html: RwSignal<String>,
     pub app_config: RwSignal<Option<AppConfig>>,
@@ -106,6 +118,7 @@ impl AppState {
             active_file_content: RwSignal::new(String::new()),
             editor_mode: RwSignal::new(EditorMode::Wysiwyg),
             place: RwSignal::new(None),
+            matches: RwSignal::new(Matches::default()),
             is_dirty: RwSignal::new(false),
             rendered_html: RwSignal::new(String::new()),
             app_config: RwSignal::new(None),

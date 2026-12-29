@@ -3,7 +3,7 @@ use web_sys::KeyboardEvent;
 
 use super::file_list::{move_cursor, on_note_opened, row_at, row_id, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
-use super::found::{keep_cursor, open_row, text_search};
+use super::found::{follow_search, open_row, text_search};
 use super::tree::{matching_rows, tree_rows, Query, Row};
 use crate::state::use_app_state;
 
@@ -32,7 +32,7 @@ pub fn Sidebar() -> impl IntoView {
         in_notes.rows.with(|found| rows.extend_from_slice(found));
         rows
     });
-    keep_cursor(rows, cursor, filtering.into());
+    follow_search(&state, rows, cursor, filtering.into());
 
     on_note_opened(&state, move |folders, note| {
         if !folders.is_empty() {

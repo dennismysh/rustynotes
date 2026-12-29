@@ -8,6 +8,6 @@ pub mod sidebar;
 mod tree;
 
 pub use breadcrumb::Breadcrumb;
-pub use found::marks;
+pub use found::{init_match_keys, marks};
 pub use miller_columns::MillerColumns;
 pub use sidebar::Sidebar;

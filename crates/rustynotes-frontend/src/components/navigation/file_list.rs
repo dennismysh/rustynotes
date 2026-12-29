@@ -73,6 +73,25 @@ pub fn move_cursor(
     true
 }
 
+/// Move the cursor past the other lines of the note it is on, to the first one
+/// found in the next note, or in the one before.
+pub fn move_to_note(rows: &[Row], cursor: RwSignal<Option<String>>, down: bool) {
+    let at = cursor.with_untracked(|c| rows.iter().position(|r| Some(&r.path) == c.as_ref()));
+    let is_note = |row: &Row| !row.is_dir && !matches!(row.found, Some(Found::Label | Found::Line(_)));
+    let start = |at: usize| (0..=at).rev().find(|index| is_note(&rows[*index]));
+    let to = match at {
+        Some(at) if down => (at + 1..rows.len()).find(|index| is_note(&rows[*index])),
+        Some(at) => start(at).and_then(|own| own.checked_sub(1)).and_then(start),
+        None => (0..rows.len()).find(|index| is_note(&rows[*index])),
+    };
+    let Some(to) = to else { return };
+    // The name above found lines is skipped.
+    let to = if matches!(rows[to].found, Some(Found::Note(_))) { to + 1 } else { to };
+    if let Some(row) = rows.get(to) {
+        cursor.set(Some(row.path.clone()));
+    }
+}
+
 /// The row that the cursor is on.
 pub fn row_at(rows: &[Row], cursor: RwSignal<Option<String>>) -> Option<Row> {
     cursor.with_untracked(|c| rows.iter().find(|r| Some(&r.path) == c.as_ref()).cloned())
@@ -226,6 +245,31 @@ mod tests {
             location: String::new(),
             found: None,
         }
+    }
+
+    #[test]
+    fn skips_to_another_note() {
+        let owner = Owner::new();
+        owner.set();
+        let place = crate::state::Place { path: String::new(), line: 0, text: String::new(), query: String::new() };
+        let found = |name: &str, found| Row { found: Some(found), ..row(name, false) };
+        let line = |name| found(name, Found::Line(place.clone()));
+        let note = |name| found(name, Found::Note(place.clone()));
+        let rows = [
+            row("folder", true),
+            row("a.md", false),
+            found("label", Found::Label),
+            note("b"), line("b1"), line("b2"),
+            note("c"), line("c1"), line("c2"),
+        ];
+        let cursor = RwSignal::new(Some("a.md".to_string()));
+        let press = |down| {
+            move_to_note(&rows, cursor, down);
+            cursor.get_untracked().unwrap()
+        };
+        assert_eq!([press(true), press(true), press(true)], ["b1", "c1", "c1"]);
+        cursor.set(Some("c2".into()));
+        assert_eq!([press(false), press(false), press(false)], ["b1", "a.md", "a.md"]);
     }
 
     #[test]

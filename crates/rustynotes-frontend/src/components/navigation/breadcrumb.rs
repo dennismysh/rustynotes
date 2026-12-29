@@ -2,13 +2,13 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 
-use super::file_list::{move_cursor, row_at, row_id, FileList};
+use super::file_list::{move_cursor, move_to_note, row_at, row_id, FileList};
 use super::filter::empty_message;
-use super::found::{keep_cursor, open_row, text_search};
+use super::found::{follow_search, open_row, text_search, MatchSteps};
 use super::tree::{contents, flat_rows, path_steps, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save::{self, FILTER_INPUT_ID};
-use crate::state::use_app_state;
+use crate::state::{use_app_state, Matches};
 
 /// The open menu: the folder it lists, and how far from the left it is.
 #[derive(Clone, PartialEq)]
@@ -38,7 +38,9 @@ pub fn Breadcrumb() -> impl IntoView {
 
     let folder = Signal::derive(move || menu.with(|m| m.as_ref().map(|m| m.folder.clone())));
     let in_notes = text_search(&state, query.into(), folder);
-    let searching = Signal::derive(move || query.with(|q| !q.trim().is_empty()));
+    let searching = Signal::derive(move || {
+        menu.with(Option::is_some) && query.with(|q| !q.trim().is_empty())
+    });
     let rows = Memo::new(move |_| {
         let Some(Menu { folder, .. }) = menu.get() else { return Vec::new() };
         let query = query.with(|q| Query::new(q));
@@ -54,7 +56,7 @@ pub fn Breadcrumb() -> impl IntoView {
             }
         })
     });
-    keep_cursor(rows, cursor, searching);
+    follow_search(&state, rows, cursor, searching);
 
     let first_row = move || rows.with_untracked(|r| r.first().map(|r| r.path.clone()));
 
@@ -78,6 +80,7 @@ pub fn Breadcrumb() -> impl IntoView {
             return;
         }
         menu.set(None);
+        state.matches.set(Matches::default());
         if show_search.get_untracked() {
             show_search.set(false);
         }
@@ -112,13 +115,23 @@ pub fn Breadcrumb() -> impl IntoView {
             let left = menu.with_untracked(|m| m.as_ref().map_or(0, |m| m.left));
             show_folder(row.path, left, None);
         } else {
+            // With the menu closed, Cmd+G still goes through them.
+            let matches = state.matches.get_untracked();
             close();
+            state.matches.set(matches);
             open_row(&state, row);
         }
     };
 
     let on_key = move |ev: KeyboardEvent| {
-        if ev.is_composing() || ev.meta_key() || ev.ctrl_key() || ev.alt_key() {
+        if ev.is_composing() || ev.meta_key() || ev.ctrl_key() {
+            return;
+        }
+        if ev.alt_key() {
+            if let key @ ("ArrowDown" | "ArrowUp") = ev.key().as_str() {
+                rows.with_untracked(|rows| move_to_note(rows, cursor, key == "ArrowDown"));
+                ev.prevent_default();
+            }
             return;
         }
         let row = rows.with_untracked(|rows| row_at(rows, cursor));
@@ -251,6 +264,9 @@ pub fn Breadcrumb() -> impl IntoView {
                             on:keydown=on_key
                         />
                     </div>
+                    <Show when=move || searching.get()>
+                        <MatchSteps />
+                    </Show>
                     <Show
                         when=move || rows.with(|r| !r.is_empty())
                         fallback=move || view! { <div class="file-list-empty">{empty_message}</div> }
