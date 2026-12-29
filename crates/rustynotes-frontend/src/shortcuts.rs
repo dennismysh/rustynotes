@@ -73,6 +73,15 @@ pub const GROUPS: &[Group] = &[
         ],
     },
     Group {
+        title: "Resizing panes",
+        note: "Drag the edge between two panes, or press ⇥ until it has the keyboard.",
+        shortcuts: &[
+            s("Move the edge", &["←", "→", "↑", "↓"]),
+            s("Smallest or largest size", &["Home", "End"]),
+            s("Back to the usual size", &["↩", "double click"]),
+        ],
+    },
+    Group {
         title: "File list",
         note: "While the list or its search box has the keyboard.",
         shortcuts: &[

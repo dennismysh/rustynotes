@@ -40,7 +40,6 @@ pub enum UpdateError {
     NetworkError(String),
     ApiError(String),
     ParseError(String),
-    AssetNotFound,
     VersionParseError(String),
     DownloadFailed(String),
     DmgMountFailed(String),
@@ -55,7 +54,6 @@ impl fmt::Display for UpdateError {
             Self::NetworkError(_) => write!(f, "Couldn\u{2019}t reach GitHub \u{2014} check your connection"),
             Self::ApiError(_) => write!(f, "GitHub API error \u{2014} try again later"),
             Self::ParseError(_) => write!(f, "Unexpected response from GitHub"),
-            Self::AssetNotFound => write!(f, "No macOS update found in this release"),
             Self::VersionParseError(_) => write!(f, "Invalid version format in release"),
             Self::DownloadFailed(_) => write!(f, "Download failed \u{2014} check your connection"),
             Self::DmgMountFailed(_) => write!(f, "Couldn\u{2019}t open the update file"),
@@ -69,7 +67,7 @@ impl fmt::Display for UpdateError {
 impl std::error::Error for UpdateError {}
 
 /// Check GitHub Releases for a newer version.
-/// Returns `Ok(None)` if up to date, `Ok(Some(info))` if update available,
+/// Returns `Ok(None)` if there is nothing to install, `Ok(Some(info))` if update available,
 /// `Err(e)` if something went wrong.
 pub fn check_for_update() -> Result<Option<UpdateInfo>, UpdateError> {
     let url = format!(
@@ -91,6 +89,16 @@ pub fn check_for_update() -> Result<Option<UpdateInfo>, UpdateError> {
     let body: serde_json::Value =
         serde_json::from_str(&body_str).map_err(|e| UpdateError::ParseError(e.to_string()))?;
 
+    installable_update(&body, CURRENT_VERSION)
+}
+
+/// The update in a GitHub release, if it is newer than `current_version` and
+/// its DMG can be downloaded. A release is published some minutes before its
+/// build finishes, so a missing DMG means "not yet", not an error.
+fn installable_update(
+    body: &serde_json::Value,
+    current_version: &str,
+) -> Result<Option<UpdateInfo>, UpdateError> {
     let tag = body["tag_name"]
         .as_str()
         .ok_or_else(|| UpdateError::ParseError("missing tag_name".into()))?;
@@ -98,7 +106,7 @@ pub fn check_for_update() -> Result<Option<UpdateInfo>, UpdateError> {
 
     let remote = semver::Version::parse(remote_version)
         .map_err(|e| UpdateError::VersionParseError(e.to_string()))?;
-    let current = semver::Version::parse(CURRENT_VERSION)
+    let current = semver::Version::parse(current_version)
         .map_err(|e| UpdateError::VersionParseError(e.to_string()))?;
 
     if remote <= current {
@@ -109,15 +117,11 @@ pub fn check_for_update() -> Result<Option<UpdateInfo>, UpdateError> {
         .as_array()
         .ok_or_else(|| UpdateError::ParseError("missing assets array".into()))?;
 
-    let dmg_asset = assets
-        .iter()
-        .find(|a| {
-            a["name"]
-                .as_str()
-                .map(|n| n.ends_with(DMG_SUFFIX))
-                .unwrap_or(false)
-        })
-        .ok_or(UpdateError::AssetNotFound)?;
+    let Some(dmg_asset) = assets.iter().find(|a| {
+        a["state"] == "uploaded" && a["name"].as_str().is_some_and(|n| n.ends_with(DMG_SUFFIX))
+    }) else {
+        return Ok(None);
+    };
 
     let download_url = dmg_asset["browser_download_url"]
         .as_str()
@@ -310,6 +314,34 @@ mod tests {
         assert!(v.is_ok(), "CARGO_PKG_VERSION is not valid semver: {CURRENT_VERSION}");
     }
 
+    fn release(assets: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({ "tag_name": "v2.0.0", "assets": assets })
+    }
+
+    fn dmg(state: &str) -> serde_json::Value {
+        serde_json::json!({
+            "name": "RustyNotes-v2.0.0-macos-universal.dmg",
+            "state": state,
+            "browser_download_url": "https://example.com/update.dmg",
+        })
+    }
+
+    #[test]
+    fn test_release_without_a_finished_dmg_is_not_an_update() {
+        for assets in [serde_json::json!([]), serde_json::json!([dmg("open")])] {
+            assert!(installable_update(&release(assets), "1.0.0").unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn test_newer_release_with_dmg_is_an_update() {
+        let body = release(serde_json::json!([dmg("uploaded")]));
+        let info = installable_update(&body, "1.0.0").unwrap().unwrap();
+        assert_eq!(info.version, "2.0.0");
+        assert_eq!(info.download_url, "https://example.com/update.dmg");
+        assert!(installable_update(&body, "2.0.0").unwrap().is_none());
+    }
+
     #[test]
     fn test_update_error_display_network() {
         let err = UpdateError::NetworkError("connection refused".into());
@@ -337,7 +369,6 @@ mod tests {
             UpdateError::NetworkError("test".into()),
             UpdateError::ApiError("test".into()),
             UpdateError::ParseError("test".into()),
-            UpdateError::AssetNotFound,
             UpdateError::VersionParseError("test".into()),
             UpdateError::DownloadFailed("test".into()),
             UpdateError::DmgMountFailed("test".into()),

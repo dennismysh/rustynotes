@@ -4,6 +4,7 @@
 use leptos::prelude::*;
 
 use crate::components::icon::IconName;
+use crate::components::resizer::{Pane, Resizer};
 use crate::components::settings::categories::{
     AdvancedSettings, AppearanceSettings, EditorSettings, PreviewSettings, SavingSettings,
     ShortcutList, UpdateSettings,
@@ -66,6 +67,7 @@ pub fn SettingsWindow() -> impl IntoView {
                 active_id=active_id_signal
                 on_select=move |id: String| active_category.set(id)
             />
+            <Resizer pane=Pane::Categories />
             <main class="settings-detail">
                 {move || match active_category.get().as_str() {
                     "editor"   => view! { <EditorSettings /> }.into_any(),
