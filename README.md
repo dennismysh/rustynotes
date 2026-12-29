@@ -24,6 +24,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
 - **Drawn as you write:** equations, diagrams, pictures and links to notes show in Rich as they will look. Put the cursor in one to see and edit its markdown
 - **Pictures:** paste or drop one on a note. It is saved next to the note, and linked to
+- **Links between notes:** type `[[` for a list of notes to link to, click a link to open the note, and see which notes link to the open one
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
@@ -128,6 +129,7 @@ src-tauri/              Tauri backend (Rust)
     diagrams.rs         Mermaid to SVG images
     sanitize.rs         Takes out what could run in a note's HTML
     search.rs           Search inside notes
+    note_links.rs       Which note a link leads to, and which notes link to one
     images.rs           Finds images next to a note
     print.rs            Print dialog
     fs_ops.rs           File I/O, directory listing, search
@@ -149,7 +151,7 @@ crates/
       theme.rs          Theme resolution + CSS variable injection
       components/
         place.rs        Scrolling to a search match in Rich and Preview
-        note_panel/     Outline and word count
+        note_panel/     Outline, notes that link here, and word count
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)
         titlebar.rs     Reusable title bar for secondary windows

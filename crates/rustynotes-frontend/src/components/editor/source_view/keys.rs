@@ -125,7 +125,7 @@ impl View {
                     state.editor.delete_backward();
                     // Fewer letters can fit more suggestions.
                     if state.popup.is_some() {
-                        state.suggest();
+                        self.suggest(state);
                     }
                 });
                 true
@@ -229,7 +229,7 @@ impl View {
     }
 
     fn suggest_now(&self) -> bool {
-        self.act(Scroll::Stay, State::suggest);
+        self.act(Scroll::Stay, |state| self.suggest(state));
         true
     }
 }

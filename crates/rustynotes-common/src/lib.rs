@@ -199,7 +199,7 @@ pub struct ThemeOverrides {
     pub spacing: HashMap<String, String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RenderingToggles {
     #[serde(default = "default_true")]
     pub render_math: bool,

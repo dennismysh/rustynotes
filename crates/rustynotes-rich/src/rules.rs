@@ -237,6 +237,26 @@ impl Rich {
 
     /// Math, wikilinks, images and footnotes stay as typed, but are marked as
     /// what they are, so that they are not escaped.
+    /// Put a link to the note `name` at the cursor. A `[[` to replace starts at
+    /// `from`.
+    pub fn link_note(&mut self, from: usize, name: &str) -> bool {
+        let at = self.selection.head;
+        let text = &self.leaf(at.leaf).text;
+        // Up to the end of the link that the cursor is in, if it is in one.
+        let link = text.spans().find(|(span, run)| {
+            run.marks.raw == Some(Raw::Wikilink) && span.start < at.at && at.at < span.end
+        });
+        let is_closed = text.text()[at.at..].starts_with("]]");
+        let to = link.map_or(if is_closed { at.at + 2 } else { at.at }, |(span, _)| span.end);
+        let marks = Marks { raw: Some(Raw::Wikilink), ..text.marks_at(from) };
+        let link = Inline::styled(&format!("[[{name}]]"), marks);
+        let new = text.replace(from..to, &link);
+        self.edit(EditKind::Other, |rich| {
+            rich.set_text(at.leaf, new);
+            Some(Selection::cursor(Pos::new(at.leaf, from + link.len())))
+        })
+    }
+
     fn raw_shortcut(&mut self, at: Pos, before: &str, c: char) -> bool {
         let starts: Vec<usize> = match c {
             '$' if before.ends_with("$$") => before[..before.len() - 2].rfind("$$").into_iter().collect(),

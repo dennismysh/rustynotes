@@ -379,6 +379,36 @@ body, #root, main {
 .outline-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 .outline-item.active { border-left-color: var(--accent); color: var(--text-primary); font-weight: 500; }
 
+.backlinks { flex-shrink: 0; max-height: 40%; overflow-y: auto; padding-bottom: var(--space-sm); border-top: 1px solid var(--border); }
+.backlinks ul { list-style: none; }
+.backlinks li { padding-bottom: 6px; }
+.backlink-note {
+  padding: 2px 16px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.backlink {
+  display: -webkit-box;
+  width: 100%;
+  padding: 2px 16px;
+  overflow: hidden;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  cursor: pointer;
+}
+.backlink:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
 .note-length {
   padding: 10px 16px 12px;
   border-top: 1px solid var(--border);
@@ -1023,6 +1053,7 @@ body, #root, main {
   font: 13px var(--font-editor, var(--font-mono));
   overflow: hidden;
 }
+.rn-popup.fixed { position: fixed; z-index: 30; font-family: var(--font-body); }
 .rn-popup ul { max-height: 200px; min-width: 150px; overflow-y: auto; list-style: none; }
 .rn-popup li { padding: 3px 8px; cursor: pointer; white-space: nowrap; }
 .rn-popup li[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }

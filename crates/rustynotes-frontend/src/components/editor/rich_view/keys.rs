@@ -19,7 +19,9 @@ impl View {
         if other {
             return;
         }
-        let handled = if command {
+        let handled = if !command && !event.alt_key() && !event.shift_key() && self.popup_key(&event.key()) {
+            true
+        } else if command {
             self.command(event)
         } else if event.alt_key() {
             false

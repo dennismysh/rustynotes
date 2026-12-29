@@ -128,6 +128,7 @@ pub const GROUPS: &[Group] = &[
             s("Code", &["`text`"]),
             s("Strikethrough", &["~~text~~"]),
             s("Link", &["[text](address)"]),
+            s("Link to a note", &["[[name"]),
         ],
     },
     Group {

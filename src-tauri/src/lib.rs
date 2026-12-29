@@ -8,6 +8,7 @@ mod images;
 mod markdown_parser;
 mod math;
 mod menu;
+mod note_links;
 mod print;
 mod remembered;
 mod sanitize;
@@ -119,7 +120,8 @@ pub fn run() {
             commands::fs::write_file,
             commands::fs::list_directory,
             commands::fs::remember_note,
-            commands::fs::resolve_wikilink,
+            commands::fs::find_linked_note,
+            commands::fs::notes_linking_to,
             commands::fs::search_notes,
             commands::fs::save_image,
             commands::fs::add_image,

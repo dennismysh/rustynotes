@@ -105,29 +105,6 @@ pub fn notes_in(folder: &Path, depth: usize) -> Vec<PathBuf> {
     notes
 }
 
-/// Find a markdown file by name (without .md extension) in a directory tree.
-pub fn find_file_by_name(root: &Path, name: &str) -> Option<PathBuf> {
-    let target = if name.ends_with(".md") {
-        name.to_string()
-    } else {
-        format!("{}.md", name)
-    };
-
-    for entry in walkdir::WalkDir::new(root)
-        .into_iter()
-        .filter_map(|e| e.ok())
-    {
-        if entry.file_type().is_file() {
-            if let Some(file_name) = entry.path().file_name() {
-                if file_name.to_string_lossy().eq_ignore_ascii_case(&target) {
-                    return Some(entry.path().to_path_buf());
-                }
-            }
-        }
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,27 +226,5 @@ mod tests {
         fs::write(base.join("target/doc/notes.md"), "").unwrap();
         let names: Vec<_> = list_directory(base).unwrap().into_iter().map(|e| e.name).collect();
         assert_eq!(names, ["subfolder", "hello.md", "notes.md"]);
-    }
-
-    #[test]
-    fn test_find_file_by_name() {
-        let dir = setup_test_dir();
-        let result = find_file_by_name(dir.path(), "hello");
-        assert!(result.is_some());
-        assert!(result.unwrap().ends_with("hello.md"));
-    }
-
-    #[test]
-    fn test_find_file_by_name_nested() {
-        let dir = setup_test_dir();
-        let result = find_file_by_name(dir.path(), "nested");
-        assert!(result.is_some());
-    }
-
-    #[test]
-    fn test_find_file_by_name_not_found() {
-        let dir = setup_test_dir();
-        let result = find_file_by_name(dir.path(), "nonexistent");
-        assert!(result.is_none());
     }
 }

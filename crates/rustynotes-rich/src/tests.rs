@@ -660,3 +660,15 @@ fn copies_markdown() {
     let note = "See [that][x] now.\n\n[x]: https://example.com\n";
     assert_eq!(copied(note, (0, 0), (0, 12)).as_deref(), Some("See [that](https://example.com) now"));
 }
+
+#[test]
+fn links_a_note() {
+    let link = |note: &str, at: usize, from: usize| {
+        let mut rich = Rich::new(note);
+        rich.select(Selection::cursor(Pos::new(0, at)));
+        rich.link_note(from, "My note");
+        (rich.note(), rich.selection().head.at)
+    };
+    assert_eq!(link("See \\[\\[My it\n", 8, 4), ("See [[My note]] it\n".into(), 15));
+    assert_eq!(link("See [[Other]] it\n", 8, 4), ("See [[My note]] it\n".into(), 15));
+}

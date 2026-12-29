@@ -187,6 +187,29 @@ impl Editor {
         self.edit(Changes::new(vec![change]), Some(Selection::single(cursor)), EditKind::Other);
     }
 
+    /// The text before the cursor in its line, and where that line starts.
+    /// `None` in code, or with a selection.
+    pub fn before_cursor(&self) -> Option<(usize, String)> {
+        let range = self.selection().main();
+        let is_one = range.is_empty() && self.selection().ranges().len() == 1;
+        if !is_one || self.is_code(range.head) {
+            return None;
+        }
+        let start = self.text().line_start(self.text().line_at(range.head));
+        Some((start, self.text().slice(start, range.head).to_owned()))
+    }
+
+    /// Finish a `[[link` to `name`, whose own name starts at `from`.
+    pub fn accept_link(&mut self, from: usize, name: &str) {
+        let pos = self.selection().main().head;
+        let line_end = self.text().line_start(self.text().line_at(pos)) + self.text().line(self.text().line_at(pos)).len();
+        let is_closed = self.text().slice(pos, line_end).starts_with("]]");
+        let link = format!("{name}]]");
+        let change = Change::new(from, if is_closed { pos + 2 } else { pos }, link.as_str());
+        let cursor = Range::cursor(from + link.len());
+        self.edit(Changes::new(vec![change]), Some(Selection::single(cursor)), EditKind::Other);
+    }
+
     /// Whether `pos` is in code, a comment or another place HTML means nothing.
     pub(crate) fn is_code(&self, pos: usize) -> bool {
         let line = self.text().line_at(pos);

@@ -105,13 +105,20 @@ pub fn drawing(html: &str) -> String {
     if missing || !is_drawn || inner.is_some() && html.contains("<p>") { String::new() } else { html.to_owned() }
 }
 
+/// A link to a file, not to the web.
+#[derive(Debug, PartialEq)]
+pub struct Link {
+    pub target: String,
+    /// Whether it is a `[[link]]`, which goes by the name of a note.
+    pub is_wikilink: bool,
+    /// Counted from 0.
+    pub line: usize,
+}
+
 /// What a note points at.
 #[derive(Default)]
 pub struct References {
-    /// The targets of `[[links]]`.
-    pub wikilinks: Vec<String>,
-    /// The targets of links to other files.
-    pub links: Vec<String>,
+    pub links: Vec<Link>,
     /// How many images it shows.
     pub images: usize,
 }
@@ -122,9 +129,13 @@ pub fn references(markdown: &str) -> References {
     let decode = |url: &str| urlencoding::decode(url).map_or_else(|_| url.to_owned(), |url| url.into_owned());
     let mut found = References::default();
     for node in root.descendants() {
-        match &node.data.borrow().value {
-            NodeValue::WikiLink(link) => found.wikilinks.push(decode(&link.url)),
-            NodeValue::Link(link) if crate::images::is_local(&link.url) => found.links.push(decode(&link.url)),
+        let node = node.data.borrow();
+        let mut add = |url: &str, is_wikilink| {
+            found.links.push(Link { target: decode(url), is_wikilink, line: node.sourcepos.start.line.saturating_sub(1) });
+        };
+        match &node.value {
+            NodeValue::WikiLink(link) => add(&link.url, true),
+            NodeValue::Link(link) if crate::images::is_local(&link.url) => add(&link.url, false),
             NodeValue::Image(_) => found.images += 1,
             _ => {}
         }
@@ -339,8 +350,8 @@ mod tests {
     #[test]
     fn test_references() {
         let found = references("[[A b|c]] `[[no]]` [x](sub/y%20z.md) [w](https://a.b) ![i](i.png)");
-        assert_eq!(found.wikilinks, ["A b"]);
-        assert_eq!(found.links, ["sub/y z.md"]);
+        let link = |target: &str, is_wikilink| Link { target: target.into(), is_wikilink, line: 0 };
+        assert_eq!(found.links, [link("A b", true), link("sub/y z.md", false)]);
         assert_eq!(found.images, 1);
     }
 

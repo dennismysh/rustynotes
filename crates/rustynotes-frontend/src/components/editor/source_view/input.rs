@@ -266,7 +266,7 @@ impl View {
             state.mirror.from = caret;
             state.mirror.to = caret;
             if state.composing.is_none() {
-                state.suggest();
+                self.suggest(state);
             }
         });
     }

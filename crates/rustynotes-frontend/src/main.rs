@@ -3,6 +3,7 @@ mod app;
 mod color;
 mod components;
 mod export;
+mod note_links;
 mod save;
 mod shortcuts;
 mod state;

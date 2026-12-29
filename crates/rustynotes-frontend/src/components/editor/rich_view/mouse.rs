@@ -88,11 +88,7 @@ impl View {
         event.prevent_default();
         if if self.mac { event.meta_key() } else { event.ctrl_key() } {
             let Some(url) = link.get_attribute("href") else { return };
-            leptos::task::spawn_local(async move {
-                if let Err(error) = crate::tauri_ipc::open_url(&url).await {
-                    web_sys::console::error_1(&error.into());
-                }
-            });
+            crate::note_links::follow(&self.app, url, link.has_attribute("data-wikilink"));
         }
     }
 

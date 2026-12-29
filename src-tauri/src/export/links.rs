@@ -1,9 +1,10 @@
 //! Copying a note along with the notes it links to, for an AI chat.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Serialize;
 
+use crate::note_links::{around, target};
 use crate::{fs_ops, markdown_parser};
 
 /// What was copied, to tell the user.
@@ -24,50 +25,12 @@ impl Copied {
     }
 }
 
-/// The note that `link` in the note at `from` means: next to it if there is
-/// one, or else the one closest to the top of the folder.
-fn resolve<'a>(notes: &'a [PathBuf], from: &Path, link: &str) -> Option<&'a PathBuf> {
-    let link = link.split('#').next()?.trim().replace('\\', "/");
-    let link = link.trim_start_matches("./").trim_end_matches('/').to_lowercase();
-    if link.is_empty() {
-        return None;
-    }
-    let file = if link.ends_with(".md") { link } else { format!("{link}.md") };
-    let named = |path: &&PathBuf| {
-        let path = path.to_string_lossy().to_lowercase();
-        path.strip_suffix(&file).is_some_and(|before| before.ends_with('/'))
-    };
-    let beside = from.parent().map(|folder| folder.join(&file).to_string_lossy().to_lowercase());
-    notes
-        .iter()
-        .find(|path| Some(path.to_string_lossy().to_lowercase()) == beside)
-        .or_else(|| notes.iter().find(named))
-}
-
-/// `path` without `..`, as written rather than as on disk.
-fn normal(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for part in path.components() {
-        match part {
-            std::path::Component::ParentDir => {
-                out.pop();
-            }
-            std::path::Component::CurDir => {}
-            part => out.push(part),
-        }
-    }
-    out
-}
-
 /// The note at `note`, which now says `markdown`, and the notes it links to.
 /// They have to be in `folder`, or next to the note if no folder is open.
 pub fn with_linked_notes(markdown: &str, note: Option<&Path>, folder: Option<&Path>) -> (String, Copied) {
     let found = markdown_parser::references(markdown);
     let mut images = found.images;
-    let (folder, depth) = match (folder, note.and_then(Path::parent)) {
-        (Some(folder), Some(parent)) if parent.starts_with(folder) => (Some(folder), usize::MAX),
-        (_, parent) => (parent, 1),
-    };
+    let (folder, depth) = around(note, folder);
     let name = |path: &Path| {
         let path = folder.and_then(|folder| path.strip_prefix(folder).ok()).unwrap_or(path);
         path.to_string_lossy().into_owned()
@@ -75,15 +38,10 @@ pub fn with_linked_notes(markdown: &str, note: Option<&Path>, folder: Option<&Pa
 
     let mut documents = vec![(note.map_or_else(|| "Untitled.md".to_owned(), name), markdown.to_owned())];
     if let (Some(folder), Some(note)) = (folder, note) {
-        let notes = if found.wikilinks.is_empty() && found.links.is_empty() { Vec::new() } else { fs_ops::notes_in(folder, depth) };
-        let wiki = found.wikilinks.iter().filter_map(|link| resolve(&notes, note, link).cloned());
-        let beside = note.parent().unwrap_or(folder);
-        let plain = found.links.iter().filter_map(|link| {
-            let path = normal(&beside.join(link.split('#').next()?));
-            notes.contains(&path).then_some(path)
-        });
+        let notes = if found.links.is_empty() { Vec::new() } else { fs_ops::notes_in(folder, depth) };
+        let (wiki, plain): (Vec<_>, Vec<_>) = found.links.iter().partition(|link| link.is_wikilink);
         let mut taken = vec![note.to_path_buf()];
-        for path in wiki.chain(plain) {
+        for path in wiki.into_iter().chain(plain).filter_map(|link| target(&notes, note, link)) {
             if taken.contains(&path) {
                 continue;
             }

@@ -1,6 +1,7 @@
 //! The panel to the right of the note, with what there is to know about it:
-//! its headings and how long it is.
+//! its headings, the notes that link to it and how long it is.
 
+mod backlinks;
 mod length;
 mod outline;
 
@@ -72,6 +73,7 @@ fn Contents() -> impl IntoView {
     view! {
         <aside class="note-panel" aria-label="About this note">
             <outline::Outline note=note />
+            <backlinks::Backlinks />
             <length::NoteLength note=note />
         </aside>
     }

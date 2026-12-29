@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use rustynotes_common::{
-    AppConfig, EditorMode, FileNode, NavMode, RememberedList, SearchResults, StartNote, WriteOutcome,
+    AppConfig, EditorMode, FileNode, NavMode, NoteMatches, RememberedList, SearchResults, StartNote, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -107,18 +107,35 @@ pub async fn list_directory(path: &str) -> Result<Vec<FileNode>, String> {
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_directory deser: {e}"))
 }
 
-pub async fn resolve_wikilink(root: &str, name: &str) -> Result<Option<String>, String> {
+/// The note that a link in the note at `note_path` leads to.
+pub async fn find_linked_note(
+    note_path: Option<&str>,
+    folder: Option<&str>,
+    target: &str,
+    is_wikilink: bool,
+) -> Result<Option<String>, String> {
     #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
     struct Args<'a> {
-        root: &'a str,
-        name: &'a str,
+        note_path: Option<&'a str>,
+        folder: Option<&'a str>,
+        target: &'a str,
+        is_wikilink: bool,
     }
-    let val = tauri_invoke("resolve_wikilink", &Args { root, name }).await?;
-    if val.is_null() || val.is_undefined() {
-        Ok(None)
-    } else {
-        Ok(val.as_string())
+    let val = tauri_invoke("find_linked_note", &Args { note_path, folder, target, is_wikilink }).await?;
+    Ok(val.as_string())
+}
+
+/// The notes under `folder` that link to the one at `note_path`.
+pub async fn notes_linking_to(note_path: &str, folder: &str) -> Result<Vec<NoteMatches>, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        note_path: &'a str,
+        folder: &'a str,
     }
+    let val = tauri_invoke("notes_linking_to", &Args { note_path, folder }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("notes_linking_to deser: {e}"))
 }
 
 /// Save a picture next to the note at `note_path`. `data` is in base64.

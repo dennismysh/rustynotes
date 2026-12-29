@@ -3,9 +3,9 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::components::place;
-use crate::save;
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
+use crate::note_links;
 use crate::theme;
 
 #[component]
@@ -69,21 +69,6 @@ fn follow_link(state: &AppState, event: &web_sys::MouseEvent) {
     let target = event.target().and_then(|target| target.dyn_into::<web_sys::Element>().ok());
     let Some(link) = target.and_then(|target| target.closest("a[href]").ok().flatten()) else { return };
     let href = link.get_attribute("href").unwrap_or_default();
-    if href.starts_with('#') {
-        return;
-    }
     event.prevent_default();
-    let state = *state;
-    spawn_local(async move {
-        if link.has_attribute("data-wikilink") {
-            let Some(folder) = state.current_folder.get_untracked() else { return };
-            let name = js_sys::decode_uri_component(&href).ok().and_then(|name| name.as_string()).unwrap_or(href);
-            let name = name.split('#').next().unwrap_or_default();
-            if let Ok(Some(path)) = tauri_ipc::resolve_wikilink(&folder, name).await {
-                save::guard_file_switch(&state, path);
-            }
-        } else if let Err(error) = tauri_ipc::open_url(&href).await {
-            web_sys::console::error_1(&error.into());
-        }
-    });
+    note_links::follow(state, href, link.has_attribute("data-wikilink"));
 }

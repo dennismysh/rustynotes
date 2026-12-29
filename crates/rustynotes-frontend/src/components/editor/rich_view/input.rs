@@ -52,6 +52,9 @@ impl View {
                 let Some(view) = weak.upgrade() else { return };
                 if let Ok(mut state) = view.state.try_borrow_mut() {
                     view.open_piece(&mut state);
+                    if !view.is_focused() {
+                        state.popup = None;
+                    }
                 };
             }));
         }
@@ -193,6 +196,7 @@ impl View {
             Ok(None) => {}
             Ok(Some((leaf, from, to, text, caret))) => {
                 self.edit(|rich| rich.typed(leaf, from..to, &text, caret));
+                self.suggest(&mut self.state.borrow_mut());
             }
             // It did something that was not asked of it.
             Err(()) => self.draw_all(),

@@ -13,12 +13,13 @@ mod input;
 mod keys;
 mod mouse;
 mod places;
+mod popup;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use leptos::prelude::{Effect, Memo, Track};
+use leptos::prelude::{Effect, Memo, Track, With};
 use rustynotes_rich::html::Look;
 use rustynotes_rich::outline::Heading;
 use rustynotes_rich::{Node, Rich, Selection, Slice};
@@ -61,6 +62,7 @@ struct State {
     leaves: Vec<HtmlElement>,
     colours: Colours,
     drawings: Drawings,
+    popup: Option<popup::Popup>,
     /// The mouse is being pressed in the page. Nothing may move then.
     pressing: bool,
     /// The leaf that an input method is writing in.
@@ -96,6 +98,7 @@ impl NoteView for RichView {
             leaves: Vec::new(),
             colours: Colours::default(),
             drawings: Drawings::default(),
+            popup: None,
             pressing: false,
             composing: None,
             copied: None,
@@ -114,15 +117,18 @@ impl NoteView for RichView {
         });
         view.draw_all();
         let weak = Rc::downgrade(&view);
+        let rendering = Memo::new(move |_| app.app_config.with(|config| config.as_ref().map(|config| config.rendering.clone())));
         Effect::new(move |before: Option<()>| {
             colors.track();
+            rendering.track();
             if let Some(view) = weak.upgrade().filter(|_| before.is_some()) {
-                view.redraw_diagrams();
+                view.redraw_drawings();
             }
         });
         let mut listeners = Vec::new();
         view.listen_input(&mut listeners);
         view.listen_mouse(&mut listeners);
+        view.listen_popup(&mut listeners);
         Self { view, _listeners: listeners }
     }
 
@@ -137,6 +143,7 @@ impl NoteView for RichView {
             state.composing = None;
             state.dragging = false;
             state.drawings.forget_pictures();
+            state.popup = None;
         }
         self.view.draw_all();
         self.view.parent.set_scroll_top(0);
@@ -300,6 +307,9 @@ impl View {
             state.rich.select(selection);
             self.mark_rule(state);
             self.open_piece(state);
+            if state.popup.is_some() {
+                self.suggest(state);
+            }
         }
     }
 
@@ -320,6 +330,11 @@ impl View {
 
     /// The top and bottom of the cursor.
     fn cursor_rect(&self) -> Option<(f64, f64)> {
+        self.caret().map(|rect| (rect.top(), rect.bottom()))
+    }
+
+    /// Where the cursor is in the window.
+    fn caret(&self) -> Option<web_sys::DomRect> {
         let selection = web_sys::window()?.get_selection().ok()??;
         let (node, offset) = (selection.focus_node()?, selection.focus_offset());
         let range = document().create_range().ok()?;
@@ -327,13 +342,12 @@ impl View {
         range.collapse_with_to_start(true);
         let rects = range.get_client_rects()?;
         if let Some(rect) = rects.item(rects.length().wrapping_sub(1)) {
-            return Some((rect.top(), rect.bottom()));
+            return Some(rect);
         }
         // An empty line has no text to measure.
         let near = node.child_nodes().item(offset).and_then(|child| child.dyn_into::<web_sys::Element>().ok());
         let element = near.or_else(|| node.dyn_into().ok())?;
-        let rect = element.get_bounding_client_rect();
-        Some((rect.top(), rect.bottom()))
+        Some(element.get_bounding_client_rect())
     }
 
     fn ask_for_colours(self: &Rc<Self>, code: Code) {

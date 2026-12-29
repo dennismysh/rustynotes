@@ -153,16 +153,15 @@ impl View {
         self.draw_leaves(state, &changed);
     }
 
-    /// The theme changed, which diagrams don't notice by themselves.
-    pub(super) fn redraw_diagrams(self: &Rc<Self>) {
+    /// The theme or the settings for math and links changed.
+    pub(super) fn redraw_drawings(self: &Rc<Self>) {
         let mut state = self.state.borrow_mut();
         let state = &mut *state;
         let leaves = state.drawn.leaves();
-        let pieces = leaves.iter().flat_map(|path| html::pieces(state.drawn.at(path)));
-        let mut diagrams: Vec<String> = pieces.filter(|piece| piece.starts_with("~~~~~~mermaid")).collect();
-        diagrams.dedup();
+        let here: HashSet<String> = leaves.iter().flat_map(|path| html::pieces(state.drawn.at(path))).collect();
+        state.drawings.known.retain(|piece, _| here.contains(piece));
         state.drawings.asked.clear();
-        self.ask_for_drawings(state, diagrams);
+        self.ask_for_drawings(state, here.into_iter().collect());
     }
 
     /// Put the cursor in the markdown of a drawing that was pressed on.
