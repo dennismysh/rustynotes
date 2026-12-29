@@ -32,6 +32,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
+- **Reviewing AI edits:** when Claude Code or any other app changes a note you have open, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
 - **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
@@ -157,6 +158,8 @@ crates/
       state.rs          Reactive signals (AppState)
       tabs.rs           Which notes have a tab, and their unsaved edits
       save.rs           Save logic, file loading, folder opening
+      changes.rs        Comparing and merging notes, accepting and rejecting changes
+      review.rs         Reviewing what another app changed in the open note
       export.rs         Copying, exporting and printing the open note
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
@@ -165,6 +168,8 @@ crates/
         find_bar.rs     Find bar of Rich and Preview
         focus.rs        Focus mode
         tab_bar.rs      Tabs above the note
+        review_bar.rs   Says that another app changed the note
+        review_view.rs  The changes in red and green
         note_panel/     Outline, notes that link here, and word count
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)

@@ -10,6 +10,8 @@ pub mod notice;
 pub mod onboarding;
 pub mod place;
 pub mod preview;
+pub mod review_bar;
+pub mod review_view;
 pub mod save_indicator;
 pub mod settings;
 pub mod single_file;

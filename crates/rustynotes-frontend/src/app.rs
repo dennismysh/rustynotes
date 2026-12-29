@@ -12,6 +12,8 @@ use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
 use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::preview::preview::Preview;
+use crate::components::review_bar::ReviewBar;
+use crate::components::review_view::ReviewView;
 use crate::components::settings::SettingsWindow;
 use crate::components::single_file::SingleFileView;
 use crate::components::tab_bar::{self, TabBar};
@@ -163,6 +165,7 @@ fn MainView() -> impl IntoView {
     let has_folder = move || state.current_folder.get().is_some();
     let nav_mode = state.nav_mode;
     let editor_mode = state.editor_mode;
+    let reviewing = Memo::new(move |_| state.review.with(Option::is_some));
 
     view! {
         <div
@@ -182,15 +185,17 @@ fn MainView() -> impl IntoView {
                 <div class="note-column">
                 <TabBar />
                 <div class="content-area">
-                    {move || match editor_mode.get() {
+                    // Before the mode, so that picking one can end the review.
+                    {move || if reviewing.get() { view! { <ReviewView /> }.into_any() } else { match editor_mode.get() {
                         EditorMode::Source => view! { <SourceEditor /> }.into_any(),
                         EditorMode::Wysiwyg => view! { <WysiwygEditor /> }.into_any(),
                         EditorMode::Split => view! { <SplitPane /> }.into_any(),
                         EditorMode::Preview => view! { <Preview /> }.into_any(),
-                    }}
+                    }}}
                     <NoFileHint />
                     <FocusShades />
                     <FindBar />
+                    <ReviewBar />
                 </div>
                 </div>
                 <NotePanel />

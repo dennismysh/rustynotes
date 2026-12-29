@@ -112,6 +112,10 @@ pub fn UnsavedPrompt() -> impl IntoView {
             save::overwrite_disk_version(&state).await;
         });
     };
+    let review = move |_| {
+        state.show_conflict_prompt.set(false);
+        crate::review::open(&state);
+    };
     let reload = move |_| save::reload_disk_version(&state);
     let keep_editing = move || state.show_conflict_prompt.set(false);
 
@@ -138,7 +142,8 @@ pub fn UnsavedPrompt() -> impl IntoView {
             <ModalDialog label="File changed on disk" on_escape=keep_editing>
                 <p>"This file was changed by another program. Your edits are not saved yet."</p>
                 <div class="modal-actions">
-                    <button class="modal-btn primary" on:click=move |_| keep_editing()>"Keep Editing"</button>
+                    <button class="modal-btn primary" on:click=review>"Review Changes"</button>
+                    <button class="modal-btn" on:click=move |_| keep_editing()>"Keep Editing"</button>
                     <button class="modal-btn" on:click=overwrite>"Overwrite"</button>
                     <button class="modal-btn" on:click=reload>"Discard Edits"</button>
                 </div>

@@ -1,9 +1,11 @@
 mod accent;
 mod app;
+mod changes;
 mod color;
 mod components;
 mod export;
 mod note_links;
+mod review;
 mod save;
 mod shortcuts;
 mod state;

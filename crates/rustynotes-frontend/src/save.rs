@@ -8,6 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
+use crate::review;
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -67,6 +68,7 @@ async fn write_document(state: &AppState) -> bool {
     // touch. Its edits were settled by `guard`, or are kept in their tab.
     if state.tabs.with_untracked(Tabs::current) != tab || state.active_file_path.get_untracked() != original_path {
         if let Ok(WriteOutcome::Saved) = result {
+            review::edited(state, &path, &content);
             state.tabs.update(|tabs| tabs.saved(tab, path, &content));
         }
         return !state.is_dirty.get_untracked();
@@ -87,7 +89,8 @@ async fn write_document(state: &AppState) -> bool {
         }
         Ok(WriteOutcome::Conflict) => {
             state.disk_conflict.set(true);
-            state.show_conflict_prompt.set(true);
+            // While they are being reviewed there is nothing to ask.
+            state.show_conflict_prompt.set(!review::is_open(state));
             state.save_status.set(SaveStatus::Error(
                 "This file was changed by another program".into(),
             ));
@@ -186,6 +189,18 @@ fn init_dirty_reporting(state: &AppState) {
 fn init_external_change_reload(state: &AppState) {
     let state = *state;
     tauri_ipc::listen_file_changed(move |paths| reload_if_changed(&state, &paths));
+    tauri_ipc::listen_note_saved(move |path, content| review::saved_in_other_window(&state, &path, content));
+
+    // Only the open folder is watched, and a file can be from anywhere.
+    let look = Closure::<dyn Fn()>::new(move || {
+        if let Some(path) = state.active_file_path.get_untracked() {
+            reload_if_changed(&state, &[path]);
+        }
+    });
+    if let Some(window) = web_sys::window() {
+        let _ = window.add_event_listener_with_callback("focus", look.as_ref().unchecked_ref());
+    }
+    look.forget();
 }
 
 /// The DOM id of the search box, in the sidebar or breadcrumb menu.
@@ -589,9 +604,13 @@ fn switch_tab(state: &AppState, id: u32, close: bool) {
 }
 
 fn show_draft(state: &AppState, path: Option<String>, draft: Draft) {
-    show(state, path, draft.disk_content, draft.content);
+    review::leave(state);
+    show(state, path.clone(), draft.disk_content, draft.content);
     state.disk_conflict.set(draft.disk_conflict);
     state.is_dirty.set(true);
+    if let Some(path) = path {
+        reload_if_changed(state, &[path]);
+    }
 }
 
 /// Save, then run `action`. If the save does not complete, the document stays
@@ -655,10 +674,13 @@ pub fn run_action(state: &AppState, action: PendingAction) {
 
 /// Put freshly read file content into the editor as a clean document.
 pub fn show_document(state: &AppState, path: String, content: String) {
+    review::leave(state);
+    review::read(state, &path, &content);
     show(state, Some(path), Some(content.clone()), content);
 }
 
 fn show_empty(state: &AppState) {
+    review::leave(state);
     state.opening_file.set(None);
     show(state, None, None, String::new());
     state.rendered_html.set(String::new());
@@ -749,30 +771,50 @@ fn load_file(state: &AppState, path: String, to: Load) {
 }
 
 /// Pick up a change another program made to the open file. With unsaved edits
-/// this does nothing: the next save detects the conflict and asks.
+/// the note stays as it is, and `ReviewBar` offers to go through the changes.
 fn reload_if_changed(state: &AppState, paths: &[String]) {
     let Some(path) = state.active_file_path.get_untracked() else {
         return;
     };
-    if !paths.contains(&path) || state.is_dirty.get_untracked() {
+    if !paths.contains(&path) {
         return;
     }
     let state = *state;
     leptos::task::spawn_local(async move {
-        // A failed read means the file was deleted or moved; keep the text.
-        let Ok(content) = tauri_ipc::read_file(&path).await else {
-            return;
+        let is_open = || state.active_file_path.with_untracked(|open| open.as_ref() == Some(&path));
+        let content = loop {
+            while state.save_in_flight.get_untracked() {
+                gloo_timers::future::TimeoutFuture::new(20).await;
+            }
+            let disk = state.disk_content.get_untracked();
+            // A failed read means the file was deleted or moved; keep the text.
+            let Ok(content) = tauri_ipc::read_file(&path).await else { return };
+            if !is_open() {
+                return;
+            }
+            // Otherwise this could be from before our own save.
+            if !state.save_in_flight.get_untracked() && state.disk_content.with_untracked(|now| *now == disk) {
+                break content;
+            }
         };
-        let unchanged = state
-            .disk_content
-            .with_untracked(|disk| disk.as_ref() == Some(&content));
-        let still_open = state.active_file_path.get_untracked().as_ref() == Some(&path);
-        if !unchanged
-            && still_open
-            && !state.is_dirty.get_untracked()
-            && !state.save_in_flight.get_untracked()
-        {
+        if state.disk_content.with_untracked(|disk| disk.as_ref() == Some(&content)) {
+            // The other program may have taken its change back.
+            state.disk_conflict.set(false);
+            review::close_if_held(&state);
+        } else if !state.is_dirty.get_untracked() {
+            let reviewing = review::is_open(&state);
             show_document(&state, path, content);
+            if reviewing {
+                review::open(&state);
+            }
+        } else if state.active_file_content.with_untracked(|note| *note == content) {
+            state.disk_content.set(Some(content));
+            state.disk_conflict.set(false);
+            state.is_dirty.set(false);
+            review::close_if_held(&state);
+        } else {
+            state.disk_conflict.set(true);
+            review::refresh(&state, &content);
         }
     });
 }

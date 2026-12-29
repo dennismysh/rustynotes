@@ -7,6 +7,7 @@ use crate::note_links;
 use crate::search;
 use rustynotes_common::{NoteMatches, SearchResults, WriteOutcome};
 use std::path::Path;
+use tauri::{Emitter, Manager};
 
 // The commands that only read run off the main thread (`async`), so that a slow
 // disk or a big folder can't freeze the window.
@@ -18,15 +19,23 @@ pub fn read_file(path: String) -> Result<String, CommandError> {
 
 #[tauri::command]
 pub fn write_file(
+    window: tauri::WebviewWindow,
     path: String,
     content: String,
     expected: Option<String>,
 ) -> Result<WriteOutcome, CommandError> {
-    Ok(fs_ops::write_file_content(
+    let outcome = fs_ops::write_file_content(
         std::path::Path::new(&path),
         &content,
         expected.as_deref(),
-    )?)
+    )?;
+    if matches!(outcome, WriteOutcome::Saved) {
+        // Or they would take it for a change by another program.
+        for label in window.webview_windows().into_keys().filter(|label| label != window.label()) {
+            let _ = window.emit_to(tauri::EventTarget::webview_window(label), "note-saved", (&path, &content));
+        }
+    }
+    Ok(outcome)
 }
 
 #[tauri::command(async)]
