@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::state::{AppState, PendingAction, SaveStatus};
-use crate::tauri_ipc;
+use crate::tauri_ipc::{self, StartInfo};
 
 // ---------------------------------------------------------------------------
 // Core save function
@@ -545,6 +545,37 @@ pub fn init_tree_refresh(state: &AppState) {
     });
 }
 
+/// Show the last folder and note as they were when the app was last used.
+/// `open_folder` then brings both up to date.
+pub fn show_remembered(state: &AppState, start: StartInfo) {
+    let folder = start.config.recent_folders.first().cloned();
+    if let Some(list) = start.list.filter(|list| folder.as_ref() == Some(&list.folder)) {
+        state.current_folder.set(folder.clone());
+        state.file_tree.set(list.notes);
+        state.tree_loaded.set(true);
+    }
+    if let Some(note) = start.note {
+        state.current_folder.set(folder);
+        show_document(state, note.path, note.content);
+    }
+}
+
+/// Remember which note is open, for the next start.
+pub fn init_remember_note(state: &AppState) {
+    let state = *state;
+    Effect::new(move |previous: Option<Option<String>>| {
+        let note = state.active_file_path.get();
+        if let Some(path) = note.clone().filter(|_| previous.flatten() != note) {
+            leptos::task::spawn_local(async move {
+                if let Err(e) = tauri_ipc::remember_note(&path).await {
+                    web_sys::console::error_1(&e.into());
+                }
+            });
+        }
+        note
+    });
+}
+
 /// Open a folder: set it as current, load file tree, watch for changes,
 /// and persist it to recent_folders in the config.
 pub async fn open_folder(state: &AppState, folder: String) {
@@ -558,9 +589,17 @@ pub async fn open_folder(state: &AppState, folder: String) {
     if let Err(e) = tauri_ipc::watch_folder(&folder).await {
         web_sys::console::error_1(&format!("watch_folder failed: {e}").into());
     }
+    // The open note may have changed before that, on a start.
+    if let Some(note) = state.active_file_path.get_untracked() {
+        reload_if_changed(state, &[note]);
+    }
     load_tree(state).await;
     // Persist to recent_folders
     if let Some(mut config) = state.app_config.get_untracked() {
+        // Nothing to save when it was the last one already, as on every start.
+        if config.recent_folders.first() == Some(&folder) {
+            return;
+        }
         config.recent_folders.retain(|f| f != &folder);
         config.recent_folders.insert(0, folder);
         config.recent_folders.truncate(10);

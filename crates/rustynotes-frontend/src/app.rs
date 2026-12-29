@@ -19,12 +19,17 @@ use crate::state::{provide_app_state, use_app_state, AppState};
 use crate::tauri_ipc;
 
 /// Parse editor_mode and nav_mode strings from config and update state signals.
+/// Setting one draws its part of the window again, so only when it changed.
 fn sync_modes_from_config(state: &AppState, config: &AppConfig) {
     if let Ok(mode) = serde_json::from_str::<EditorMode>(&format!("\"{}\"", config.editor_mode)) {
-        state.editor_mode.set(mode);
+        if state.editor_mode.get_untracked() != mode {
+            state.editor_mode.set(mode);
+        }
     }
     if let Ok(mode) = serde_json::from_str::<NavMode>(&format!("\"{}\"", config.nav_mode)) {
-        state.nav_mode.set(mode);
+        if state.nav_mode.get_untracked() != mode {
+            state.nav_mode.set(mode);
+        }
     }
 }
 
@@ -57,6 +62,15 @@ fn MainView() -> impl IntoView {
     save::init_save_handlers(&state);
     save::init_tree_refresh(&state);
     crate::export::init_menu(&state);
+
+    // The first frame already has the theme, and the folder and note of last time.
+    if let Some(start) = tauri_ipc::start_info() {
+        crate::theme::apply_config(&start.config);
+        sync_modes_from_config(&state, &start.config);
+        state.app_config.set(Some(start.config.clone()));
+        save::show_remembered(&state, start);
+    }
+    save::init_remember_note(&state);
 
     // Load config on mount, apply theme, then show window
     {
