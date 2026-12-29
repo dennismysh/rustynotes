@@ -7,6 +7,7 @@ use rustynotes_common::EditorMode;
 
 use crate::components::copy_code::CopyCode;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
+use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
 use crate::components::preview::preview::Preview;
 use crate::components::unsaved_prompt::UnsavedPrompt;
@@ -103,6 +104,7 @@ pub fn SingleFileView() -> impl IntoView {
     view! {
         <div class="single-file-shell">
             <SlimTitleBar />
+            <div class="note-area">
             <div class="single-file-content">
                 {move || if load_error.get().is_some() {
                     view! {
@@ -120,6 +122,8 @@ pub fn SingleFileView() -> impl IntoView {
                         EditorMode::Preview => view! { <Preview /> }.into_any(),
                     }
                 }}
+            </div>
+            <NotePanel />
             </div>
             <CopyCode />
             <UnsavedPrompt />

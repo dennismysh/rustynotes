@@ -251,7 +251,7 @@ mod tests {
     fn skips_to_another_note() {
         let owner = Owner::new();
         owner.set();
-        let place = crate::state::Place { path: String::new(), line: 0, text: String::new(), query: String::new() };
+        let place = crate::state::Place { path: String::new(), line: 0, text: String::new(), query: String::new(), heading: None };
         let found = |name: &str, found| Row { found: Some(found), ..row(name, false) };
         let line = |name| found(name, Found::Line(place.clone()));
         let note = |name| found(name, Found::Note(place.clone()));

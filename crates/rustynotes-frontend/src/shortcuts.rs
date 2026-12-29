@@ -33,6 +33,7 @@ pub const GROUPS: &[Group] = &[
             s("Save", &["⌘S"]),
             s("Copy as Markdown", &["⇧⌘C"]),
             s("Print or save as PDF", &["⌘P"]),
+            s("Hide or show the outline and word count", &["⌥⌘O"]),
             s("Close window", &["⌘W"]),
             s("Minimize window", &["⌘M"]),
             s("Enter or leave full screen", &["⌃⌘F", "fn F"]),

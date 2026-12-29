@@ -13,6 +13,12 @@ use crate::state::Place;
 /// How long the match stays marked, as in the stylesheet.
 const MARK_MS: u32 = 2_000;
 
+/// How far from the top a heading ends up.
+const HEADING_MARGIN: f64 = 24.0;
+
+/// A heading this close to the top is the one being read.
+pub const HEADING_AREA: f64 = 64.0;
+
 /// One line of text in the page.
 #[derive(Default)]
 struct Line {
@@ -119,12 +125,39 @@ fn best<'a>(lines: impl Iterator<Item = &'a str>, place: &Place, repeat: usize) 
     Some(same.take(repeat).last().unwrap_or(first))
 }
 
+fn heading_elements(content: &Element) -> Vec<Element> {
+    let Ok(found) = content.query_selector_all("h1, h2, h3, h4, h5, h6") else { return Vec::new() };
+    (0..found.length()).filter_map(|i| found.item(i)?.dyn_into().ok()).collect()
+}
+
+/// The heading that says `text`, or if there are more, the one closest to
+/// being number `index`. HTML in the note can add some that aren't counted.
+fn find_heading(content: &Element, index: usize, text: &str) -> Option<Element> {
+    let wanted = words(text);
+    let same = heading_elements(content).into_iter().enumerate();
+    let same = same.filter(|(_, element)| words(&element.text_content().unwrap_or_default()) == wanted);
+    same.min_by_key(|(at, _)| at.abs_diff(index)).map(|(_, element)| element)
+}
+
+/// How many of the headings in `content` are above the top of `scroller`.
+pub fn headings_passed(scroller: &HtmlElement, content: &Element) -> usize {
+    let top = scroller.get_bounding_client_rect().top() + HEADING_AREA;
+    heading_elements(content).iter().take_while(|heading| heading.get_bounding_client_rect().top() <= top).count()
+}
+
 /// Scroll `scroller` to `place`, and mark what was looked for a moment.
 /// `content` holds the text of `note`.
 pub fn show(scroller: &HtmlElement, content: &Element, note: &str, place: &Place) {
     let mut lines = vec![Line::default()];
     read(content, &mut lines);
     lines.retain(|line| !line.text.trim().is_empty());
+    if let Some((index, text)) = &place.heading {
+        if let Some(heading) = find_heading(content, *index, text) {
+            lines = vec![Line::default()];
+            read(&heading, &mut lines);
+            lines.retain(|line| !line.text.trim().is_empty());
+        }
+    }
     let repeat = note.lines().take(place.line).filter(|line| *line == place.text).count();
     let Some(index) = best(lines.iter().map(|line| line.text.as_str()), place, repeat) else { return };
     let line = &lines[index];
@@ -163,13 +196,15 @@ pub fn show(scroller: &HtmlElement, content: &Element, note: &str, place: &Place
         old.remove();
     }
     let _ = scroller.append_child(&layer);
-    scroller.set_scroll_top(scroll_to(first, scroller));
+    scroller.set_scroll_top(scroll_to(first, scroller, place));
     Timeout::new(MARK_MS, move || layer.remove()).forget();
 }
 
-/// Where to scroll to have something at `top` a third of the way down.
-pub fn scroll_to(top: f64, scroller: &HtmlElement) -> i32 {
-    (top - scroller.client_height() as f64 / 3.0).max(0.0) as i32
+/// Where to scroll to have `place`, which is at `top`, a third of the way down.
+/// A heading goes to the top, because the text under it is what it's for.
+pub fn scroll_to(top: f64, scroller: &HtmlElement, place: &Place) -> i32 {
+    let above = if place.heading.is_some() { HEADING_MARGIN } else { scroller.client_height() as f64 / 3.0 };
+    (top - above).max(0.0) as i32
 }
 
 #[cfg(test)]
@@ -177,7 +212,7 @@ mod tests {
     use super::*;
 
     fn find(lines: &[&str], text: &str, query: &str, repeat: usize) -> Option<usize> {
-        let place = Place { path: String::new(), line: 0, text: text.into(), query: query.into() };
+        let place = Place { path: String::new(), line: 0, text: text.into(), query: query.into(), heading: None };
         best(lines.iter().copied(), &place, repeat)
     }
 

@@ -16,6 +16,7 @@ pub mod html;
 pub mod inline;
 mod lists;
 pub mod node;
+pub mod outline;
 mod paste;
 mod read;
 mod rules;

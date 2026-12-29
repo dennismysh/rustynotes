@@ -6,6 +6,7 @@ description = "The Rich editor's document, markdown reading and writing, command
 
 [dependencies]
 pulldown-cmark = { version = "0.13", default-features = false }
+unicode-segmentation = "1"
 
 [dev-dependencies]
 # What Preview reads notes with.

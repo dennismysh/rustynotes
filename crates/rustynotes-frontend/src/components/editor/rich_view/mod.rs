@@ -17,6 +17,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
+use rustynotes_rich::outline::Heading;
 use rustynotes_rich::{Node, Rich, Slice};
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
@@ -121,6 +122,10 @@ impl NoteView for RichView {
     fn show_place(&self, place: &Place) {
         let note = self.view.state.borrow().rich.note();
         place::show(&self.view.parent, &self.view.root, &note, place);
+    }
+
+    fn headings_passed(&self, _: &[Heading]) -> usize {
+        place::headings_passed(&self.view.parent, &self.view.root)
     }
 
     fn selected(&self) -> Option<String> {

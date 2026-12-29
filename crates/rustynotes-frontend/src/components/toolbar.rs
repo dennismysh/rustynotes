@@ -8,6 +8,7 @@ use rustynotes_common::EditorMode;
 use crate::components::export_menu::ExportButton;
 use crate::components::icon::{Icon, IconName};
 use crate::components::navigation::panel::PanelToggle;
+use crate::components::note_panel::NotePanelToggle;
 use crate::state::{use_app_state, SaveStatus};
 use crate::tauri_ipc;
 
@@ -298,6 +299,7 @@ pub fn Toolbar() -> impl IntoView {
                 >
                     <Icon name=IconName::Search />
                 </button>
+                <NotePanelToggle />
                 <ExportButton />
                 <button
                     class="toolbar-icon-btn"

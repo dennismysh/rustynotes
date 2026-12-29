@@ -1,9 +1,12 @@
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use leptos::prelude::*;
 use rustynotes_common::{AppConfig, EditorMode, FileNode, NavMode};
+use rustynotes_rich::outline::Heading;
 
 use crate::components::navigation::panel;
+use crate::components::note_panel;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SaveStatus {
@@ -30,7 +33,7 @@ pub struct Notice {
     pub detail: String,
 }
 
-/// A line of a note that was searched for.
+/// A line of a note to go to.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Place {
     /// The note.
@@ -41,6 +44,8 @@ pub struct Place {
     pub text: String,
     /// What was looked for.
     pub query: String,
+    /// If the line is a heading: how many come before it, and what it says.
+    pub heading: Option<(usize, String)>,
 }
 
 /// The lines that the last search found, to go through one by one.
@@ -54,7 +59,10 @@ pub struct Matches {
 }
 
 /// Gives the selected part of the note as markdown.
-pub type Selected = std::rc::Rc<dyn Fn() -> Option<String>>;
+pub type Selected = Rc<dyn Fn() -> Option<String>>;
+
+/// Gives how many of the note's headings are above the top of the window.
+pub type Passed = Rc<dyn Fn(&[Heading]) -> usize>;
 
 // Every field is a signal handle, so copies refer to the same state.
 #[derive(Clone, Copy)]
@@ -87,6 +95,9 @@ pub struct AppState {
     /// Whether the sidebar or Miller columns are hidden. Set it with
     /// `navigation::panel::set_hidden`.
     pub sidebar_hidden: RwSignal<bool>,
+    /// Whether the panel with the outline is open. Set it with
+    /// `note_panel::toggle`.
+    pub note_panel: RwSignal<bool>,
     pub search_query: RwSignal<String>,
     pub show_search: RwSignal<bool>,
     // Save-related state
@@ -103,6 +114,8 @@ pub struct AppState {
     pub notice: RwSignal<Option<Notice>>,
     /// From the editor on screen, if there is one.
     pub selected: StoredValue<Option<Selected>, LocalStorage>,
+    /// Also from the editor on screen.
+    pub passed: StoredValue<Option<Passed>, LocalStorage>,
 }
 
 impl AppState {
@@ -124,6 +137,7 @@ impl AppState {
             app_config: RwSignal::new(None),
             nav_mode: RwSignal::new(NavMode::Sidebar),
             sidebar_hidden: RwSignal::new(panel::was_hidden()),
+            note_panel: RwSignal::new(note_panel::was_open()),
             search_query: RwSignal::new(String::new()),
             show_search: RwSignal::new(false),
             save_status: RwSignal::new(SaveStatus::Idle),
@@ -134,6 +148,7 @@ impl AppState {
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
             selected: StoredValue::new_local(None),
+            passed: StoredValue::new_local(None),
         }
     }
 

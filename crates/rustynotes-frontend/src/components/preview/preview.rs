@@ -46,7 +46,7 @@ pub fn Preview() -> impl IntoView {
 
     Effect::new(move |_| {
         let Some(place) = state.place.get() else { return };
-        if shown.get().as_ref() != Some(&place.path) {
+        if shown.get().unwrap_or_default() != place.path {
             return;
         }
         // Once the page has the note.

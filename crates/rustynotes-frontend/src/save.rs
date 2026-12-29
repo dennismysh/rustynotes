@@ -7,6 +7,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
+use crate::components::note_panel;
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tauri_ipc::{self, StartInfo};
 
@@ -229,6 +230,13 @@ fn init_keyboard_shortcuts(state: &AppState) {
                 state.nav_mode.set(nav);
                 panel::set_hidden(&state, false);
             }
+            return;
+        }
+
+        // Alt changes what the key types.
+        if ke.alt_key() && ke.code() == "KeyO" {
+            ke.prevent_default();
+            note_panel::toggle(&state);
             return;
         }
 

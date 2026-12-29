@@ -4953,6 +4953,7 @@ version = "0.1.0"
 dependencies = [
  "comrak",
  "pulldown-cmark",
+ "unicode-segmentation",
 ]
 
 [[package]]

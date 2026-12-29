@@ -6,6 +6,7 @@ use rustynotes_common::{AppConfig, EditorMode, NavMode};
 use crate::components::copy_code::CopyCode;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
+use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
 use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::preview::preview::Preview;
@@ -172,6 +173,7 @@ fn MainView() -> impl IntoView {
                     NavMode::Miller => view! { <MillerColumns /> }.into_any(),
                     NavMode::Breadcrumb => view! { <Breadcrumb /> }.into_any(),
                 }}
+                <div class="note-area">
                 <div class="content-area">
                     {move || match editor_mode.get() {
                         EditorMode::Source => view! { <SourceEditor /> }.into_any(),
@@ -180,6 +182,8 @@ fn MainView() -> impl IntoView {
                         EditorMode::Preview => view! { <Preview /> }.into_any(),
                     }}
                     <NoFileHint />
+                </div>
+                <NotePanel />
                 </div>
             </div>
             <Show when=move || !has_folder()>

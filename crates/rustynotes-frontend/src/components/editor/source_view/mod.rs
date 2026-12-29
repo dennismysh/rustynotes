@@ -20,6 +20,7 @@ use std::rc::Rc;
 use rustynotes_editor::editor::Fold;
 use rustynotes_editor::search::Match;
 use rustynotes_editor::{Editor, Range, Selection};
+use rustynotes_rich::outline::Heading;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlTextAreaElement, ResizeObserver};
@@ -27,7 +28,7 @@ use web_sys::{HtmlElement, HtmlTextAreaElement, ResizeObserver};
 use super::note_view::NoteView;
 use super::dom::{document, element, now, Listener};
 use crate::components::navigation::marks;
-use crate::components::place::scroll_to;
+use crate::components::place::{scroll_to, HEADING_AREA};
 use crate::state::Place;
 use geometry::Screen;
 use input::Mirror;
@@ -238,11 +239,18 @@ impl NoteView for SourceView {
         let main = state.editor.selection().main();
         let top = screen.strip_top(&screen.caret(main.from(), false));
         let scroller = &self.view.dom.scroller;
-        let to = scroll_to(top, scroller);
+        let to = scroll_to(top, scroller, place);
         // Scrolling draws, which needs the state.
         drop(state);
         scroller.set_scroll_top(to);
         self.view.redecorate();
+    }
+
+    fn headings_passed(&self, headings: &[Heading]) -> usize {
+        let state = self.view.state.borrow();
+        let top = self.view.dom.scroller.get_bounding_client_rect().top() + HEADING_AREA;
+        let line = state.rows[state.rows.row_at(top)].line;
+        headings.partition_point(|heading| heading.line <= line)
     }
 
     fn selected(&self) -> Option<String> {
