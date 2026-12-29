@@ -32,7 +32,8 @@ fn emit_status(app: &AppHandle, status: UpdateStatus) {
 
 /// Shared update check logic used by both the background thread and IPC command.
 /// Returns Ok(Some(info)) if an update is available, Ok(None) if up to date,
-/// or Err(msg) if the check failed (error is also emitted as UpdateStatus::Error).
+/// or Err(msg) if the check failed. A failed check is not emitted as an error, so
+/// only someone who pressed "Check now" hears about it.
 pub fn perform_check(
     app: &AppHandle,
     state: &UpdateState,
@@ -56,11 +57,9 @@ pub fn perform_check(
             Ok(None)
         }
         Err(e) => {
-            let msg = e.to_string();
-            let status = UpdateStatus::Error(msg.clone());
-            *state.status.lock().unwrap() = status.clone();
-            emit_status(app, status);
-            Err(msg)
+            *state.status.lock().unwrap() = UpdateStatus::Idle;
+            emit_status(app, UpdateStatus::Idle);
+            Err(e.to_string())
         }
     }
 }
