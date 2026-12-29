@@ -17,10 +17,12 @@ use std::cell::{Cell, RefCell};
 use std::fmt::Write;
 use std::rc::Rc;
 
+use rustynotes_editor::change::{Change, Changes};
 use rustynotes_editor::editor::{EditKind, Fold};
 use rustynotes_editor::search::Match;
 use rustynotes_editor::{Editor, Range, Selection};
 use rustynotes_rich::outline::Heading;
+use rustynotes_rich::tasks;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlTextAreaElement, ResizeObserver};
@@ -275,6 +277,14 @@ impl NoteView for SourceView {
         let (first, last) = (state.rows.element(row(first)), state.rows.element(row(last)));
         let (top, bottom) = (first.get_bounding_client_rect().top(), last.get_bounding_client_rect().bottom());
         (bottom > top).then_some((top, bottom))
+    }
+
+    fn set_task_done(&self, line: usize, source: &str, done: bool) -> bool {
+        self.view.act(Scroll::Stay, |state| {
+            let Some((at, mark, _)) = tasks::tick(state.editor.text().as_str(), line, source, done) else { return false };
+            state.editor.edit(Changes::new(vec![Change::new(at.start, at.end, mark)]), None, EditKind::Other);
+            true
+        })
     }
 
     fn insert(&self, markdown: &str, at: Option<(f64, f64)>) {

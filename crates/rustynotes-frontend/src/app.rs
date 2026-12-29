@@ -10,7 +10,7 @@ use crate::components::focus::FocusShades;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::history_view::HistoryView;
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
-use crate::components::note_panel::NotePanel;
+use crate::components::note_panel::{self, NotePanel};
 use crate::components::notice::Notice;
 use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::preview::preview::Preview;
@@ -101,7 +101,9 @@ fn MainView() -> impl IntoView {
     save::init_tree_refresh(&state);
     tab_bar::init_menu();
     crate::export::init_menu(&state);
+    note_panel::restore_side(&state);
     crate::context_tray::init(&state);
+    crate::tasks::init(&state);
 
     // The first frame already has the theme, and the folder and note of last time.
     if let Some(start) = tauri_ipc::start_info() {

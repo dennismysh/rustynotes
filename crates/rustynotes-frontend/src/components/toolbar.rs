@@ -11,6 +11,7 @@ use crate::components::history_view::HistoryToggle;
 use crate::components::icon::{Icon, IconName};
 use crate::components::navigation::panel::PanelToggle;
 use crate::components::note_panel::NotePanelToggle;
+use crate::components::task_list::TasksToggle;
 use crate::state::{use_app_state, SaveStatus};
 use crate::tauri_ipc;
 
@@ -303,6 +304,7 @@ pub fn Toolbar() -> impl IntoView {
                 </button>
                 <HistoryToggle />
                 <NotePanelToggle />
+                <TasksToggle />
                 <ContextToggle />
                 <ExportButton />
                 <button

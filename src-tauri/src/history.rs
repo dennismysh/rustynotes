@@ -347,6 +347,25 @@ pub fn append(path: &Path, entry: &str, new: &str) -> Result<String, FsError> {
     Ok(content)
 }
 
+/// Save a note as `change` makes it. It gets what the note says, and nothing
+/// happens if it returns `None`. Returns what it did. What another program
+/// changed stays up for review.
+pub fn edit<T>(path: &Path, change: impl Fn(&str) -> Option<(String, T)>) -> Result<Option<(String, T)>, FsError> {
+    let _lock = lock();
+    let old = fs_ops::read_file_content(path)?;
+    let Some((content, more)) = change(&old) else { return Ok(None) };
+    fs::write(path, &content)?;
+    if let Some(store) = store() {
+        let path = real(path);
+        report(store.found(&path, &old));
+        report(store.add(&path, &content, ChangedBy::Here, now()));
+        if let Some((before, _)) = store.unreviewed(&path).and_then(|before| change(&before)) {
+            report(store.set_unreviewed(&path, Some(&before)));
+        }
+    }
+    Ok(Some((content, more)))
+}
+
 pub fn set_unreviewed(path: &Path, before: Option<&str>) {
     let _lock = lock();
     if let Some(store) = store() {

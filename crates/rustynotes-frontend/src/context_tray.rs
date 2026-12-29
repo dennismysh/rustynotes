@@ -8,15 +8,14 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 
 use crate::components::navigation::notes_at;
+use crate::components::note_panel::{self, Side};
 use crate::export::{count, notice, size};
 use crate::state::AppState;
-use crate::history;
 use crate::tauri_ipc::{self, is_mac, Copied, PickedNote};
 
 /// The paths in the tray of each folder. Not in the config, because the
 /// settings window saves its own copy of that.
 const NOTES_KEY: &str = "context-tray";
-const OPEN_KEY: &str = "context-tray-open";
 
 /// The most notes in the tray. More would not fit in any chat.
 const MOST: usize = 300;
@@ -34,11 +33,10 @@ pub fn copy_shortcut() -> &'static str {
     if is_mac() { "\u{2325}\u{21e7}\u{2318}C" } else { "Ctrl+Alt+Shift+C" }
 }
 
-/// Bring back the tray of last time, and follow the folder and the menu. Only
+/// Bring back the notes of last time, and follow the folder and the menu. Only
 /// for the window with the file list.
 pub fn init(state: &AppState) {
     let state = *state;
-    state.context_open.set(LocalStorage::get(OPEN_KEY).unwrap_or(false));
     Effect::new(move |before: Option<Option<String>>| {
         let folder = state.current_folder.get();
         if before.as_ref() != Some(&folder) {
@@ -60,12 +58,6 @@ fn stored() -> HashMap<String, Vec<String>> {
     LocalStorage::get(NOTES_KEY).unwrap_or_default()
 }
 
-fn remember<T: serde::Serialize>(key: &str, value: T) {
-    if let Err(e) = LocalStorage::set(key, value) {
-        web_sys::console::error_1(&format!("remember context tray: {e}").into());
-    }
-}
-
 /// Change what is in the tray.
 pub fn set(state: &AppState, notes: Vec<String>) {
     if let Some(folder) = state.current_folder.get_untracked() {
@@ -75,31 +67,20 @@ pub fn set(state: &AppState, notes: Vec<String>) {
         } else {
             all.insert(folder, notes.clone());
         }
-        remember(NOTES_KEY, all);
+        if let Err(e) = LocalStorage::set(NOTES_KEY, all) {
+            web_sys::console::error_1(&format!("remember context tray: {e}").into());
+        }
     }
     state.context_tray.set(notes);
 }
 
 /// Whether the tray is on screen. The version history takes its place.
 pub fn is_shown(state: &AppState) -> bool {
-    state.context_open.get() && state.history.with(Option::is_none)
-}
-
-pub fn set_open(state: &AppState, open: bool) {
-    if open {
-        history::close(state);
-        state.focus_mode.set(false);
-    }
-    if state.context_open.get_untracked() != open {
-        state.context_open.set(open);
-        remember(OPEN_KEY, open);
-    }
+    note_panel::is_shown(state, Side::Context)
 }
 
 pub fn toggle(state: &AppState) {
-    if state.current_folder.with_untracked(Option::is_some) {
-        set_open(state, !untrack(|| is_shown(state)));
-    }
+    note_panel::toggle_side(state, Side::Context);
 }
 
 /// Whether the note at `path` is in the tray, or all the notes in the folder
@@ -146,7 +127,7 @@ fn put(state: &AppState, tray: Vec<String>) {
         return;
     }
     set(state, tray);
-    set_open(state, true);
+    note_panel::set_side(state, Some(Side::Context));
 }
 
 /// The notes in the tray, with the edits that aren't saved yet.
@@ -195,7 +176,7 @@ pub fn copy(state: &AppState) {
     let notes = untrack(|| picked(&state));
     if notes.is_empty() {
         state.notice.set(Some(notice("There are no notes in the AI context", "Pick some in the file list first")));
-        set_open(&state, true);
+        note_panel::set_side(&state, Some(Side::Context));
         return;
     }
     let folder = state.current_folder.get_untracked();

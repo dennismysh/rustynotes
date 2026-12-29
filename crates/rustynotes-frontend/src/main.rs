@@ -13,6 +13,7 @@ mod save;
 mod shortcuts;
 mod state;
 mod tabs;
+mod tasks;
 mod tauri_ipc;
 mod theme;
 

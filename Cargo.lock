@@ -4923,6 +4923,7 @@ dependencies = [
  "pulldown-latex",
  "regex",
  "rustynotes-common",
+ "rustynotes-rich",
  "semver",
  "serde",
  "serde_json",
@@ -4987,6 +4988,7 @@ version = "0.1.0"
 dependencies = [
  "comrak",
  "pulldown-cmark",
+ "rustynotes-common",
  "unicode-segmentation",
 ]
 

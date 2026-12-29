@@ -7,7 +7,7 @@ use rustynotes_rich::outline::Heading;
 
 use crate::changes::Known;
 use crate::components::navigation::panel;
-use crate::components::note_panel;
+use crate::components::note_panel::{self, Side};
 use crate::history;
 use crate::review::Session;
 use crate::tabs::Tabs;
@@ -70,6 +70,7 @@ pub struct OnScreen {
     pub selected: Box<dyn Fn() -> Option<String>>,
     pub headings_passed: Box<dyn Fn(&[Heading]) -> usize>,
     pub insert: Box<dyn Fn(&str, Option<(f64, f64)>)>,
+    pub set_task_done: Box<dyn Fn(usize, &str, bool) -> bool>,
     pub paragraph: Box<dyn Fn() -> Option<(f64, f64)>>,
 }
 
@@ -112,11 +113,13 @@ pub struct AppState {
     /// The paths of the notes in the AI context tray. Set it with
     /// `context_tray::set`.
     pub context_tray: RwSignal<Vec<String>>,
-    /// Set it with `context_tray::set_open`. Always false in a window that shows
-    /// a single file.
-    pub context_open: RwSignal<bool>,
+    /// What is in place of the outline. Set it with `note_panel::set_side`.
+    /// Always `None` in a window that shows a single file.
+    pub side: RwSignal<Option<Side>>,
     /// Counts what other apps change in the notes of the tray.
     pub context_changes: RwSignal<u32>,
+    /// Counts what may have changed the tasks in the notes on disk.
+    pub task_changes: RwSignal<u32>,
     /// How often the find bar of Rich and Preview was asked for. 0 when it is
     /// closed. Open it with `find_bar::open`.
     pub find_bar: RwSignal<usize>,
@@ -169,8 +172,9 @@ impl AppState {
             sidebar_hidden: RwSignal::new(panel::was_hidden()),
             note_panel: RwSignal::new(note_panel::was_open()),
             context_tray: RwSignal::new(Vec::new()),
-            context_open: RwSignal::new(false),
+            side: RwSignal::new(None),
             context_changes: RwSignal::new(0),
+            task_changes: RwSignal::new(0),
             find_bar: RwSignal::new(0),
             focus_mode: RwSignal::new(false),
             search_query: RwSignal::new(String::new()),

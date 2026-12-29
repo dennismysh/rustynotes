@@ -8,15 +8,18 @@ mod outline;
 use gloo_storage::Storage;
 use gloo_timers::callback::Timeout;
 use leptos::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::components::context_tray::ContextTray;
 use crate::components::history_view::VersionList;
 use crate::components::icon::{Icon, IconName};
 use crate::components::resizer::{Pane, Resizer};
+use crate::components::task_list::TaskList;
 use crate::state::{use_app_state, AppState};
-use crate::{context_tray, tauri_ipc};
+use crate::{history, tauri_ipc};
 
 const STORAGE_KEY: &str = "note-panel";
+const SIDE_KEY: &str = "side-panel";
 
 /// How long to wait for more typing before looking at the note again.
 const PAUSE_MS: u32 = 150;
@@ -28,12 +31,49 @@ pub fn was_open() -> bool {
 }
 
 pub fn toggle(state: &AppState) {
-    // The context tray is in its place.
-    let open = state.context_open.get_untracked() || !state.note_panel.get_untracked();
-    context_tray::set_open(state, false);
+    let open = state.side.with_untracked(Option::is_some) || !state.note_panel.get_untracked();
+    set_side(state, None);
     state.note_panel.set(open);
     if let Err(e) = gloo_storage::LocalStorage::set(STORAGE_KEY, open) {
         web_sys::console::error_1(&format!("remember note panel: {e}").into());
+    }
+}
+
+/// What can be in place of the outline. It is about the whole folder.
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Side {
+    /// The AI context tray.
+    Context,
+    Tasks,
+}
+
+/// Bring back what was in place of the outline when the app was last used.
+pub fn restore_side(state: &AppState) {
+    state.side.set(gloo_storage::LocalStorage::get(SIDE_KEY).unwrap_or(None));
+}
+
+/// Whether `side` is on screen. The version history takes its place.
+pub fn is_shown(state: &AppState, side: Side) -> bool {
+    state.side.get() == Some(side) && state.history.with(Option::is_none)
+}
+
+pub fn set_side(state: &AppState, side: Option<Side>) {
+    if side.is_some() {
+        history::close(state);
+        state.focus_mode.set(false);
+    }
+    if state.side.get_untracked() != side {
+        state.side.set(side);
+        if let Err(e) = gloo_storage::LocalStorage::set(SIDE_KEY, side) {
+            web_sys::console::error_1(&format!("remember side panel: {e}").into());
+        }
+    }
+}
+
+pub fn toggle_side(state: &AppState, side: Side) {
+    if state.current_folder.with_untracked(Option::is_some) {
+        let is_shown = untrack(|| is_shown(state, side));
+        set_side(state, (!is_shown).then_some(side));
     }
 }
 
@@ -45,7 +85,7 @@ pub fn shortcut() -> &'static str {
 #[component]
 pub fn NotePanelToggle() -> impl IntoView {
     let state = use_app_state();
-    let open = move || state.note_panel.get() && !state.context_open.get();
+    let open = move || state.note_panel.get() && state.side.with(Option::is_none);
     let label = move || if open() { "Hide Outline" } else { "Show Outline" };
     view! {
         <button
@@ -69,10 +109,13 @@ pub fn NotePanel() -> impl IntoView {
         <Show when=move || history.get()>
             <VersionList />
         </Show>
-        <Show when=move || state.context_open.get() && !history.get()>
+        <Show when=move || is_shown(&state, Side::Context)>
             <ContextTray />
         </Show>
-        <Show when=move || state.note_panel.get() && !state.context_open.get() && !history.get()>
+        <Show when=move || is_shown(&state, Side::Tasks)>
+            <TaskList />
+        </Show>
+        <Show when=move || state.note_panel.get() && state.side.with(Option::is_none) && !history.get()>
             <Contents />
         </Show>
     }

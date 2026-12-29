@@ -30,7 +30,7 @@ pub struct Read {
     pub definitions: Definitions,
 }
 
-/// What markdown is read as, here and in `outline`.
+/// What markdown is read as, here, in `outline` and in `tasks`.
 pub const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_FOOTNOTES)
     .union(Options::ENABLE_STRIKETHROUGH)

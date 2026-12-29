@@ -79,6 +79,33 @@ pub struct NoteMatches {
     pub more: usize,
 }
 
+/// A box in a note that isn't ticked.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
+pub struct Task {
+    /// Counted from 0.
+    pub line: usize,
+    /// The whole line.
+    pub source: String,
+    /// What it says, without its formatting.
+    pub label: String,
+    /// How many unticked tasks it is part of.
+    pub depth: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct NoteTasks {
+    pub path: String,
+    pub tasks: Vec<Task>,
+}
+
+/// The unticked tasks in the notes of a folder.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct TaskList {
+    pub notes: Vec<NoteTasks>,
+    /// How many more there are.
+    pub more: usize,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LineMatch {
     /// Counted from 0.
