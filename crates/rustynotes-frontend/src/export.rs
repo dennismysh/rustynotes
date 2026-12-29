@@ -159,7 +159,7 @@ async fn export_html(note: &str, path: Option<&str>) -> Result<Option<Notice>, S
 }
 
 async fn print(note: &str, path: Option<&str>) -> Result<(), String> {
-    let html = tauri_ipc::parse_markdown(note, path).await?;
+    let html = tauri_ipc::parse_markdown(note, path, None).await?;
     show_sheet(&html).await.map_err(|e| format!("{e:?}"))?;
     // The dialog draws its pages after this returns, so the sheet stays.
     tauri_ipc::print_window(note, path).await

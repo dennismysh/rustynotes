@@ -23,6 +23,36 @@ tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 comrak = "0.51"
 pulldown-latex = "0.8"
+# Each kind of diagram adds to the size of the app, so not the newest and
+# rarest ones. The default layout-shoal keeps out ELK, which is EPL-2.0.
+merman = { version = "0.14", default-features = false, features = [
+    "svg",
+    "native-compact",
+    "parity-svg",
+    "layout-shoal",
+    "diagram-architecture",
+    "diagram-block",
+    "diagram-c4",
+    "diagram-class",
+    "diagram-er",
+    "diagram-flowchart",
+    "diagram-gantt",
+    "diagram-git-graph",
+    "diagram-journey",
+    "diagram-kanban",
+    "diagram-mindmap",
+    "diagram-packet",
+    "diagram-pie",
+    "diagram-quadrant-chart",
+    "diagram-radar",
+    "diagram-requirement",
+    "diagram-sankey",
+    "diagram-sequence",
+    "diagram-state",
+    "diagram-timeline",
+    "diagram-treemap",
+    "diagram-xychart",
+] }
 notify = "8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

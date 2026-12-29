@@ -1,0 +1,9 @@
+/* The drawings from src-tauri/src/diagrams.rs. Also embedded in HTML exports,
+   so it must not depend on theme variables. */
+
+.diagram { display: block; height: auto; margin: 1em auto; }
+
+/* A diagram that could not be drawn, shown as its source under the reason. */
+.diagram-error { margin: 1em 0; border-left: 2px dotted currentColor; padding-left: 12px; }
+.diagram-error > p:first-child { margin: 0 0 0.5em; font-size: 0.9em; opacity: 0.8; }
+.diagram-error > pre:last-child { margin: 0; }
