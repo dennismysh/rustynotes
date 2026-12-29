@@ -418,6 +418,18 @@ mod tests {
         assert_eq!(parsed, NavMode::Miller);
     }
 
+    /// The config holds modes as text, written with `Display`.
+    #[test]
+    fn modes_are_written_as_they_are_read() {
+        use EditorMode::*;
+        for mode in [Source, Wysiwyg, Split, Preview] {
+            assert_eq!(serde_json::to_string(&mode).unwrap(), format!("\"{mode}\""));
+        }
+        for mode in [NavMode::Sidebar, NavMode::Miller, NavMode::Breadcrumb] {
+            assert_eq!(serde_json::to_string(&mode).unwrap(), format!("\"{mode}\""));
+        }
+    }
+
     #[test]
     fn test_nav_mode_default() {
         assert_eq!(NavMode::default(), NavMode::Sidebar);

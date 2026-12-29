@@ -1,4 +1,5 @@
 use crate::config::{self, AppConfig};
+use rustynotes_common::{EditorMode, NavMode};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, EventTarget, Manager};
 
@@ -29,6 +30,25 @@ pub fn save_config_cmd(
     if let Ok(new_menu) = crate::menu::build_menu(&app) {
         let _ = app.set_menu(new_menu);
     }
+    Ok(())
+}
+
+/// Keep how the main window shows notes and files, for the next start.
+#[tauri::command]
+pub fn save_view(
+    app: AppHandle,
+    editor_mode: EditorMode,
+    nav_mode: NavMode,
+    state: tauri::State<ConfigState>,
+) -> Result<(), String> {
+    {
+        let mut config = state.config.lock().unwrap();
+        config.editor_mode = editor_mode.to_string();
+        config.nav_mode = nav_mode.to_string();
+        config::save_config(&config)?;
+    }
+    // The settings window has its own copy of the config, and saves all of it.
+    let _ = app.emit_to(EventTarget::webview_window("settings"), "view-changed", ());
     Ok(())
 }
 
