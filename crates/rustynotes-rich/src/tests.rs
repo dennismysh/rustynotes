@@ -701,3 +701,21 @@ fn links_a_note() {
     assert_eq!(link("See \\[\\[My it\n", 8, 4), ("See [[My note]] it\n".into(), 15));
     assert_eq!(link("See [[Other]] it\n", 8, 4), ("See [[My note]] it\n".into(), 15));
 }
+
+#[test]
+fn ticks_a_task_by_its_line_and_keeps_the_rest() {
+    let note = "Some  *text*\r\n\r\n* [ ] a\r\n* [ ] b __c__\r\n   more\r\n\r\n[x]: y\r\n";
+    let mut rich = Rich::new(note);
+    let cursor = Selection::cursor(Pos::new(2, 3));
+    rich.select(cursor);
+    assert!(!rich.set_task_done(3, "* [ ] a", false));
+    assert!(rich.set_task_done(3, "* [ ] b __c__", true));
+    assert_eq!(rich.note(), note.replace("[ ] b", "[x] b"));
+    assert_eq!(rich.selection(), cursor);
+    rich.undo();
+    assert_eq!(rich.note(), note);
+    let mut rich = Rich::new("- [ ] a\n");
+    select(&mut rich, "a", "a");
+    rich.toggle_list(ListKind::Numbers);
+    assert!(!rich.set_task_done(0, "- [ ] a", true), "it reads differently now");
+}

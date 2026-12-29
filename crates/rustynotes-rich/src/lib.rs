@@ -21,6 +21,7 @@ mod paste;
 mod read;
 mod rules;
 mod tables;
+pub mod tasks;
 #[cfg(test)]
 mod tests;
 mod write;

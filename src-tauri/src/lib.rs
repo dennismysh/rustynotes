@@ -17,6 +17,7 @@ mod print;
 mod remembered;
 mod sanitize;
 mod search;
+mod tasks;
 mod watcher;
 mod window_frame;
 mod updater;
@@ -152,6 +153,8 @@ pub fn run() {
             commands::fs::find_linked_note,
             commands::fs::notes_linking_to,
             commands::fs::search_notes,
+            commands::fs::list_tasks,
+            commands::fs::set_task_done,
             commands::fs::save_image,
             commands::fs::add_image,
             commands::config::get_config,

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use rustynotes_common::{
-    AppConfig, CaptureInfo, EditorMode, FileNode, NavMode, NoteMatches, OpenedNote, RememberedList, SearchResults, StartNote, Version, WriteOutcome,
+    AppConfig, CaptureInfo, EditorMode, FileNode, NavMode, NoteMatches, OpenedNote, RememberedList, SearchResults, TaskList, StartNote, Version, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -225,6 +225,30 @@ pub async fn search_notes(folder: &str, query: &str, open: Option<(String, Strin
     let (open_path, open_note) = open.unzip();
     let val = tauri_invoke("search_notes", &Args { folder, query, open_path, open_note }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("search_notes deser: {e}"))
+}
+
+/// The unticked tasks in the notes under `folder`, as they are on disk.
+pub async fn list_tasks(folder: &str) -> Result<TaskList, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        folder: &'a str,
+    }
+    let val = tauri_invoke("list_tasks", &Args { folder }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_tasks deser: {e}"))
+}
+
+/// Tick a task in a note that isn't open, or untick it. Returns what the note
+/// says now and the line of the task, or `None` if the task isn't there any more.
+pub async fn set_task_done(path: &str, line: usize, source: &str, done: bool) -> Result<Option<(String, usize)>, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+        line: usize,
+        source: &'a str,
+        done: bool,
+    }
+    let val = tauri_invoke("set_task_done", &Args { path, line, source, done }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("set_task_done deser: {e}"))
 }
 
 pub async fn watch_folder(path: &str) -> Result<(), String> {

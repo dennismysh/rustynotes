@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::{context_tray, history, review};
+use crate::{context_tray, history, review, tasks};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -306,6 +306,12 @@ fn init_keyboard_shortcuts(state: &AppState) {
             return;
         }
 
+        if ke.alt_key() && ke.code() == "KeyT" {
+            ke.prevent_default();
+            tasks::toggle(&state);
+            return;
+        }
+
         // Alt is part of typing a backslash on some keyboards, so not with Alt.
         if !ke.alt_key() && (ke.key() == "\\" || ke.code() == "Backslash") {
             ke.prevent_default();
@@ -576,11 +582,16 @@ pub fn new_tab(state: &AppState) {
         state.tabs.update(Tabs::add);
         show_empty(state);
         // Ready for typing.
-        let editor = in_note_area(".rich-text, .rn-input").and_then(|editor| editor.dyn_into::<web_sys::HtmlElement>().ok());
-        if let Some(editor) = editor {
-            let _ = editor.focus();
-        }
+        focus_editor();
     });
+}
+
+/// Give the keyboard to the editor, if there is one.
+pub fn focus_editor() {
+    let editor = in_note_area(".rich-text, .rn-input").and_then(|editor| editor.dyn_into::<web_sys::HtmlElement>().ok());
+    if let Some(editor) = editor {
+        let _ = editor.focus();
+    }
 }
 
 /// Close a tab, after asking about unsaved edits.

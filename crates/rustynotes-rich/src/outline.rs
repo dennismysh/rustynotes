@@ -49,7 +49,7 @@ pub fn headings(note: &str) -> Vec<Heading> {
 }
 
 /// The text that a reader sees for `event`.
-fn shown<'a>(event: &'a Event) -> Option<&'a str> {
+pub(crate) fn shown<'a>(event: &'a Event) -> Option<&'a str> {
     match event {
         Event::Text(text) | Event::Code(text) | Event::InlineMath(text) | Event::DisplayMath(text) => Some(text),
         Event::SoftBreak | Event::HardBreak => Some(" "),

@@ -7,6 +7,7 @@ use crate::inline::{Inline, Marks};
 use crate::node::{Kind, Node, Path};
 use crate::read::{read, Definitions};
 use crate::rules::check_raw;
+use crate::tasks;
 use crate::write::Writer;
 
 /// Typing that pauses for longer than this starts a new undo step.
@@ -145,6 +146,24 @@ impl Rich {
         }
         let note = Writer { definitions: &self.definitions }.note(&self.root, &self.head, &self.tail);
         if self.crlf { note.replace('\n', "\r\n") } else { note }
+    }
+
+    /// Tick or untick the task on `line` of the note, where it says `source`.
+    /// Nothing else changes, also not how the task is written.
+    pub fn set_task_done(&mut self, line: usize, source: &str, done: bool) -> bool {
+        let note = self.note().replace("\r\n", "\n").replace('\r', "\n");
+        let Some((note, _)) = tasks::set_done(&note, line, source, done) else { return false };
+        self.edit(EditKind::Other, |rich| {
+            let mut root = read(&note, Some(&rich.definitions)).root;
+            // The page draws only the blocks that aren't the same ones.
+            for (new, old) in root.children.iter_mut().zip(&rich.root.children) {
+                if new.src.is_some() && new.src == old.src {
+                    *new = old.clone();
+                }
+            }
+            rich.root = root;
+            rich.keep()
+        })
     }
 
     pub fn leaf_path(&self, leaf: usize) -> Path {

@@ -2,7 +2,7 @@
 //! them. The keys are written as on a Mac, the only place the app ships. No DOM.
 //!
 //! Nothing here handles a key. That is done in `src-tauri/src/menu.rs`,
-//! `src-tauri/src/capture.rs`, `save.rs`, `toolbar.rs`, `components/review_view.rs`, `components/history_view.rs`, `components/navigation/` and the `keys.rs` of each
+//! `src-tauri/src/capture.rs`, `save.rs`, `toolbar.rs`, `components/review_view.rs`, `components/history_view.rs`, `components/task_list.rs`, `components/navigation/` and the `keys.rs` of each
 //! editor, so change this list along with them.
 
 pub struct Group {
@@ -69,6 +69,7 @@ pub const GROUPS: &[Group] = &[
             s("Open a file in a new tab", &["⌘ click", "⌘↩"]),
             s("Hide or show the AI context", &["⌥⌘A"]),
             s("Copy the notes in the AI context", &["⌥⇧⌘C"]),
+            s("Hide or show the tasks in all notes", &["⌥⌘T"]),
             s("Search notes", &["⌘K"]),
             s("Next match in your notes", &["⌘G"]),
             s("Previous match in your notes", &["⇧⌘G"]),
@@ -86,6 +87,16 @@ pub const GROUPS: &[Group] = &[
             s("Move the edge", &["←", "→", "↑", "↓"]),
             s("Smallest or largest size", &["Home", "End"]),
             s("Back to the usual size", &["↩", "double click"]),
+        ],
+    },
+    Group {
+        title: "Tasks",
+        note: "While the list of tasks or its search box has the keyboard.",
+        shortcuts: &[
+            s("Previous or next task", &["↑", "↓"]),
+            s("Tick or untick", &["Space"]),
+            s("Open the note at the task", &["↩"]),
+            s("Go back to the note", &["Esc"]),
         ],
     },
     Group {

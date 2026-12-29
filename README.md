@@ -37,6 +37,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Reviewing AI edits:** when Claude Code or any other app changes a note, also while RustyNotes is closed, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
 - **Version history:** go back to an earlier copy of any note, or bring back just one part of it. Copies are made as notes change, also by other apps, and stay on your Mac
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
+- **Tasks:** Cmd+Option+T lists every unticked box in all your notes. Tick one off there, or click it to open the note at that line
 - **AI context:** pick notes or whole folders in the file list, add the notes they link to, see how many tokens they take, and copy them all at once for an AI chat
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
 - **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
@@ -58,6 +59,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+Option+O | Hide / show the outline and word count |
 | Cmd+Option+A | Hide / show the AI context |
 | Cmd+Option+Shift+C | Copy the notes in the AI context |
+| Cmd+Option+T | Hide / show the tasks in all your notes |
 | Cmd+Shift+H | Open / close the version history |
 | Cmd+F | Find in the note |
 | Cmd+Shift+F | Enter / leave focus mode |

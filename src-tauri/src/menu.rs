@@ -191,6 +191,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         // Without its keys, which the page handles.
         .item(&MenuItemBuilder::with_id("window.focus", "Focus Mode").build(app)?)
         .item(&MenuItemBuilder::with_id("window.context", "AI Context").build(app)?)
+        .item(&MenuItemBuilder::with_id("window.tasks", "Tasks").build(app)?)
         .separator()
         .item(
             &MenuItemBuilder::with_id("window.close-tab", "Close Tab")
@@ -323,6 +324,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "window.context" => {
             emit_to_focused(app, "menu:context");
+        }
+        "window.tasks" => {
+            emit_to_focused(app, "menu:tasks");
         }
         "file.save" => {
             emit_to_focused(app, "menu:save");

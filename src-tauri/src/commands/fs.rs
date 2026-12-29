@@ -6,7 +6,8 @@ use crate::images;
 use crate::markdown_parser::Link;
 use crate::note_links;
 use crate::search;
-use rustynotes_common::{ChangedBy, NoteMatches, OpenedNote, SearchResults, Version, WriteOutcome};
+use crate::tasks;
+use rustynotes_common::{ChangedBy, NoteMatches, OpenedNote, SearchResults, TaskList, Version, WriteOutcome};
 use std::path::Path;
 use tauri::{Emitter, Manager};
 
@@ -36,12 +37,40 @@ pub fn write_file(
     let by = if restored.unwrap_or(false) { ChangedBy::Restored } else { ChangedBy::Here };
     let outcome = history::save(Path::new(&path), &content, expected.as_deref(), before.as_deref(), by)?;
     if matches!(outcome, WriteOutcome::Saved) {
-        // Or they would take it for a change by another program.
-        for label in window.webview_windows().into_keys().filter(|label| label != window.label()) {
-            let _ = window.emit_to(tauri::EventTarget::webview_window(label), "note-saved", (&path, &content));
-        }
+        tell_other_windows(&window, &path, &content);
     }
     Ok(outcome)
+}
+
+/// Or they would take it for a change by another program.
+fn tell_other_windows(window: &tauri::WebviewWindow, path: &str, content: &str) {
+    for label in window.webview_windows().into_keys().filter(|label| label != window.label()) {
+        let _ = window.emit_to(tauri::EventTarget::webview_window(label), "note-saved", (path, content));
+    }
+}
+
+/// The unticked tasks in the notes under `folder`.
+#[tauri::command(async)]
+pub fn list_tasks(folder: String) -> TaskList {
+    tasks::list(Path::new(&folder))
+}
+
+/// Tick the task that is on `line` of a note, where it says `source`, or untick
+/// it. Returns what the note says now, and the line of the task, unless the task
+/// isn't there any more.
+#[tauri::command(async)]
+pub fn set_task_done(
+    window: tauri::WebviewWindow,
+    path: String,
+    line: usize,
+    source: String,
+    done: bool,
+) -> Result<Option<(String, usize)>, CommandError> {
+    let changed = tasks::set_done(Path::new(&path), line, &source, done)?;
+    if let Some((content, _)) = &changed {
+        tell_other_windows(&window, &path, content);
+    }
+    Ok(changed)
 }
 
 /// Remember the note without the changes that are still to be reviewed.

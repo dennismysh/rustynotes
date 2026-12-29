@@ -168,6 +168,20 @@ impl NoteView for RichView {
         self.view.state.borrow().rich.copied_markdown()
     }
 
+    fn set_task_done(&self, line: usize, source: &str, done: bool) -> bool {
+        self.view.follow_selection();
+        let is_set = {
+            let mut state = self.view.state.borrow_mut();
+            state.rich.now = now();
+            state.rich.set_task_done(line, source, done)
+        };
+        if is_set {
+            self.view.draw();
+            self.view.report();
+        }
+        is_set
+    }
+
     fn paragraph(&self) -> Option<(f64, f64)> {
         let state = self.view.state.borrow();
         let leaf = state.leaves.get(state.rich.selection().head.leaf)?;

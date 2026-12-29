@@ -570,6 +570,63 @@ body, #root, main {
 }
 .context-total .review-button { justify-content: center; width: 100%; margin-top: 8px; }
 
+/* ===== Tasks ===== */
+
+/* `.task` is one in Rich. */
+
+.tasks-count { padding: 0 16px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tasks-search { flex: none; padding: 2px 12px 8px; }
+.tasks-search input {
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-body);
+}
+.tasks { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--space-md); list-style: none; }
+.tasks-note {
+  padding: 10px 16px 2px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tasks-note:first-child { padding-top: 2px; }
+.todo { display: flex; align-items: flex-start; padding: 0 10px 0 calc(12px + var(--depth) * 18px); }
+.todo:hover, .todo:focus-within { background: var(--bg-tertiary); }
+/* The box is small, so there is more to click around it. */
+.todo-box { flex: none; padding: 6px 4px; border: none; background: none; cursor: pointer; }
+.todo-box > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--text-muted);
+  border-radius: 3px;
+  color: var(--accent-fg);
+}
+.todo-box:hover > span { border-color: var(--accent); }
+.todo.done .todo-box > span { border-color: var(--accent); background: var(--accent); }
+.todo-box .icon { width: 12px; height: 12px; stroke-width: 3; }
+.todo-open {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.todo.done .todo-open { color: var(--text-muted); text-decoration: line-through; }
+
 /* In the file list, while the tray is there. */
 .pick {
   display: flex;
