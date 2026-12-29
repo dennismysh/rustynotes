@@ -20,7 +20,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Four editor modes:** Source, Rich (edit the formatted note in place), Split and Preview
 - **Source editor:** folding, multiple cursors, find and replace, wrapped lines
 - **Rich editor:** markdown turns into formatting as you type, and blocks you don't edit are saved exactly as they were
-- **Rendering:** tables, task lists, footnotes, alerts, LaTeX math and highlighted code
+- **Rendering:** tables, task lists, footnotes, alerts, LaTeX math, highlighted code and Mermaid diagrams, drawn in the colours of your theme
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
@@ -78,13 +78,14 @@ Tauri 2 (Rust)              Leptos (Rust/WASM)
 | File I/O        |  IPC    | App state        |
 | Markdown parser |<------->| Reactive signals |
 | Math (MathML)   |         | Components       |
+| Diagrams (SVG)  |         |                  |
 | Syntax highlight|         | Source editor    |
 | Config system   |         | Rich editor      |
 | File watcher    |         | Theme engine     |
 +-----------------+         +------------------+
 ```
 
-The app is built with [Tauri 2](https://v2.tauri.app/) and [Leptos](https://leptos.dev/). The backend handles markdown parsing, code highlighting, math and files. The frontend is Rust compiled to WebAssembly, and both editors are our own. There is no hand-written JavaScript and nothing to install from npm.
+The app is built with [Tauri 2](https://v2.tauri.app/) and [Leptos](https://leptos.dev/). The backend handles markdown parsing, code highlighting, math, diagrams and files. The frontend is Rust compiled to WebAssembly, and both editors are our own. There is no hand-written JavaScript and nothing to install from npm.
 
 ## Building from source
 
@@ -120,6 +121,7 @@ src-tauri/              Tauri backend (Rust)
     lib.rs              App entry, plugin registration
     markdown_parser.rs  Comrak + Syntect rendering
     math.rs             LaTeX to MathML
+    diagrams.rs         Mermaid to SVG images
     sanitize.rs         Takes out what could run in a note's HTML
     search.rs           Search inside notes
     images.rs           Finds images next to a note
@@ -165,6 +167,7 @@ styles/                 CSS
   export.css            The look of HTML exports
   code.css              Code colours, also used in HTML exports
   math.css              Math layout, also used in HTML exports
+  diagrams.css          Diagram layout, also used in HTML exports
   themes/               Theme JSON files (dark/light)
 ```
 
@@ -179,6 +182,7 @@ styles/                 CSS
 | Markdown parser | Comrak |
 | Syntax highlighting | Syntect |
 | Math rendering | pulldown-latex (MathML) |
+| Diagrams | merman (Mermaid in Rust) |
 | Build (WASM) | Trunk |
 
 ## License

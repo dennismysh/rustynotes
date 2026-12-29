@@ -5,12 +5,14 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
+use crate::diagrams::Colors;
 use crate::images;
 use crate::markdown_parser::{self, MarkdownParser};
 
 const STYLES: &str = concat!(
     include_str!("../../../styles/math.css"),
     include_str!("../../../styles/code.css"),
+    include_str!("../../../styles/diagrams.css"),
     include_str!("../../../styles/export.css"),
 );
 
@@ -38,7 +40,7 @@ fn embed(note: Option<&Path>) -> (impl Fn(&str) -> Option<String> + Send + Sync 
 /// The note at `note` as a page. A note that was never saved has no path.
 pub fn page(markdown: &str, note: Option<&Path>) -> Page {
     let (image, missing) = embed(note);
-    let body = markdown_parser::unlink_wikilinks(&MarkdownParser::parse_with_images(markdown, image));
+    let body = markdown_parser::unlink_wikilinks(&MarkdownParser::parse_with_images(markdown, &Colors::new(), image));
     let title = title(markdown, note);
     let title = html_escape::encode_text(&title);
     let html = format!(
@@ -99,6 +101,12 @@ mod tests {
         assert!(page.html.contains("<img src=\"data:image/png;base64,eA==\" alt=\"a\">"), "{}", page.html);
         assert!(page.html.contains("src=\"https://example.com/a.png\""));
         assert_eq!(page.missing, 1);
+    }
+
+    #[test]
+    fn diagrams_are_built_in() {
+        let html = html("```mermaid\nflowchart LR\nA --> B\n```");
+        assert!(html.contains("<img class=\"diagram\"") && html.contains(".diagram {"), "{html}");
     }
 
     #[test]

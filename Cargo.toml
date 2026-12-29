@@ -7,3 +7,25 @@ members = [
     "src-tauri",
 ]
 resolver = "2"
+
+# Drawing diagrams is more than half of the app. This makes it a sixth smaller.
+[profile.release.package]
+merman = { opt-level = "s", codegen-units = 1 }
+merman-core = { opt-level = "s", codegen-units = 1 }
+merman-core-flow = { opt-level = "s", codegen-units = 1 }
+merman-core-graph = { opt-level = "s", codegen-units = 1 }
+merman-core-preprocess = { opt-level = "s", codegen-units = 1 }
+merman-core-sequence = { opt-level = "s", codegen-units = 1 }
+merman-core-structured = { opt-level = "s", codegen-units = 1 }
+merman-layout-shoal = { opt-level = "s", codegen-units = 1 }
+merman-markup = { opt-level = "s", codegen-units = 1 }
+merman-model = { opt-level = "s", codegen-units = 1 }
+merman-render = { opt-level = "s", codegen-units = 1 }
+merman-render-charts = { opt-level = "s", codegen-units = 1 }
+merman-render-core = { opt-level = "s", codegen-units = 1 }
+merman-render-flow = { opt-level = "s", codegen-units = 1 }
+merman-render-graph = { opt-level = "s", codegen-units = 1 }
+merman-render-sequence = { opt-level = "s", codegen-units = 1 }
+merman-render-structured = { opt-level = "s", codegen-units = 1 }
+merman-theme-contract = { opt-level = "s", codegen-units = 1 }
+merman-unicode-linebreak = { opt-level = "s", codegen-units = 1 }

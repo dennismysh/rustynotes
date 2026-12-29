@@ -4,6 +4,8 @@
 //! await promises. No `async fn` in `wasm_bindgen` extern blocks — everything
 //! is done through reflection on the JS runtime objects.
 
+use std::collections::HashMap;
+
 use rustynotes_common::{
     AppConfig, FileNode, RememberedList, SearchResults, StartNote, WriteOutcome,
 };
@@ -278,15 +280,21 @@ pub async fn print_window(markdown: &str, note_path: Option<&str>) -> Result<(),
 // Markdown command
 // ---------------------------------------------------------------------------
 
-/// The note as HTML, with the images that are next to it.
-pub async fn parse_markdown(content: &str, note_path: Option<&str>) -> Result<String, String> {
+/// The note as HTML, with the images that are next to it. Diagrams get the
+/// `colors` of a theme, or without them those for paper.
+pub async fn parse_markdown(
+    content: &str,
+    note_path: Option<&str>,
+    colors: Option<&HashMap<String, String>>,
+) -> Result<String, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Args<'a> {
         content: &'a str,
         note_path: Option<&'a str>,
+        colors: Option<&'a HashMap<String, String>>,
     }
-    let val = tauri_invoke("parse_markdown", &Args { content, note_path }).await?;
+    let val = tauri_invoke("parse_markdown", &Args { content, note_path, colors }).await?;
     val.as_string()
         .ok_or_else(|| "parse_markdown: expected string result".to_string())
 }

@@ -1,5 +1,5 @@
-/* The look of an exported page. It follows after math.css and code.css, and
-   stands on its own, without the app's other styles. */
+/* The look of an exported page. It follows after math.css, code.css and
+   diagrams.css, and stands on its own, without the app's other styles. */
 :root {
   --text-muted: #6d6864; --accent: #b0502a; --code-keyword: #b0502a;
   --alert-tip: #25793f; --alert-important: #7747b7;

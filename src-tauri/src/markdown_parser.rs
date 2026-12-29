@@ -1,3 +1,4 @@
+use crate::diagrams::{self, render_diagrams};
 use crate::math::{math_as_source, render_math};
 use crate::sanitize::sanitize;
 use comrak::nodes::{AstNode, NodeValue};
@@ -19,15 +20,19 @@ pub struct MarkdownParser;
 impl MarkdownParser {
     #[cfg(test)]
     pub fn parse(input: &str) -> String {
-        Self::parse_with_images(input, |_| None)
+        Self::parse_with_images(input, &diagrams::Colors::new(), |_| None)
     }
 
     /// The note as HTML that is safe to show. `image` gets the address of each
-    /// image and can return another one.
-    pub fn parse_with_images(input: &str, image: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> String {
+    /// image and can return another one. `colors` are for diagrams.
+    pub fn parse_with_images(
+        input: &str,
+        colors: &diagrams::Colors,
+        image: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
+    ) -> String {
         let html = sanitize(&markdown_to_html(input, &Self::default_options()), image);
         // After cleaning, because these write HTML that the cleaner doesn't know.
-        highlight_code_blocks(&render_math(&html))
+        highlight_code_blocks(&render_diagrams(&render_math(&html), colors))
     }
 
     /// The note as plain HTML without a stylesheet, which other apps can take

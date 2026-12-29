@@ -6,6 +6,7 @@ use crate::components::place;
 use crate::save;
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
+use crate::theme::{self, SystemDark};
 
 #[component]
 pub fn Preview() -> impl IntoView {
@@ -14,15 +15,23 @@ pub fn Preview() -> impl IntoView {
     // The path of the note that is on screen.
     let shown: RwSignal<Option<String>> = RwSignal::new(None);
 
+    // Diagrams are images, which can't see the page's own colours.
+    let system = expect_context::<SystemDark>();
+    let colors = Memo::new(move |_| {
+        let config = state.app_config.with(|config| config.as_ref().map(|config| config.theme.clone())).unwrap_or_default();
+        theme::colors(&config, system.is_dark(&config.active))
+    });
+
     Effect::new(move |_| {
         let content = state.active_file_content.get();
         let path = state.active_file_path.get();
         let rendered_html = state.rendered_html;
+        let colors = colors.get();
         if content.is_empty() {
             rendered_html.set(String::new());
         } else {
             spawn_local(async move {
-                match tauri_ipc::parse_markdown(&content, path.as_deref()).await {
+                match tauri_ipc::parse_markdown(&content, path.as_deref(), Some(&colors)).await {
                     Ok(html) => {
                         rendered_html.set(html);
                         shown.try_set(path);

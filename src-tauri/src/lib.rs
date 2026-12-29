@@ -1,5 +1,6 @@
 mod commands;
 mod config;
+mod diagrams;
 mod export;
 mod fs_ops;
 mod full_screen;
