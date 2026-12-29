@@ -293,8 +293,8 @@ pub fn Toolbar() -> impl IntoView {
                     class="toolbar-icon-btn"
                     class:active=move || show_search.get()
                     on:click=handle_search_toggle
-                    title=format!("Filter files ({search_shortcut})")
-                    aria-label="Filter files"
+                    title=format!("Search notes ({search_shortcut})")
+                    aria-label="Search notes"
                 >
                     <Icon name=IconName::Search />
                 </button>

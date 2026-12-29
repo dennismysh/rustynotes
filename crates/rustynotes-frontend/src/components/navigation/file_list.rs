@@ -7,6 +7,7 @@ use leptos::html::Div;
 use leptos::prelude::*;
 use wasm_bindgen::prelude::*;
 
+use super::found::{snippet, Found};
 use super::tree::Row;
 use crate::components::icon::{Icon, IconName};
 use crate::state::{use_app_state, AppState};
@@ -47,14 +48,17 @@ pub fn row_id(path: &str) -> String {
 }
 
 /// Move the cursor for a key press. False when the key is not for that.
-/// `files_only` skips the folders.
+/// `files_only` skips the folders. Labels and the names above found lines are
+/// always skipped.
 pub fn move_cursor(
     rows: &[Row],
     cursor: RwSignal<Option<String>>,
     key: &str,
     files_only: bool,
 ) -> bool {
-    let stops = |row: &&Row| !(files_only && row.is_dir);
+    let stops = |row: &&Row| {
+        !(files_only && row.is_dir) && !matches!(row.found, Some(Found::Label | Found::Note(_)))
+    };
     let at = cursor.with_untracked(|c| rows.iter().position(|r| Some(&r.path) == c.as_ref()));
     let to = match (key, at) {
         ("ArrowDown", Some(at)) => rows[at + 1..].iter().find(stops),
@@ -129,6 +133,16 @@ pub fn FileList(
     });
 
     let draw_row = move |row: Row| {
+        if let Some(Found::Label) = row.found {
+            let indent = format!("{}px", 12 + row.depth * 14);
+            return view! { <div class="tree-label" role="presentation" style:padding-left=indent>{row.name}</div> }
+                .into_any();
+        }
+        let line = match &row.found {
+            Some(Found::Line(place)) => Some(snippet(&place.text, &place.query)),
+            _ => None,
+        };
+        let is_line = line.is_some();
         let Row { name, is_dir, open, depth, location, .. } = row.clone();
         let path = StoredValue::new(row.path.clone());
         let is_current = move || current.with(|c| path.with_value(|p| c.as_ref() == Some(p)));
@@ -141,23 +155,35 @@ pub fn FileList(
                 id=row_id(&row.path)
                 class="tree-item"
                 class:folder=is_dir
+                class:found-line=is_line
                 class:open=open
                 class:active=is_current
                 class:cursor=is_cursor
                 style:padding-left=indent
                 role=item_role
-                aria-label=format!("{}: {}", if is_dir { "Folder" } else { "File" }, name)
+                aria-label=format!("{}: {}", if is_dir { "Folder" } else if is_line { "Line" } else { "File" }, name)
                 attr:aria-level=is_tree.then(|| (depth + 1).to_string())
                 aria-expanded=(is_tree && is_dir).then(|| open.to_string())
                 aria-selected=move || is_current().to_string()
                 on:click=move |_| activate.run(row.clone())
             >
-                <Icon name=if is_dir { IconName::ChevronRight } else { IconName::File } />
-                <span class="name" title=name.clone()>{name.clone()}</span>
+                {(!is_line).then(|| view! { <Icon name=if is_dir { IconName::ChevronRight } else { IconName::File } /> })}
+                <span class="name" title=name.clone()>
+                    {match line {
+                        None => name.clone().into_any(),
+                        Some(pieces) => {
+                            let draw = |(text, is_match): (String, bool)| {
+                                if is_match { view! { <mark>{text}</mark> }.into_any() } else { text.into_any() }
+                            };
+                            pieces.into_iter().map(draw).collect_view().into_any()
+                        }
+                    }}
+                </span>
                 {(!location.is_empty())
                     .then(|| view! { <span class="location" title=location.clone()>{location.clone()}</span> })}
             </div>
         }
+        .into_any()
     };
 
     view! {
@@ -198,6 +224,7 @@ mod tests {
             open: false,
             depth: 0,
             location: String::new(),
+            found: None,
         }
     }
 

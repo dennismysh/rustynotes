@@ -5,6 +5,7 @@ pub mod icon;
 pub mod navigation;
 pub mod notice;
 pub mod onboarding;
+pub mod place;
 pub mod preview;
 pub mod save_indicator;
 pub mod settings;

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use leptos::prelude::*;
 use web_sys::HtmlElement;
 
-use crate::state::{use_app_state, Selected};
+use crate::state::{use_app_state, Place, Selected};
 
 /// An editor on screen. Dropping it takes it off the page.
 pub trait NoteView: Sized + 'static {
@@ -15,6 +15,10 @@ pub trait NoteView: Sized + 'static {
     /// Show another note, unless this one is already showing. Not reported as
     /// a change.
     fn set_note(&self, note: &str);
+
+    /// Scroll to a line of the note that was searched for, without taking the
+    /// keyboard.
+    fn show_place(&self, place: &Place);
 
     /// What is selected, as markdown.
     fn selected(&self) -> Option<String>;
@@ -36,6 +40,7 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
             }
             content.set(note);
             state.is_dirty.set(true);
+            state.place.set(None);
         };
         editor.set_value(Some(V::open(&element, &content.get_untracked(), on_change)));
     });
@@ -52,6 +57,20 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
                     editor.set_note(note);
                 }
             });
+        });
+    });
+
+    Effect::new(move |_| {
+        let place = state.place.get();
+        let Some(place) = place.filter(|place| state.active_file_path.get().as_ref() == Some(&place.path)) else {
+            return;
+        };
+        editor.with_value(|editor| {
+            if let Some(editor) = editor {
+                // This can run before the effect above.
+                content.with_untracked(|note| editor.set_note(note));
+                editor.show_place(&place);
+            }
         });
     });
 

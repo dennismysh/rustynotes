@@ -26,6 +26,9 @@ use web_sys::{HtmlElement, HtmlTextAreaElement, ResizeObserver};
 
 use super::note_view::NoteView;
 use super::dom::{document, element, now, Listener};
+use crate::components::navigation::marks;
+use crate::components::place::scroll_to;
+use crate::state::Place;
 use geometry::Screen;
 use input::Mirror;
 use mouse::Drag;
@@ -218,6 +221,28 @@ impl NoteView for SourceView {
         }
         self.view.dom.scroller.set_scroll_top(0);
         self.view.act(Scroll::Stay, |_| {});
+    }
+
+    fn show_place(&self, place: &Place) {
+        self.view.act(Scroll::Stay, |state| {
+            let text = state.editor.text();
+            // The note can have changed since the search.
+            let same = (0..text.line_count()).filter(|line| text.line(*line) == place.text);
+            let Some(line) = same.min_by_key(|line| line.abs_diff(place.line)) else { return };
+            let start = text.line_start(line);
+            let (from, to) = marks(&place.text, &place.query).first().copied().unwrap_or_default();
+            state.editor.select(Selection::single(Range::new(start + from, start + to)));
+        });
+        let state = self.view.state.borrow();
+        let screen = self.view.screen(&state);
+        let main = state.editor.selection().main();
+        let top = screen.strip_top(&screen.caret(main.from(), false));
+        let scroller = &self.view.dom.scroller;
+        let to = scroll_to(top, scroller);
+        // Scrolling draws, which needs the state.
+        drop(state);
+        scroller.set_scroll_top(to);
+        self.view.redecorate();
     }
 
     fn selected(&self) -> Option<String> {

@@ -9,6 +9,7 @@ mod math;
 mod menu;
 mod print;
 mod sanitize;
+mod search;
 mod watcher;
 mod window_frame;
 mod updater;
@@ -105,7 +106,7 @@ pub fn run() {
             commands::fs::write_file,
             commands::fs::list_directory,
             commands::fs::resolve_wikilink,
-            commands::fs::search_files,
+            commands::fs::search_notes,
             commands::config::get_config,
             commands::config::save_config_cmd,
             commands::config::open_settings,

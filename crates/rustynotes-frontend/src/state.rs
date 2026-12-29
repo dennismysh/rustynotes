@@ -30,6 +30,19 @@ pub struct Notice {
     pub detail: String,
 }
 
+/// A line of a note that was searched for.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Place {
+    /// The note.
+    pub path: String,
+    /// Counted from 0.
+    pub line: usize,
+    /// The line itself.
+    pub text: String,
+    /// What was looked for.
+    pub query: String,
+}
+
 /// Gives the selected part of the note as markdown.
 pub type Selected = std::rc::Rc<dyn Fn() -> Option<String>>;
 
@@ -51,6 +64,10 @@ pub struct AppState {
     pub opening_file: RwSignal<Option<String>>,
     pub active_file_content: RwSignal<String>,
     pub editor_mode: RwSignal<EditorMode>,
+    /// Where to scroll to in the open note, or in the one being opened. Set it
+    /// with `save::open_at`. It lasts until the note is edited, so that another
+    /// editor mode starts at the same place.
+    pub place: RwSignal<Option<Place>>,
     pub is_dirty: RwSignal<bool>,
     pub rendered_html: RwSignal<String>,
     pub app_config: RwSignal<Option<AppConfig>>,
@@ -88,6 +105,7 @@ impl AppState {
             opening_file: RwSignal::new(None),
             active_file_content: RwSignal::new(String::new()),
             editor_mode: RwSignal::new(EditorMode::Wysiwyg),
+            place: RwSignal::new(None),
             is_dirty: RwSignal::new(false),
             rendered_html: RwSignal::new(String::new()),
             app_config: RwSignal::new(None),

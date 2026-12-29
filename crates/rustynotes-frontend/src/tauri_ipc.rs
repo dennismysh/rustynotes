@@ -4,7 +4,7 @@
 //! await promises. No `async fn` in `wasm_bindgen` extern blocks — everything
 //! is done through reflection on the JS runtime objects.
 
-use rustynotes_common::{AppConfig, FileNode, SearchResult, WriteOutcome};
+use rustynotes_common::{AppConfig, FileNode, SearchResults, WriteOutcome};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -117,14 +117,19 @@ pub async fn resolve_wikilink(root: &str, name: &str) -> Result<Option<String>, 
     }
 }
 
-pub async fn search_files(root: &str, query: &str) -> Result<Vec<SearchResult>, String> {
+/// `open` is the path and the text of a note with unsaved edits.
+pub async fn search_notes(folder: &str, query: &str, open: Option<(String, String)>) -> Result<SearchResults, String> {
     #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
     struct Args<'a> {
-        root: &'a str,
+        folder: &'a str,
         query: &'a str,
+        open_path: Option<String>,
+        open_note: Option<String>,
     }
-    let val = tauri_invoke("search_files", &Args { root, query }).await?;
-    serde_wasm_bindgen::from_value(val).map_err(|e| format!("search_files deser: {e}"))
+    let (open_path, open_note) = open.unzip();
+    let val = tauri_invoke("search_notes", &Args { folder, query, open_path, open_note }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("search_notes deser: {e}"))
 }
 
 pub async fn watch_folder(path: &str) -> Result<(), String> {

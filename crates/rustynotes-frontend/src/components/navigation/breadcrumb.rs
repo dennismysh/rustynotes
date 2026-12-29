@@ -3,6 +3,8 @@ use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 
 use super::file_list::{move_cursor, row_at, row_id, FileList};
+use super::filter::empty_message;
+use super::found::{keep_cursor, open_row, text_search};
 use super::tree::{contents, flat_rows, path_steps, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save::{self, FILTER_INPUT_ID};
@@ -34,6 +36,9 @@ pub fn Breadcrumb() -> impl IntoView {
     // Where the keyboard was before the menu opened, usually the editor.
     let focused_before: StoredValue<Option<HtmlElement>, LocalStorage> = StoredValue::new_local(None);
 
+    let folder = Signal::derive(move || menu.with(|m| m.as_ref().map(|m| m.folder.clone())));
+    let in_notes = text_search(&state, query.into(), folder);
+    let searching = Signal::derive(move || query.with(|q| !q.trim().is_empty()));
     let rows = Memo::new(move |_| {
         let Some(Menu { folder, .. }) = menu.get() else { return Vec::new() };
         let query = query.with(|q| Query::new(q));
@@ -43,10 +48,13 @@ pub fn Breadcrumb() -> impl IntoView {
             if query.is_empty() {
                 flat_rows(entries)
             } else {
-                search(entries, &query)
+                let mut rows = search(entries, &query);
+                in_notes.rows.with(|found| rows.extend_from_slice(found));
+                rows
             }
         })
     });
+    keep_cursor(rows, cursor, searching);
 
     let first_row = move || rows.with_untracked(|r| r.first().map(|r| r.path.clone()));
 
@@ -105,7 +113,7 @@ pub fn Breadcrumb() -> impl IntoView {
             show_folder(row.path, left, None);
         } else {
             close();
-            save::guard_file_switch(&state, row.path);
+            open_row(&state, row);
         }
     };
 
@@ -166,15 +174,7 @@ pub fn Breadcrumb() -> impl IntoView {
     };
     let menu_folder = move || menu.with(|m| m.as_ref().map(|m| m.folder.clone()).unwrap_or_default());
     let at_root = move || current_folder.with(|root| root.as_ref() == Some(&menu_folder()));
-    let empty_message = move || {
-        if !state.tree_loaded.get() {
-            "Reading folder\u{2026}"
-        } else if query.with(String::is_empty) {
-            "No .md files in this folder"
-        } else {
-            "No files match your search"
-        }
-    };
+    let empty_message = move || empty_message(&state, searching.get(), in_notes.busy.get());
 
     view! {
         <nav class="breadcrumb-bar" aria-label="File path">
@@ -245,7 +245,8 @@ pub fn Breadcrumb() -> impl IntoView {
                             prop:value=move || query.get()
                             on:input=move |ev| {
                                 query.set(event_target_value(&ev));
-                                cursor.set(first_row());
+                                cursor.set(None);
+                                rows.with_untracked(|rows| move_cursor(rows, cursor, "Home", false));
                             }
                             on:keydown=on_key
                         />

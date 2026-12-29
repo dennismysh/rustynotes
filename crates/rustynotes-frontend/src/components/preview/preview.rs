@@ -2,6 +2,7 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 
+use crate::components::place;
 use crate::save;
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
@@ -9,6 +10,9 @@ use crate::tauri_ipc;
 #[component]
 pub fn Preview() -> impl IntoView {
     let state = use_app_state();
+    let container = NodeRef::<leptos::html::Div>::new();
+    // The path of the note that is on screen.
+    let shown: RwSignal<Option<String>> = RwSignal::new(None);
 
     Effect::new(move |_| {
         let content = state.active_file_content.get();
@@ -19,7 +23,10 @@ pub fn Preview() -> impl IntoView {
         } else {
             spawn_local(async move {
                 match tauri_ipc::parse_markdown(&content, path.as_deref()).await {
-                    Ok(html) => rendered_html.set(html),
+                    Ok(html) => {
+                        rendered_html.set(html);
+                        shown.try_set(path);
+                    }
                     Err(e) => {
                         web_sys::console::error_1(&format!("parse_markdown: {e}").into());
                     }
@@ -28,8 +35,22 @@ pub fn Preview() -> impl IntoView {
         }
     });
 
+    Effect::new(move |_| {
+        let Some(place) = state.place.get() else { return };
+        if shown.get().as_ref() != Some(&place.path) {
+            return;
+        }
+        // Once the page has the note.
+        request_animation_frame(move || {
+            if let Some(container) = container.try_get_untracked().flatten() {
+                state.active_file_content.with_untracked(|note| place::show(&container, &container, note, &place));
+            }
+        });
+    });
+
     view! {
         <div
+            node_ref=container
             class="preview-container markdown-content"
             inner_html=move || state.rendered_html.get()
             on:click=move |ev| follow_link(&state, &ev)
