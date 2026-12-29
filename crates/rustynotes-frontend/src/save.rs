@@ -9,6 +9,7 @@ use web_sys::KeyboardEvent;
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
+use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
 
 // ---------------------------------------------------------------------------
@@ -34,6 +35,7 @@ pub async fn perform_save(state: &AppState) -> bool {
 
 async fn write_document(state: &AppState) -> bool {
     let original_path = state.active_file_path.get_untracked();
+    let tab = state.tabs.with_untracked(Tabs::current);
 
     let path = match original_path.clone() {
         Some(p) => p,
@@ -62,15 +64,18 @@ async fn write_document(state: &AppState) -> bool {
     let result = tauri_ipc::write_file(&path, &content, expected.as_deref()).await;
 
     // Another document replaced this one meanwhile, so its state is not ours to
-    // touch. Every switch goes through `guard`, which settled the old edits.
-    if state.active_file_path.get_untracked() != original_path {
+    // touch. Its edits were settled by `guard`, or are kept in their tab.
+    if state.tabs.with_untracked(Tabs::current) != tab || state.active_file_path.get_untracked() != original_path {
+        if let Ok(WriteOutcome::Saved) = result {
+            state.tabs.update(|tabs| tabs.saved(tab, path, &content));
+        }
         return !state.is_dirty.get_untracked();
     }
 
     match result {
         Ok(WriteOutcome::Saved) => {
             if original_path.is_none() {
-                state.active_file_path.set(Some(path));
+                set_path(state, Some(path));
             }
             // Edits typed while the write was running are not on disk yet.
             let up_to_date = state.active_file_content.with_untracked(|c| *c == content);
@@ -108,7 +113,7 @@ pub async fn overwrite_disk_version(state: &AppState) {
 pub fn reload_disk_version(state: &AppState) {
     state.show_conflict_prompt.set(false);
     if let Some(path) = state.active_file_path.get_untracked() {
-        load_file(state, path, true);
+        load_file(state, path, Load::Here { discard: true });
     }
 }
 
@@ -166,7 +171,7 @@ fn init_dirty_reporting(state: &AppState) {
     });
 
     Effect::new(move |previous: Option<bool>| {
-        let dirty = state.is_dirty.get();
+        let dirty = state.is_dirty.get() || state.tabs.with(|tabs| tabs.with_draft().is_some());
         if previous != Some(dirty) {
             leptos::task::spawn_local(async move {
                 if let Err(e) = tauri_ipc::set_window_dirty(dirty).await {
@@ -215,6 +220,11 @@ fn init_keyboard_shortcuts(state: &AppState) {
 
     let handler = Closure::<dyn Fn(web_sys::Event)>::new(move |ev: web_sys::Event| {
         let Ok(ke) = ev.dyn_into::<KeyboardEvent>() else { return };
+        if ke.ctrl_key() && ke.code() == "Tab" {
+            ke.prevent_default();
+            step_tab(&state, !ke.shift_key());
+            return;
+        }
         let modifier = if mac { ke.meta_key() } else { ke.ctrl_key() };
         if !modifier {
             return;
@@ -225,6 +235,11 @@ fn init_keyboard_shortcuts(state: &AppState) {
         if ke.shift_key() && !ke.alt_key() && ke.code() == "KeyF" {
             ke.prevent_default();
             focus::toggle(&state);
+            return;
+        }
+        if ke.shift_key() && !ke.alt_key() && matches!(ke.code().as_str(), "BracketLeft" | "BracketRight") {
+            ke.prevent_default();
+            step_tab(&state, ke.code() == "BracketRight");
             return;
         }
         if ke.shift_key() {
@@ -376,15 +391,7 @@ pub fn guard(state: &AppState, action: PendingAction) {
         state.save_status.set(SaveStatus::Idle);
     }
 
-    let auto_save = state
-        .app_config
-        .get_untracked()
-        .is_some_and(|c| c.save_mode != SaveMode::Manual);
-
-    if auto_save
-        && state.active_file_path.get_untracked().is_some()
-        && !state.disk_conflict.get_untracked()
-    {
+    if saves_itself(state) {
         let state = *state;
         leptos::task::spawn_local(async move {
             save_then_run(&state, action).await;
@@ -394,20 +401,197 @@ pub fn guard(state: &AppState, action: PendingAction) {
     }
 }
 
+/// Whether the open note is one that is saved without asking.
+fn saves_itself(state: &AppState) -> bool {
+    let auto_save = state.app_config.get_untracked().is_some_and(|c| c.save_mode != SaveMode::Manual);
+    auto_save && state.active_file_path.get_untracked().is_some() && !state.disk_conflict.get_untracked()
+}
+
 /// Open the note that `place` is in, if it isn't open, and scroll to the place.
 pub fn open_at(state: &AppState, place: Place) {
     guard_file_switch(state, place.path.clone());
     state.place.set(Some(place));
 }
 
-/// `guard` for opening another file. Nothing happens if it is already open.
+/// `guard` for opening another file. One that has a tab is shown there, and a
+/// click with Cmd opens a new tab. Nothing happens if it is already open.
 pub fn guard_file_switch(state: &AppState, path: String) {
     state.place.set(None);
     if state.active_file_path.with_untracked(|p| p.as_ref() == Some(&path)) {
         state.opening_file.set(None);
         return;
     }
-    guard(state, PendingAction::OpenFile(path));
+    if let Some(id) = state.tabs.with_untracked(|tabs| tabs.with_path(&path)) {
+        show_tab(state, id);
+    } else if asks_for_new_tab() && state.active_file_path.with_untracked(Option::is_some) {
+        leave_then(state, move |state| load_file(state, path, Load::NewTab));
+    } else {
+        guard(state, PendingAction::OpenFile(path));
+    }
+}
+
+/// Whether what is being handled now is a click, or the Return key, with Cmd.
+fn asks_for_new_tab() -> bool {
+    let event = web_sys::window().map(|window| window.event());
+    let Some(event) = event.filter(|event| !event.is_undefined()) else { return false };
+    let mac = tauri_ipc::is_mac();
+    if let Some(click) = event.dyn_ref::<web_sys::MouseEvent>() {
+        return if mac { click.meta_key() } else { click.ctrl_key() };
+    }
+    event
+        .dyn_ref::<KeyboardEvent>()
+        .is_some_and(|key| key.key() == "Enter" && if mac { key.meta_key() } else { key.ctrl_key() })
+}
+
+// ---- Tabs ----
+
+/// Run `then`, which leaves the current tab. A note that saves itself is saved
+/// first. Edits that are still not on disk stay in their tab, so there is
+/// nothing to ask.
+fn leave_then(state: &AppState, then: impl FnOnce(&AppState) + 'static) {
+    if !state.is_dirty.get_untracked() || !saves_itself(state) {
+        return then(state);
+    }
+    let state = *state;
+    leptos::task::spawn_local(async move {
+        perform_save(&state).await;
+        if !state.show_conflict_prompt.get_untracked() {
+            then(&state);
+        }
+    });
+}
+
+/// What can be scrolled, one for each half of Split.
+const SCROLLERS: [&str; 3] = [".rn-scroller", ".wysiwyg-editor", ".preview-container"];
+
+/// Part of the note area.
+fn in_note_area(selector: &str) -> Option<web_sys::Element> {
+    let area = web_sys::window()?.document()?.query_selector(".content-area").ok()??;
+    area.query_selector(selector).ok()?
+}
+
+/// Keep the open note's unsaved edits, and how far down it was, in its tab.
+fn put_away(state: &AppState) {
+    let draft = state.is_dirty.get_untracked().then(|| Draft {
+        content: state.active_file_content.get_untracked(),
+        disk_content: state.disk_content.get_untracked(),
+        disk_conflict: state.disk_conflict.get_untracked(),
+    });
+    let tops = SCROLLERS.into_iter().filter_map(|name| Some((name, in_note_area(name)?.scroll_top())));
+    let scrolled = (state.editor_mode.get_untracked(), tops.collect());
+    state.tabs.update(|tabs| tabs.put_away(draft, Some(scrolled)));
+}
+
+/// Scroll to where the current tab was when it was left.
+fn scroll_back(state: &AppState) {
+    let state = *state;
+    let id = state.tabs.with_untracked(Tabs::current);
+    let scrolled = state.tabs.with_untracked(|tabs| tabs.get(id)?.scrolled.clone());
+    let Some((mode, tops)) = scrolled.filter(|(mode, _)| *mode == state.editor_mode.get_untracked()) else { return };
+    leptos::task::spawn_local(async move {
+        // Preview gets its text later, and what Rich draws has its height later.
+        for _ in 0..20 {
+            gloo_timers::future::TimeoutFuture::new(16).await;
+            let moved_on = state.tabs.with_untracked(Tabs::current) != id
+                || state.editor_mode.get_untracked() != mode
+                || state.place.with_untracked(Option::is_some);
+            if moved_on {
+                return;
+            }
+            let mut there = true;
+            for (name, top) in &tops {
+                let Some(scroller) = in_note_area(name) else { continue };
+                if scroller.scroll_height() - scroller.client_height() < *top {
+                    there = false;
+                } else {
+                    scroller.set_scroll_top(*top);
+                }
+            }
+            if there {
+                return;
+            }
+        }
+    });
+}
+
+/// Show an open tab.
+pub fn show_tab(state: &AppState, id: u32) {
+    if state.tabs.with_untracked(Tabs::current) != id {
+        leave_then(state, move |state| go_to_tab(state, id, false));
+    }
+}
+
+fn step_tab(state: &AppState, forward: bool) {
+    let id = state.tabs.with_untracked(|tabs| tabs.step(forward));
+    state.place.set(None);
+    show_tab(state, id);
+}
+
+/// Open an empty tab.
+pub fn new_tab(state: &AppState) {
+    leave_then(state, |state| {
+        put_away(state);
+        state.tabs.update(Tabs::add);
+        show_empty(state);
+        // Ready for typing.
+        let editor = in_note_area(".rich-text, .rn-input").and_then(|editor| editor.dyn_into::<web_sys::HtmlElement>().ok());
+        if let Some(editor) = editor {
+            let _ = editor.focus();
+        }
+    });
+}
+
+/// Close a tab, after asking about unsaved edits.
+pub fn close_tab(state: &AppState, id: u32) {
+    let (current, has_draft) =
+        state.tabs.with_untracked(|tabs| (tabs.current(), tabs.get(id).is_some_and(|tab| tab.draft.is_some())));
+    if id == current {
+        guard(state, PendingAction::CloseTab(id));
+    } else if has_draft {
+        // Show what the question is about.
+        leave_then(state, move |state| {
+            go_to_tab(state, id, false);
+            guard(state, PendingAction::CloseTab(id));
+        });
+    } else {
+        state.tabs.update(|tabs| tabs.remove(id));
+    }
+}
+
+/// Go to another tab, and with `close`, close the current one. Its edits are
+/// then dropped.
+fn go_to_tab(state: &AppState, id: u32, close: bool) {
+    let tab = state.tabs.with_untracked(|tabs| tabs.get(id).cloned());
+    match tab {
+        Some(Tab { draft: Some(draft), path, .. }) => {
+            state.opening_file.set(None);
+            switch_tab(state, id, close);
+            show_draft(state, path, draft);
+            scroll_back(state);
+        }
+        Some(Tab { path: Some(path), .. }) => load_file(state, path, Load::Tab { id, close }),
+        _ => {}
+    }
+}
+
+/// The part of `go_to_tab` that is about the tabs, not the note.
+fn switch_tab(state: &AppState, id: u32, close: bool) {
+    if !close {
+        put_away(state);
+    }
+    state.tabs.update(|tabs| {
+        let left = tabs.current();
+        tabs.go(id);
+        if close {
+            tabs.remove(left);
+        }
+    });
+}
+
+fn show_draft(state: &AppState, path: Option<String>, draft: Draft) {
+    show(state, path, draft.disk_content, draft.content);
+    state.disk_conflict.set(draft.disk_conflict);
+    state.is_dirty.set(true);
 }
 
 /// Save, then run `action`. If the save does not complete, the document stays
@@ -439,19 +623,25 @@ pub fn run_action(state: &AppState, action: PendingAction) {
         PendingAction::OpenFile(path) => {
             // Edits present now were given up; ones typed later were not.
             let discard = state.is_dirty.get_untracked();
-            load_file(state, path, discard);
+            load_file(state, path, Load::Here { discard });
         }
-        PendingAction::NewFile => {
-            state.opening_file.set(None);
-            state.active_file_path.set(None);
-            state.disk_content.set(None);
-            state.disk_conflict.set(false);
-            state.active_file_content.set(String::new());
-            state.is_dirty.set(false);
-            state.save_status.set(SaveStatus::Idle);
-            state.rendered_html.set(String::new());
+        PendingAction::NewFile => show_empty(state),
+        PendingAction::CloseTab(id) => {
+            // Another tab may have been picked while this one was being saved.
+            if state.tabs.with_untracked(Tabs::current) == id {
+                match state.tabs.with_untracked(Tabs::neighbour) {
+                    Some(next) => go_to_tab(state, next, true),
+                    None => show_empty(state),
+                }
+            }
         }
         PendingAction::CloseWindow => {
+            // Ask about the other tabs too, one by one.
+            if let Some(next) = state.tabs.with_untracked(Tabs::with_draft) {
+                go_to_tab(state, next, state.is_dirty.get_untracked());
+                guard(state, action);
+                return;
+            }
             leptos::task::spawn_local(async move {
                 // The backend refuses to close a window it believes is dirty.
                 if let Err(e) = tauri_ipc::set_window_dirty(false).await {
@@ -465,21 +655,45 @@ pub fn run_action(state: &AppState, action: PendingAction) {
 
 /// Put freshly read file content into the editor as a clean document.
 pub fn show_document(state: &AppState, path: String, content: String) {
-    state.active_file_path.set(Some(path));
-    state.disk_content.set(Some(content.clone()));
+    show(state, Some(path), Some(content.clone()), content);
+}
+
+fn show_empty(state: &AppState) {
+    state.opening_file.set(None);
+    show(state, None, None, String::new());
+    state.rendered_html.set(String::new());
+}
+
+fn show(state: &AppState, path: Option<String>, disk_content: Option<String>, content: String) {
+    set_path(state, path);
+    state.disk_content.set(disk_content);
     state.disk_conflict.set(false);
     state.active_file_content.set(content);
     state.is_dirty.set(false);
     state.save_status.set(SaveStatus::Idle);
 }
 
+fn set_path(state: &AppState, path: Option<String>) {
+    state.tabs.update(|tabs| tabs.set_path(path.clone()));
+    state.active_file_path.set(path);
+}
+
+/// Where a file that is being read will go.
+#[derive(Clone, Copy)]
+enum Load {
+    /// In the current tab. `discard` drops unsaved edits; otherwise, edits
+    /// typed while the file was being read bring up the save prompt.
+    Here { discard: bool },
+    NewTab,
+    /// In its own tab. With `close`, the current one closes.
+    Tab { id: u32, close: bool },
+}
+
 /// Load a file by path into the editor state. The current document stays in
 /// place until the new one has been read, so a failed read changes nothing.
 ///
-/// `discard` drops unsaved edits; otherwise, edits typed while the file was
-/// being read bring up the save prompt. If another file is picked meanwhile,
-/// that one wins.
-fn load_file(state: &AppState, path: String, discard: bool) {
+/// If another file is picked meanwhile, that one wins.
+fn load_file(state: &AppState, path: String, to: Load) {
     let state = *state;
     state.opening_file.set(Some(path.clone()));
     leptos::task::spawn_local(async move {
@@ -488,10 +702,18 @@ fn load_file(state: &AppState, path: String, discard: bool) {
             return;
         }
         match result {
-            Ok(_) if !discard && state.is_dirty.get_untracked() => {
+            Ok(_) if matches!(to, Load::Here { discard: false }) && state.is_dirty.get_untracked() => {
                 state.pending_action.set(Some(PendingAction::OpenFile(path)));
             }
             Ok(content) => {
+                match to {
+                    Load::Here { .. } => {}
+                    Load::NewTab => {
+                        put_away(&state);
+                        state.tabs.update(Tabs::add);
+                    }
+                    Load::Tab { id, close } => switch_tab(&state, id, close),
+                }
                 show_document(&state, path, content);
                 // Reset scroll position to top for the new file
                 if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
@@ -501,6 +723,18 @@ fn load_file(state: &AppState, path: String, discard: bool) {
                         }
                     }
                 }
+                if let Load::Tab { .. } = to {
+                    scroll_back(&state);
+                }
+            }
+            // The file has gone, so go on to the next tab.
+            Err(_) if matches!(to, Load::Tab { close: true, .. }) => {
+                let Load::Tab { id, .. } = to else { return };
+                state.opening_file.set(None);
+                state.tabs.update(|tabs| tabs.remove(id));
+                let current = state.tabs.with_untracked(Tabs::current);
+                run_action(&state, PendingAction::CloseTab(current));
+                return;
             }
             Err(e) => {
                 web_sys::console::error_1(&format!("Failed to read file: {e}").into());
@@ -582,23 +816,23 @@ pub fn show_remembered(state: &AppState, start: StartInfo) {
     }
     if let Some(note) = start.note {
         state.current_folder.set(folder);
+        state.tabs.set(Tabs::remembered(note.tabs, &note.path));
         show_document(state, note.path, note.content);
     }
 }
 
-/// Remember which note is open, for the next start.
+/// Remember which notes are open, for the next start.
 pub fn init_remember_note(state: &AppState) {
     let state = *state;
-    Effect::new(move |previous: Option<Option<String>>| {
-        let note = state.active_file_path.get();
-        if let Some(path) = note.clone().filter(|_| previous.flatten() != note) {
+    let open = Memo::new(move |_| (state.active_file_path.get(), state.tabs.with(Tabs::paths)));
+    Effect::new(move |_| {
+        if let (Some(path), tabs) = open.get() {
             leptos::task::spawn_local(async move {
-                if let Err(e) = tauri_ipc::remember_note(&path).await {
+                if let Err(e) = tauri_ipc::remember_note(&path, &tabs).await {
                     web_sys::console::error_1(&e.into());
                 }
             });
         }
-        note
     });
 }
 

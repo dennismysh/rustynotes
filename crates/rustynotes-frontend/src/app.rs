@@ -14,6 +14,7 @@ use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::preview::preview::Preview;
 use crate::components::settings::SettingsWindow;
 use crate::components::single_file::SingleFileView;
+use crate::components::tab_bar::{self, TabBar};
 use crate::components::titlebar::TitleBar;
 use crate::components::toolbar::Toolbar;
 use crate::components::unsaved_prompt::UnsavedPrompt;
@@ -91,6 +92,7 @@ fn MainView() -> impl IntoView {
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
     save::init_tree_refresh(&state);
+    tab_bar::init_menu();
     crate::export::init_menu(&state);
 
     // The first frame already has the theme, and the folder and note of last time.
@@ -177,6 +179,8 @@ fn MainView() -> impl IntoView {
                     NavMode::Breadcrumb => view! { <Breadcrumb /> }.into_any(),
                 }}
                 <div class="note-area">
+                <div class="note-column">
+                <TabBar />
                 <div class="content-area">
                     {move || match editor_mode.get() {
                         EditorMode::Source => view! { <SourceEditor /> }.into_any(),
@@ -187,6 +191,7 @@ fn MainView() -> impl IntoView {
                     <NoFileHint />
                     <FocusShades />
                     <FindBar />
+                </div>
                 </div>
                 <NotePanel />
                 </div>

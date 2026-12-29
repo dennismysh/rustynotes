@@ -185,7 +185,7 @@ pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String>
             let _ = config_io::save_config(&config);
         }
     }
-    crate::remembered::save_note(&canonical.to_string_lossy());
+    crate::remembered::open_note_next(canonical.to_string_lossy().into_owned());
     create_main_window(&app).map_err(|e| e.to_string())?;
 
     Ok(())

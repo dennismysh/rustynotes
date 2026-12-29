@@ -27,6 +27,8 @@ pub struct RememberedList {
 pub struct StartNote {
     pub path: String,
     pub content: String,
+    /// The notes in all the tabs.
+    pub tabs: Vec<String>,
 }
 
 /// The notes whose text matches a search, the best ones first.

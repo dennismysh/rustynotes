@@ -7,6 +7,7 @@ use rustynotes_rich::outline::Heading;
 
 use crate::components::navigation::panel;
 use crate::components::note_panel;
+use crate::tabs::Tabs;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SaveStatus {
@@ -22,6 +23,8 @@ pub enum SaveStatus {
 pub enum PendingAction {
     OpenFile(String),
     NewFile,
+    /// Only the current tab.
+    CloseTab(u32),
     CloseWindow,
 }
 
@@ -82,6 +85,8 @@ pub struct AppState {
     pub expanded_folders: RwSignal<HashSet<String>>,
     pub active_file_path: RwSignal<Option<String>>,
     /// The file being read, to replace the active one.
+    /// `active_file_path` is the path of the current one.
+    pub tabs: RwSignal<Tabs>,
     pub opening_file: RwSignal<Option<String>>,
     pub active_file_content: RwSignal<String>,
     pub editor_mode: RwSignal<EditorMode>,
@@ -133,6 +138,7 @@ impl AppState {
             tree_reads: RwSignal::new(0),
             expanded_folders: RwSignal::new(HashSet::new()),
             active_file_path: RwSignal::new(None),
+            tabs: RwSignal::new(Tabs::default()),
             opening_file: RwSignal::new(None),
             active_file_content: RwSignal::new(String::new()),
             editor_mode: RwSignal::new(EditorMode::Wysiwyg),

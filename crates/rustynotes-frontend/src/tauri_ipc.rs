@@ -213,12 +213,13 @@ pub fn start_info() -> Option<StartInfo> {
 }
 
 /// Have the main window open with this note next time.
-pub async fn remember_note(path: &str) -> Result<(), String> {
+pub async fn remember_note(path: &str, tabs: &[String]) -> Result<(), String> {
     #[derive(Serialize)]
     struct Args<'a> {
         path: &'a str,
+        tabs: &'a [String],
     }
-    tauri_invoke("remember_note", &Args { path }).await?;
+    tauri_invoke("remember_note", &Args { path, tabs }).await?;
     Ok(())
 }
 

@@ -38,10 +38,10 @@ pub fn list_directory(path: String) -> Result<Vec<FileNode>, CommandError> {
     Ok(notes)
 }
 
-/// Open the main window with this note next time.
+/// Open the main window with this note next time, and these tabs.
 #[tauri::command]
-pub fn remember_note(path: String) {
-    crate::remembered::save_note(&path);
+pub fn remember_note(path: String, tabs: Vec<String>) {
+    crate::remembered::save_note(path, tabs);
 }
 
 /// The note that a link in the note at `note_path` leads to.

@@ -29,13 +29,14 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Finding text:** in every mode, with replacing in Source
 - **Focus mode:** only the note on screen, dimmed but for the paragraph you are in
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
+- **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
 - **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
 - **Safe to open:** scripts in a note never run
-- **Picks up where you left off:** window size, position and last folder
+- **Picks up where you left off:** window size, position, folder and tabs
 
 Settings are kept in `~/Library/Application Support/rustynotes/config.json`.
 
@@ -61,6 +62,8 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+P | Print or save as PDF |
 | Cmd+, | Settings |
 | Ctrl+Cmd+F | Full screen |
+| Cmd+T / Cmd+W | New tab / close tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 
 In Source:
 
@@ -152,6 +155,7 @@ crates/
     src/
       app.rs            Router, main view, settings view
       state.rs          Reactive signals (AppState)
+      tabs.rs           Which notes have a tab, and their unsaved edits
       save.rs           Save logic, file loading, folder opening
       export.rs         Copying, exporting and printing the open note
       tauri_ipc.rs      Tauri IPC bindings
@@ -160,6 +164,7 @@ crates/
         place.rs        Scrolling to a search match in Rich and Preview
         find_bar.rs     Find bar of Rich and Preview
         focus.rs        Focus mode
+        tab_bar.rs      Tabs above the note
         note_panel/     Outline, notes that link here, and word count
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)
