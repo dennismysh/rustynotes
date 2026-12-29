@@ -15,6 +15,20 @@ pub struct FileNode {
     pub children: Option<Vec<FileNode>>,
 }
 
+/// The notes that were in a folder when it was last read.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RememberedList {
+    pub folder: String,
+    pub notes: Vec<FileNode>,
+}
+
+/// The note that the main window opens with.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct StartNote {
+    pub path: String,
+    pub content: String,
+}
+
 /// The notes whose text matches a search, the best ones first.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct SearchResults {

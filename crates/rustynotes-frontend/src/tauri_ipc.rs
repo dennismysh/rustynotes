@@ -4,7 +4,9 @@
 //! await promises. No `async fn` in `wasm_bindgen` extern blocks — everything
 //! is done through reflection on the JS runtime objects.
 
-use rustynotes_common::{AppConfig, FileNode, SearchResults, WriteOutcome};
+use rustynotes_common::{
+    AppConfig, FileNode, RememberedList, SearchResults, StartNote, WriteOutcome,
+};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -144,6 +146,34 @@ pub async fn watch_folder(path: &str) -> Result<(), String> {
 // ---------------------------------------------------------------------------
 // Config commands
 // ---------------------------------------------------------------------------
+
+/// What the backend left for the page before it started.
+pub struct StartInfo {
+    pub config: AppConfig,
+    /// The notes that were in the last folder when it was last read.
+    pub list: Option<RememberedList>,
+    /// The note that was open last, if it is still in the last folder.
+    pub note: Option<StartNote>,
+}
+
+pub fn start_info() -> Option<StartInfo> {
+    let start = reflect_get(&web_sys::window()?.into(), "__RUSTYNOTES_START__").ok()?;
+    let text = |key| reflect_get(&start, key).ok()?.as_string();
+    let config = serde_json::from_str(&text("config")?).ok()?;
+    let list = text("list").and_then(|list| serde_json::from_str(&list).ok());
+    let note = text("note").and_then(|note| serde_json::from_str(&note).ok());
+    Some(StartInfo { config, list, note })
+}
+
+/// Have the main window open with this note next time.
+pub async fn remember_note(path: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+    }
+    tauri_invoke("remember_note", &Args { path }).await?;
+    Ok(())
+}
 
 pub async fn get_config() -> Result<AppConfig, String> {
     let val = tauri_invoke_no_args("get_config").await?;
