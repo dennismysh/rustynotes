@@ -1098,6 +1098,28 @@ body, #root, main {
   color: var(--text-secondary);
 }
 
+/* Equations, diagrams, pictures and links to notes show as such until the
+   cursor is in them. Pictures and blocks stay in view under their markdown. */
+.rich-text .source:not(.open) { display: none; }
+.rich-text .raw-inline > .source.open + .drawing { display: none; }
+.rich-text .raw-inline[data-raw="image"] > .source.open + .drawing { display: inline; }
+.rich-text .raw-inline:has(> .drawing):not(:has(> .open)) { font-family: inherit; font-size: inherit; color: inherit; }
+.rich-text .drawing { cursor: default; user-select: none; -webkit-user-select: none; }
+.rich-text .drawing a { cursor: pointer; }
+.rich-text pre:has(> .drawing) { white-space: pre-wrap; }
+.rich-text pre > .drawing {
+  display: block;
+  font-family: var(--font-body);
+  font-size: calc(1em / 0.9);
+  line-height: var(--line-height);
+  color: var(--text-primary);
+  white-space: normal;
+}
+.rich-text pre > .source.open + .drawing { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--border); }
+.rich-text pre:has(> .source:not(.open)) { padding: 0; border-color: transparent; background: none; }
+.rich-text pre.raw-block:has(> .source:not(.open))::before { content: none; }
+.rich-text pre .math-display, .rich-text pre .diagram { margin-top: 0; margin-bottom: 0; }
+
 /* ===== Split Pane ===== */
 
 .split-pane {

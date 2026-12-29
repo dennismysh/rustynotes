@@ -92,8 +92,8 @@ pub fn run(state: &AppState, action: Action) {
 }
 
 fn selected(state: &AppState) -> Option<String> {
-    let selected = state.selected.with_value(Clone::clone)?;
-    selected().filter(|text| !text.trim().is_empty())
+    let editor = state.editor.get_value()?;
+    (editor.selected)().filter(|text| !text.trim().is_empty())
 }
 
 fn notice(text: &str, detail: &str) -> Notice {

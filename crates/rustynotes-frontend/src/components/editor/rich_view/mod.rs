@@ -8,26 +8,30 @@
 
 mod colours;
 mod draw;
+mod drawings;
 mod input;
 mod keys;
 mod mouse;
 mod places;
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use leptos::prelude::{Effect, Memo, Track};
+use rustynotes_rich::html::Look;
 use rustynotes_rich::outline::Heading;
-use rustynotes_rich::{Node, Rich, Slice};
+use rustynotes_rich::{Node, Rich, Selection, Slice};
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 
 use super::dom::{document, element, now, Listener};
 use super::note_view::NoteView;
 use crate::components::place;
-use crate::state::Place;
+use crate::state::{AppState, Place};
 use colours::{code_of, Code, Colours};
 use draw::Draw;
+use drawings::Drawings;
 
 /// Space kept between the cursor and the edge when scrolling to it.
 const SCROLL_MARGIN: f64 = 24.0;
@@ -44,6 +48,9 @@ struct View {
     state: RefCell<State>,
     on_change: Box<dyn Fn(String)>,
     mac: bool,
+    app: AppState,
+    /// For diagrams.
+    colors: Memo<HashMap<String, String>>,
 }
 
 struct State {
@@ -53,6 +60,9 @@ struct State {
     /// The elements of its leaves.
     leaves: Vec<HtmlElement>,
     colours: Colours,
+    drawings: Drawings,
+    /// The mouse is being pressed in the page. Nothing may move then.
+    pressing: bool,
     /// The leaf that an input method is writing in.
     composing: Option<HtmlElement>,
     /// What was last copied, and its plain text.
@@ -64,7 +74,7 @@ struct State {
 }
 
 impl NoteView for RichView {
-    fn open(parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
+    fn open(app: AppState, parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
         let root: HtmlElement = element("div", "rich-text");
         for (name, value) in [
             ("contenteditable", "true"),
@@ -85,19 +95,31 @@ impl NoteView for RichView {
             rich,
             leaves: Vec::new(),
             colours: Colours::default(),
+            drawings: Drawings::default(),
+            pressing: false,
             composing: None,
             copied: None,
             dragging: false,
             rule: None,
         };
+        let colors = crate::theme::current_colors(&app);
         let view = Rc::new(View {
             root,
             parent: parent.clone(),
             state: RefCell::new(state),
             on_change: Box::new(on_change),
             mac,
+            app,
+            colors,
         });
         view.draw_all();
+        let weak = Rc::downgrade(&view);
+        Effect::new(move |before: Option<()>| {
+            colors.track();
+            if let Some(view) = weak.upgrade().filter(|_| before.is_some()) {
+                view.redraw_diagrams();
+            }
+        });
         let mut listeners = Vec::new();
         view.listen_input(&mut listeners);
         view.listen_mouse(&mut listeners);
@@ -114,6 +136,7 @@ impl NoteView for RichView {
             state.rich = Rich::new(note);
             state.composing = None;
             state.dragging = false;
+            state.drawings.forget_pictures();
         }
         self.view.draw_all();
         self.view.parent.set_scroll_top(0);
@@ -131,6 +154,16 @@ impl NoteView for RichView {
     fn selected(&self) -> Option<String> {
         self.view.follow_selection();
         self.view.state.borrow().rich.copied_markdown()
+    }
+
+    fn insert(&self, markdown: &str, at: Option<(f64, f64)>) {
+        let to = at.and_then(|(x, y)| self.view.position_at(x as i32, y as i32));
+        self.view.follow_selection();
+        let _ = self.view.root.focus();
+        if let Some(to) = to {
+            self.view.state.borrow_mut().rich.select(Selection::cursor(to));
+        }
+        self.view.edit(|rich| rich.paste_text(markdown));
     }
 }
 
@@ -179,10 +212,13 @@ impl View {
     fn draw_with(self: &Rc<Self>, f: impl FnOnce(&mut Draw, &HtmlElement, &Node, &Node)) {
         let mut state = self.state.borrow_mut();
         let state = &mut *state;
+        self.follow_piece(state);
         let unknown: RefCell<Vec<Code>> = RefCell::default();
+        let undrawn: RefCell<Vec<String>> = RefCell::default();
         let colours = |node: &Node| state.colours.of(node, &mut unknown.borrow_mut());
+        let drawing = |piece: &str| state.drawings.of(piece, &mut undrawn.borrow_mut());
         let mut draw = Draw {
-            colours: &colours,
+            look: Look { colours: &colours, drawing: &drawing, cursor: self.cursor_in(state) },
             touched: false,
             moved: false,
             busy: state.composing.as_ref(),
@@ -196,6 +232,8 @@ impl View {
         if state.composing.is_none() {
             self.show_selection(state);
         }
+        self.open_piece(state);
+        self.ask_for_drawings(state, undrawn.into_inner());
         for code in unknown.into_inner() {
             if state.colours.wants(&code) {
                 self.ask_for_colours(code);
@@ -203,10 +241,16 @@ impl View {
         }
     }
 
+    fn cursor_in(&self, state: &State) -> Option<(*const Node, usize)> {
+        self.cursor_place(state).map(|(leaf, at)| (std::ptr::from_ref(state.rich.leaf(leaf)), at))
+    }
+
     /// Bring these leaves up to date, even if the note did not change.
     fn draw_leaves(&self, state: &mut State, which: &[usize]) {
         let known = |node: &Node| state.colours.of(node, &mut Vec::new());
-        let mut draw = Draw { colours: &known, touched: false, moved: false, busy: state.composing.as_ref() };
+        let drawing = |piece: &str| state.drawings.of(piece, &mut Vec::new());
+        let look = Look { colours: &known, drawing: &drawing, cursor: self.cursor_in(state) };
+        let mut draw = Draw { look, touched: false, moved: false, busy: state.composing.as_ref() };
         for leaf in which {
             if let Some(element) = state.leaves.get(*leaf) {
                 draw.leaf(element, state.rich.leaf(*leaf));
@@ -255,6 +299,7 @@ impl View {
         if let Some(selection) = places::read_selection(&self.root, &state.leaves, &state.rich) {
             state.rich.select(selection);
             self.mark_rule(state);
+            self.open_piece(state);
         }
     }
 

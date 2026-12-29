@@ -1,5 +1,6 @@
 pub mod dom;
 mod note_view;
+pub mod pictures;
 mod rich_view;
 mod source_view;
 pub mod split_pane;

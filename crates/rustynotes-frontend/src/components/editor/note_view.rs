@@ -6,12 +6,13 @@ use leptos::prelude::*;
 use rustynotes_rich::outline::Heading;
 use web_sys::HtmlElement;
 
-use crate::state::{use_app_state, Passed, Place, Selected};
+use crate::state::{use_app_state, AppState, OnScreen, Place};
 
 /// An editor on screen. Dropping it takes it off the page.
 pub trait NoteView: Sized + 'static {
-    /// Show `note` in `parent`. `on_change` gets the note after every edit.
-    fn open(parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self;
+    /// Show `note`, the open one, in `parent`. `on_change` gets it after every
+    /// edit.
+    fn open(state: AppState, parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self;
 
     /// Show another note, unless this one is already showing. Not reported as
     /// a change.
@@ -26,6 +27,10 @@ pub trait NoteView: Sized + 'static {
 
     /// What is selected, as markdown.
     fn selected(&self) -> Option<String>;
+
+    /// Put `markdown` at a point in the window, or without one, in place of
+    /// what is selected.
+    fn insert(&self, markdown: &str, at: Option<(f64, f64)>);
 }
 
 pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
@@ -46,16 +51,20 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
             state.is_dirty.set(true);
             state.place.set(None);
         };
-        editor.set_value(Some(V::open(&element, &content.get_untracked(), on_change)));
+        editor.set_value(Some(V::open(state, &element, &content.get_untracked(), on_change)));
     });
 
-    let selected: Selected =
-        Rc::new(move || editor.try_with_value(|editor| editor.as_ref().and_then(V::selected)).flatten());
-    state.selected.set_value(Some(selected.clone()));
-    let passed: Passed = Rc::new(move |headings| {
-        editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.headings_passed(headings))).flatten().unwrap_or(0)
+    let on_screen = Rc::new(OnScreen {
+        selected: Box::new(move || editor.try_with_value(|editor| editor.as_ref().and_then(V::selected)).flatten()),
+        headings_passed: Box::new(move |headings| {
+            let passed = editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.headings_passed(headings)));
+            passed.flatten().unwrap_or(0)
+        }),
+        insert: Box::new(move |markdown, at| {
+            editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.insert(markdown, at)));
+        }),
     });
-    state.passed.set_value(Some(passed.clone()));
+    state.editor.set_value(Some(on_screen.clone()));
 
     // Show a note that was opened or reloaded.
     Effect::new(move |_| {
@@ -82,17 +91,12 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
         });
     });
 
-    let (selected, passed) = (StoredValue::new_local(selected), StoredValue::new_local(passed));
+    let on_screen = StoredValue::new_local(on_screen);
     on_cleanup(move || {
         editor.set_value(None);
         // The next editor may already be there.
-        state.selected.update_value(|current| {
-            if current.as_ref().is_some_and(|current| selected.with_value(|own| Rc::ptr_eq(current, own))) {
-                *current = None;
-            }
-        });
-        state.passed.update_value(|current| {
-            if current.as_ref().is_some_and(|current| passed.with_value(|own| Rc::ptr_eq(current, own))) {
+        state.editor.update_value(|current| {
+            if current.as_ref().is_some_and(|current| on_screen.with_value(|own| Rc::ptr_eq(current, own))) {
                 *current = None;
             }
         });

@@ -6,7 +6,7 @@ use crate::components::place;
 use crate::save;
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
-use crate::theme::{self, SystemDark};
+use crate::theme;
 
 #[component]
 pub fn Preview() -> impl IntoView {
@@ -16,11 +16,7 @@ pub fn Preview() -> impl IntoView {
     let shown: RwSignal<Option<String>> = RwSignal::new(None);
 
     // Diagrams are images, which can't see the page's own colours.
-    let system = expect_context::<SystemDark>();
-    let colors = Memo::new(move |_| {
-        let config = state.app_config.with(|config| config.as_ref().map(|config| config.theme.clone())).unwrap_or_default();
-        theme::colors(&config, system.is_dark(&config.active))
-    });
+    let colors = theme::current_colors(&state);
 
     Effect::new(move |_| {
         let content = state.active_file_content.get();

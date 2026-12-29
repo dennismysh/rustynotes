@@ -92,8 +92,27 @@ impl View {
             "ArrowDown" | "ArrowRight" if kind == Kind::Rule && !shift => {
                 self.go_to(|_| Pos::new(selection.head.leaf + 1, 0))
             }
+            key @ ("ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight") if !shift && selection.is_empty() => {
+                self.enter_block(key, selection.head)
+            }
             _ => false,
         }
+    }
+
+    /// Go into a block that is drawn, which the browser would pass over.
+    fn enter_block(self: &Rc<Self>, key: &str, at: Pos) -> bool {
+        let down = matches!(key, "ArrowDown" | "ArrowRight");
+        let enters = {
+            let state = self.state.borrow();
+            let is_at_end = match key {
+                "ArrowLeft" => at.at == 0,
+                "ArrowRight" => at.at == state.rich.leaf(at.leaf).text.len(),
+                _ => self.is_at_edge(&state, down),
+            };
+            let next = if down { Some(at.leaf + 1) } else { at.leaf.checked_sub(1) };
+            next.filter(|next| is_at_end && self.is_closed(&state, *next))
+        };
+        enters.is_some_and(|leaf| self.go_to(|view| Pos::new(leaf, if down { 0 } else { view.rich.leaf(leaf).text.len() })))
     }
 
     fn go_to(self: &Rc<Self>, pos: impl FnOnce(&super::State) -> Pos) -> bool {
@@ -101,6 +120,7 @@ impl View {
             let mut state = self.state.borrow_mut();
             let pos = pos(&state);
             state.rich.select(Selection::cursor(pos));
+            self.open_piece(&mut state);
             self.show_selection(&mut state);
         }
         self.scroll_to_cursor();

@@ -43,8 +43,8 @@ fn small_line(all: Length, selected: Option<Length>) -> String {
 
 /// What is selected, in an editor or in Preview.
 fn selection(state: &AppState) -> Option<Length> {
-    let text = match state.selected.with_value(Clone::clone) {
-        Some(selected) => selected(),
+    let text = match state.editor.get_value() {
+        Some(editor) => (editor.selected)(),
         None => {
             let selection = web_sys::window()?.get_selection().ok()??;
             let node = selection.anchor_node()?;

@@ -83,6 +83,7 @@ impl MarkdownParser {
 
 static CHECKBOX: Lazy<Regex> = Lazy::new(|| Regex::new("<input [^>]*>").unwrap());
 static CELL: Lazy<Regex> = Lazy::new(|| Regex::new("<(td|th)([ >])").unwrap());
+static IMAGE_SOURCE: Lazy<Regex> = Lazy::new(|| Regex::new(r#"<img [^>]*?src="([^"]*)""#).unwrap());
 static WIKILINK: Lazy<Regex> = Lazy::new(|| Regex::new(r#"<a href="[^"]*" data-wikilink="true">"#).unwrap());
 static CODE_BLOCK: Lazy<Regex> =
     Lazy::new(|| Regex::new(r#"<pre><code class="language-([^"]+)">([^<]*)</code></pre>"#).unwrap());
@@ -90,6 +91,18 @@ static CODE_BLOCK: Lazy<Regex> =
 /// Outside the app there is nothing for `[[links]]` to lead to.
 pub fn unlink_wikilinks(html: &str) -> String {
     WIKILINK.replace_all(html, r#"<a class="wikilink">"#).into_owned()
+}
+
+/// The part of a small note's HTML that can stand in a line of text, if it has
+/// something that is better than its markdown.
+pub fn drawing(html: &str) -> String {
+    let html = html.trim();
+    let inner = html.strip_prefix("<p>").and_then(|rest| rest.strip_suffix("</p>"));
+    let html = inner.unwrap_or(html);
+    // A picture that wasn't found keeps the address it has in the note.
+    let missing = IMAGE_SOURCE.captures(html).is_some_and(|caps| crate::images::is_local(&caps[1]) && !caps[1].starts_with("asset:"));
+    let is_drawn = ["<math", "math-error", "<img", "data-wikilink", "diagram-error"].iter().any(|sign| html.contains(sign));
+    if missing || !is_drawn || inner.is_some() && html.contains("<p>") { String::new() } else { html.to_owned() }
 }
 
 /// What a note points at.
@@ -246,6 +259,19 @@ mod tests {
         });
         assert!(string.is_some(), "{colours:?}");
         assert!(code_colours("nonsense", code).is_empty());
+    }
+
+    #[test]
+    fn draws_pieces_of_a_note() {
+        let draw = |markdown| drawing(&MarkdownParser::parse(markdown));
+        assert!(draw("$x^2$").starts_with("<math"));
+        assert!(draw("$$\nx\n$$").starts_with("<span class=\"math-display\"><math"));
+        assert!(draw("~~~~~~math\nx\n~~~~~~").contains("<math"));
+        assert!(draw("~~~~~~mermaid\nflowchart LR\nA --> B\n~~~~~~").starts_with("<img class=\"diagram\""));
+        assert!(draw("[[A note|that]]").contains(">that</a>"));
+        assert!(draw("![a](https://x.org/a.png)").starts_with("<img "));
+        assert_eq!(draw("![a](gone.png)"), "");
+        assert_eq!(draw("![a][label]"), "");
     }
 
     #[test]

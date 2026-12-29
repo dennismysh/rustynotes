@@ -8,6 +8,7 @@ use wasm_bindgen::JsCast;
 
 use crate::accent;
 use crate::color::Rgb;
+use crate::state::AppState;
 
 const LIGHT_THEME_JSON: &str = include_str!("../../../styles/themes/default-light.json");
 const DARK_THEME_JSON: &str = include_str!("../../../styles/themes/default-dark.json");
@@ -85,6 +86,15 @@ pub fn colors(config: &ThemeConfig, dark: bool) -> HashMap<String, String> {
     }
     colors.insert("accent".into(), accent);
     colors
+}
+
+/// The colours in use, for what can't see the page's own.
+pub fn current_colors(state: &AppState) -> Memo<HashMap<String, String>> {
+    let (state, system) = (*state, expect_context::<SystemDark>());
+    Memo::new(move |_| {
+        let config = state.app_config.with(|config| config.as_ref().map(|config| config.theme.clone())).unwrap_or_default();
+        colors(&config, system.is_dark(&config.active))
+    })
 }
 
 /// Map theme typography keys to CSS custom property names.

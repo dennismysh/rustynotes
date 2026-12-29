@@ -17,7 +17,7 @@ use std::cell::{Cell, RefCell};
 use std::fmt::Write;
 use std::rc::Rc;
 
-use rustynotes_editor::editor::Fold;
+use rustynotes_editor::editor::{EditKind, Fold};
 use rustynotes_editor::search::Match;
 use rustynotes_editor::{Editor, Range, Selection};
 use rustynotes_rich::outline::Heading;
@@ -29,7 +29,7 @@ use super::note_view::NoteView;
 use super::dom::{document, element, now, Listener};
 use crate::components::navigation::marks;
 use crate::components::place::{scroll_to, HEADING_AREA};
-use crate::state::Place;
+use crate::state::{AppState, Place};
 use geometry::Screen;
 use input::Mirror;
 use mouse::Drag;
@@ -56,6 +56,7 @@ struct View {
     state: RefCell<State>,
     on_change: Box<dyn Fn(String)>,
     mac: bool,
+    app: AppState,
 }
 
 struct Dom {
@@ -111,7 +112,7 @@ enum Scroll {
 }
 
 impl NoteView for SourceView {
-    fn open(parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
+    fn open(app: AppState, parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
         let dom = Dom {
             root: element("div", "rn-editor"),
             scroller: element("div", "rn-scroller"),
@@ -166,7 +167,7 @@ impl NoteView for SourceView {
             focused: false,
             blink: false,
         };
-        let view = Rc::new(View { dom, state: RefCell::new(state), on_change: Box::new(on_change), mac });
+        let view = Rc::new(View { dom, state: RefCell::new(state), on_change: Box::new(on_change), mac, app });
         view.act(Scroll::Stay, |_| {});
 
         let mut listeners = Vec::new();
@@ -257,6 +258,18 @@ impl NoteView for SourceView {
         // With nothing selected this is the line of the cursor.
         let (text, lines) = self.view.state.borrow().editor.copied();
         (!lines).then_some(text)
+    }
+
+    fn insert(&self, markdown: &str, at: Option<(f64, f64)>) {
+        self.view.focus();
+        self.view.act(Scroll::ToCursor, |state| {
+            state.close_popup();
+            if let Some((x, y)) = at {
+                let (pos, _) = self.view.screen(state).place_at(x, y);
+                state.editor.select(Selection::cursor(pos));
+            }
+            state.editor.replace_selection(markdown, EditKind::Other);
+        });
     }
 }
 

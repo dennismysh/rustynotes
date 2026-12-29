@@ -20,30 +20,41 @@ mod binary_watcher;
 mod macos_quit;
 
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 pub fn attach_drop_handler(window: &tauri::WebviewWindow) {
-    let app_handle = window.app_handle().clone();
+    let target = window.clone();
     window.on_window_event(move |event| {
-        if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-            let paths: Vec<String> = paths
-                .iter()
-                .take(10)
-                .map(|p| p.to_string_lossy().into_owned())
-                .collect();
-            let app_handle = app_handle.clone();
-            for path in paths {
-                if std::path::Path::new(&path).is_dir() {
-                    continue;
-                }
-                let file_windows = app_handle.state::<commands::window_mgmt::FileWindows>();
-                let config_state = app_handle.state::<commands::config::ConfigState>();
-                let _ = commands::window_mgmt::open_file_in_new_window_inner(
-                    &app_handle, path, &file_windows, &config_state,
-                );
-            }
+        if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, position }) = event {
+            dropped(&target, paths, *position);
         }
     });
+}
+
+#[derive(Clone, serde::Serialize)]
+struct DroppedImages {
+    paths: Vec<String>,
+    /// Where on the page.
+    x: f64,
+    y: f64,
+}
+
+/// Files were dropped on `window`: pictures go in its note, and notes open.
+pub fn dropped(window: &tauri::WebviewWindow, paths: &[std::path::PathBuf], at: tauri::PhysicalPosition<f64>) {
+    let files = paths.iter().filter(|path| !path.is_dir()).take(10);
+    let (pictures, others): (Vec<_>, Vec<_>) = files.partition(|path| images::is_image(path));
+    if !pictures.is_empty() {
+        let at = at.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
+        let paths = pictures.iter().map(|path| path.to_string_lossy().into_owned()).collect();
+        let _ = window.emit_to(window.label(), "images-dropped", DroppedImages { paths, x: at.x, y: at.y });
+    }
+    let app = window.app_handle();
+    for path in others {
+        let file_windows = app.state::<commands::window_mgmt::FileWindows>();
+        let config_state = app.state::<commands::config::ConfigState>();
+        let path = path.to_string_lossy().into_owned();
+        let _ = commands::window_mgmt::open_file_in_new_window_inner(app, path, &file_windows, &config_state);
+    }
 }
 
 struct WatcherState {
@@ -110,6 +121,8 @@ pub fn run() {
             commands::fs::remember_note,
             commands::fs::resolve_wikilink,
             commands::fs::search_notes,
+            commands::fs::save_image,
+            commands::fs::add_image,
             commands::config::get_config,
             commands::config::save_config_cmd,
             commands::config::save_view,
@@ -123,6 +136,7 @@ pub fn run() {
             commands::export::print_window,
             commands::markdown::parse_markdown,
             commands::markdown::highlight_code,
+            commands::markdown::draw_pieces,
             watch_folder,
             commands::unsaved::set_window_dirty,
             commands::unsaved::cancel_exit,

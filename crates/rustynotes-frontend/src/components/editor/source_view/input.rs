@@ -6,6 +6,7 @@ use rustynotes_editor::{Change, Changes, EditKind, Editor, Range, Selection};
 use web_sys::{ClipboardEvent, CompositionEvent, Event, FocusEvent, InputEvent, KeyboardEvent};
 
 use super::super::dom::Listener;
+use super::super::pictures;
 use super::{Scroll, State, View};
 
 /// The most text to put in the text box, in bytes. Of a longer selection it
@@ -210,7 +211,11 @@ impl View {
         on!("cut", ClipboardEvent, |view, event| view.copy(&event, true));
         on!("paste", ClipboardEvent, |view, event| {
             event.prevent_default();
-            let Some(text) = event.clipboard_data().and_then(|data| data.get_data("text/plain").ok()) else { return };
+            let Some(data) = event.clipboard_data() else { return };
+            if pictures::paste(&view.app, &data) {
+                return;
+            }
+            let Ok(text) = data.get_data("text/plain") else { return };
             if !text.is_empty() {
                 let lines = view.state.borrow().copied_lines.as_ref() == Some(&text);
                 view.edit(|editor| editor.paste(&text, lines));

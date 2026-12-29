@@ -17,8 +17,8 @@ fn depths(headings: &[Heading]) -> Vec<u8> {
 
 /// Which heading the top of the window is under.
 fn current(state: &AppState, headings: &[Heading]) -> Option<usize> {
-    let passed = match state.passed.with_value(Clone::clone) {
-        Some(passed) => passed(headings),
+    let passed = match state.editor.get_value() {
+        Some(editor) => (editor.headings_passed)(headings),
         None => {
             let preview = document().query_selector(".preview-container").ok()??;
             place::headings_passed(preview.unchecked_ref(), &preview)

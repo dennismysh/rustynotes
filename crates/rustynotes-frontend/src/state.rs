@@ -58,11 +58,13 @@ pub struct Matches {
     pub opened: bool,
 }
 
-/// Gives the selected part of the note as markdown.
-pub type Selected = Rc<dyn Fn() -> Option<String>>;
-
-/// Gives how many of the note's headings are above the top of the window.
-pub type Passed = Rc<dyn Fn(&[Heading]) -> usize>;
+/// What the rest of the app can ask of the editor on screen. The functions are
+/// those of `NoteView`.
+pub struct OnScreen {
+    pub selected: Box<dyn Fn() -> Option<String>>,
+    pub headings_passed: Box<dyn Fn(&[Heading]) -> usize>,
+    pub insert: Box<dyn Fn(&str, Option<(f64, f64)>)>,
+}
 
 // Every field is a signal handle, so copies refer to the same state.
 #[derive(Clone, Copy)]
@@ -112,10 +114,8 @@ pub struct AppState {
     pub show_conflict_prompt: RwSignal<bool>,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
-    /// From the editor on screen, if there is one.
-    pub selected: StoredValue<Option<Selected>, LocalStorage>,
-    /// Also from the editor on screen.
-    pub passed: StoredValue<Option<Passed>, LocalStorage>,
+    /// The editor on screen. Preview has none.
+    pub editor: StoredValue<Option<Rc<OnScreen>>, LocalStorage>,
 }
 
 impl AppState {
@@ -147,8 +147,7 @@ impl AppState {
             show_conflict_prompt: RwSignal::new(false),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
-            selected: StoredValue::new_local(None),
-            passed: StoredValue::new_local(None),
+            editor: StoredValue::new_local(None),
         }
     }
 

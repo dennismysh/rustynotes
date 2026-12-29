@@ -74,6 +74,10 @@ fn read(node: &Node, lines: &mut Vec<Line>) {
         }
         return;
     }
+    // Rich keeps the markdown of what it draws, out of sight.
+    if node.dyn_ref::<Element>().is_some_and(|element| element.class_name() == "source") {
+        return;
+    }
     let tag = node.node_name();
     if is_block(&tag) {
         lines.push(Line::default());
@@ -134,9 +138,11 @@ fn heading_elements(content: &Element) -> Vec<Element> {
 /// being number `index`. HTML in the note can add some that aren't counted.
 fn find_heading(content: &Element, index: usize, text: &str) -> Option<Element> {
     let wanted = words(text);
-    let same = heading_elements(content).into_iter().enumerate();
-    let same = same.filter(|(_, element)| words(&element.text_content().unwrap_or_default()) == wanted);
-    same.min_by_key(|(at, _)| at.abs_diff(index)).map(|(_, element)| element)
+    let all = heading_elements(content);
+    let same = all.iter().enumerate().filter(|(_, element)| words(&element.text_content().unwrap_or_default()) == wanted);
+    let found = same.min_by_key(|(at, _)| at.abs_diff(index)).map(|(_, element)| element);
+    // Math in it reads differently in the page.
+    found.or(all.get(index)).cloned()
 }
 
 /// How many of the headings in `content` are above the top of `scroller`.

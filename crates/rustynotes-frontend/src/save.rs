@@ -130,6 +130,7 @@ fn can_auto_save(state: &AppState) -> bool {
 pub fn init_save_handlers(state: &AppState) {
     init_keyboard_shortcuts(state);
     crate::components::navigation::init_match_keys(state);
+    crate::components::editor::pictures::init_drop(state);
     init_menu_listeners(state);
     init_dirty_reporting(state);
     init_external_change_reload(state);
