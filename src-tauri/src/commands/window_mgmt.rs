@@ -173,7 +173,7 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .iter()
         .find(|window| window.label == "main")
         .expect("tauri.conf.json describes the main window");
-    let start = crate::remembered_list::start_script(&app.state::<ConfigState>().config.lock().unwrap());
+    let start = crate::remembered::start_script(&app.state::<ConfigState>().config.lock().unwrap());
     let builder = WebviewWindowBuilder::from_config(app, config)?.initialization_script(start);
     window_frame::build(crate::full_screen::place(app, "main", builder), TOOLBAR_HEIGHT)
 }
@@ -200,24 +200,16 @@ pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String>
         return Ok(());
     }
 
-    // No main window — create one
-    create_main_window(&app).map_err(|e| e.to_string())?;
-
-    // Update recent_folders so MainView auto-opens on mount
-    let config_state = app.state::<ConfigState>();
-    let mut config = config_state.config.lock().unwrap();
-    if !config.recent_folders.iter().any(|f| f == &parent) {
-        config.recent_folders.insert(0, parent.clone());
-        if config.recent_folders.len() > 10 {
-            config.recent_folders.truncate(10);
+    // No main window: create one, which opens with the last folder and note.
+    {
+        let config_state = app.state::<ConfigState>();
+        let mut config = config_state.config.lock().unwrap();
+        if push_recent(&mut config.recent_folders, parent, RECENT_FILES_CAP) {
+            let _ = config_io::save_config(&config);
         }
-        let _ = config_io::save_config(&config);
     }
-
-    let _ = app.emit(
-        "open-folder-with-file",
-        serde_json::json!({ "folder": parent, "file": filename }),
-    );
+    crate::remembered::save_note(&canonical.to_string_lossy());
+    create_main_window(&app).map_err(|e| e.to_string())?;
 
     Ok(())
 }

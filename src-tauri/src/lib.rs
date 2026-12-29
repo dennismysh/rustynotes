@@ -8,7 +8,7 @@ mod markdown_parser;
 mod math;
 mod menu;
 mod print;
-mod remembered_list;
+mod remembered;
 mod sanitize;
 mod watcher;
 mod window_frame;
@@ -105,6 +105,7 @@ pub fn run() {
             commands::fs::read_file,
             commands::fs::write_file,
             commands::fs::list_directory,
+            commands::fs::remember_note,
             commands::fs::resolve_wikilink,
             commands::fs::search_files,
             commands::config::get_config,

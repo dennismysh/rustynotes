@@ -30,8 +30,14 @@ pub fn list_directory(path: String) -> Result<Vec<FileNode>, CommandError> {
     let notes = fs_ops::list_directory(std::path::Path::new(&path))?;
     let list = notes.clone();
     // The page doesn't wait for this.
-    std::thread::spawn(move || crate::remembered_list::save(path, list));
+    std::thread::spawn(move || crate::remembered::save(path, list));
     Ok(notes)
+}
+
+/// Open the main window with this note next time.
+#[tauri::command]
+pub fn remember_note(path: String) {
+    crate::remembered::save_note(&path);
 }
 
 #[tauri::command(async)]

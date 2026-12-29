@@ -294,7 +294,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
                 let _ = crate::config::save_config(&config);
                 let _ = app.emit("config-changed", config.clone());
             }
-            crate::remembered_list::forget();
+            crate::remembered::forget();
             // Rebuild menu so Open Recent becomes empty
             if let Ok(new_menu) = build_menu(app) {
                 let _ = app.set_menu(new_menu);

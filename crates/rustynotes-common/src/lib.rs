@@ -22,6 +22,13 @@ pub struct RememberedList {
     pub notes: Vec<FileNode>,
 }
 
+/// The note that the main window opens with.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct StartNote {
+    pub path: String,
+    pub content: String,
+}
+
 /// A search hit returned by full-text / filename search.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SearchResult {

@@ -63,15 +63,14 @@ fn MainView() -> impl IntoView {
     save::init_tree_refresh(&state);
     crate::export::init_menu(&state);
 
-    // The first frame already has the theme and the notes of last time.
-    if let Some((config, list)) = tauri_ipc::start_info() {
-        crate::theme::apply_config(&config);
-        sync_modes_from_config(&state, &config);
-        if let Some(list) = list {
-            save::show_remembered(&state, &config, list);
-        }
-        state.app_config.set(Some(config));
+    // The first frame already has the theme, and the folder and note of last time.
+    if let Some(start) = tauri_ipc::start_info() {
+        crate::theme::apply_config(&start.config);
+        sync_modes_from_config(&state, &start.config);
+        state.app_config.set(Some(start.config.clone()));
+        save::show_remembered(&state, start);
     }
+    save::init_remember_note(&state);
 
     // Load config on mount, apply theme, then show window
     {
