@@ -8,6 +8,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{ClipboardEvent, CompositionEvent, DataTransfer, Element, Event, InputEvent, KeyboardEvent, Node};
 
 use super::super::dom::{document, Listener};
+use super::super::pictures;
 use super::{places, View};
 
 /// What the browser typed: which bytes of `old` were replaced, by what.
@@ -44,6 +45,20 @@ impl View {
             }};
         }
         on!(&document(), "selectionchange", Event, |view, _| view.follow_selection());
+        // What was open closes, and opens again with the cursor.
+        for name in ["focus", "blur"] {
+            let weak = Rc::downgrade(self);
+            listeners.push(Listener::new(&self.root, name, move |_: Event| {
+                let Some(view) = weak.upgrade() else { return };
+                if let Ok(mut state) = view.state.try_borrow_mut() {
+                    view.open_piece(&mut state);
+                    if !view.is_focused() {
+                        state.popup = None;
+                    }
+                    view.place_table_button(&mut state);
+                };
+            }));
+        }
         on!(&self.root, "keydown", KeyboardEvent, |view, event| view.key(&event));
         on!(&self.root, "beforeinput", InputEvent, |view, event| view.before_input(&event));
         on!(&self.root, "input", InputEvent, |view, _| view.typed());
@@ -182,6 +197,7 @@ impl View {
             Ok(None) => {}
             Ok(Some((leaf, from, to, text, caret))) => {
                 self.edit(|rich| rich.typed(leaf, from..to, &text, caret));
+                self.suggest(&mut self.state.borrow_mut());
             }
             // It did something that was not asked of it.
             Err(()) => self.draw_all(),
@@ -259,6 +275,9 @@ impl View {
     }
 
     pub(super) fn paste(self: &Rc<Self>, data: &DataTransfer) {
+        if pictures::paste(&self.app, data) {
+            return;
+        }
         let get = |kind: &str| data.get_data(kind).unwrap_or_default();
         let (text, html) = (get("text/plain"), get("text/html"));
         // Our own copy says more than the clipboard can.

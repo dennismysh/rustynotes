@@ -1,10 +1,15 @@
 pub mod dom;
 mod note_view;
+pub mod pictures;
 mod rich_view;
 mod source_view;
+mod suggestions;
 pub mod split_pane;
 
 use leptos::prelude::*;
+
+/// How much of the window stays free above and below the cursor in focus mode.
+const FOCUS_MARGIN: f64 = 0.4;
 
 pub use split_pane::SplitPane;
 

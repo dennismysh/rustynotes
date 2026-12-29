@@ -1,7 +1,11 @@
 use super::CommandError;
+use base64::Engine;
 use crate::fs_ops::{self, FileNode};
+use crate::images;
+use crate::markdown_parser::Link;
+use crate::note_links;
 use crate::search;
-use rustynotes_common::{SearchResults, WriteOutcome};
+use rustynotes_common::{NoteMatches, SearchResults, WriteOutcome};
 use std::path::Path;
 
 // The commands that only read run off the main thread (`async`), so that a slow
@@ -34,16 +38,47 @@ pub fn list_directory(path: String) -> Result<Vec<FileNode>, CommandError> {
     Ok(notes)
 }
 
-/// Open the main window with this note next time.
+/// Open the main window with this note next time, and these tabs.
 #[tauri::command]
-pub fn remember_note(path: String) {
-    crate::remembered::save_note(&path);
+pub fn remember_note(path: String, tabs: Vec<String>) {
+    crate::remembered::save_note(path, tabs);
 }
 
+/// The note that a link in the note at `note_path` leads to.
 #[tauri::command(async)]
-pub fn resolve_wikilink(root: String, name: String) -> Option<String> {
-    fs_ops::find_file_by_name(std::path::Path::new(&root), &name)
-        .map(|p| p.display().to_string())
+pub fn find_linked_note(
+    note_path: Option<String>,
+    folder: Option<String>,
+    target: String,
+    is_wikilink: bool,
+) -> Option<String> {
+    let link = Link { target, is_wikilink, line: 0 };
+    let path = note_links::follow(note_path.as_deref().map(Path::new), folder.as_deref().map(Path::new), &link)?;
+    Some(path.display().to_string())
+}
+
+/// The notes under `folder` that link to the one at `note_path`.
+#[tauri::command(async)]
+pub fn notes_linking_to(note_path: String, folder: String) -> Vec<NoteMatches> {
+    note_links::linking_to(Path::new(&note_path), Path::new(&folder))
+}
+
+/// Save a picture that was pasted into the note at `note_path`. Returns the
+/// markdown that shows it. `data` is in base64.
+#[tauri::command(async)]
+pub fn save_image(note_path: String, extension: String, data: String) -> Result<String, String> {
+    if !images::is_image(Path::new(&format!("x.{extension}"))) {
+        return Err("This kind of picture is not supported".into());
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data).map_err(|e| e.to_string())?;
+    images::save_new(Path::new(&note_path), &extension, &bytes)
+}
+
+/// Returns the markdown that shows the picture at `path` in the note at
+/// `note_path`, next to which it is copied if needed.
+#[tauri::command(async)]
+pub fn add_image(note_path: String, folder: Option<String>, path: String) -> Result<String, String> {
+    images::add(Path::new(&note_path), folder.as_deref().map(Path::new), Path::new(&path))
 }
 
 /// The notes under `folder` whose text matches `query`. `open_path` is the open

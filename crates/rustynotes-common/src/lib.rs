@@ -27,6 +27,8 @@ pub struct RememberedList {
 pub struct StartNote {
     pub path: String,
     pub content: String,
+    /// The notes in all the tabs.
+    pub tabs: Vec<String>,
 }
 
 /// The notes whose text matches a search, the best ones first.
@@ -199,7 +201,7 @@ pub struct ThemeOverrides {
     pub spacing: HashMap<String, String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RenderingToggles {
     #[serde(default = "default_true")]
     pub render_math: bool,

@@ -3,10 +3,10 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::components::place;
-use crate::save;
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
-use crate::theme::{self, SystemDark};
+use crate::note_links;
+use crate::theme;
 
 #[component]
 pub fn Preview() -> impl IntoView {
@@ -16,11 +16,7 @@ pub fn Preview() -> impl IntoView {
     let shown: RwSignal<Option<String>> = RwSignal::new(None);
 
     // Diagrams are images, which can't see the page's own colours.
-    let system = expect_context::<SystemDark>();
-    let colors = Memo::new(move |_| {
-        let config = state.app_config.with(|config| config.as_ref().map(|config| config.theme.clone())).unwrap_or_default();
-        theme::colors(&config, system.is_dark(&config.active))
-    });
+    let colors = theme::current_colors(&state);
 
     Effect::new(move |_| {
         let content = state.active_file_content.get();
@@ -46,7 +42,7 @@ pub fn Preview() -> impl IntoView {
 
     Effect::new(move |_| {
         let Some(place) = state.place.get() else { return };
-        if shown.get().as_ref() != Some(&place.path) {
+        if shown.get().unwrap_or_default() != place.path {
             return;
         }
         // Once the page has the note.
@@ -73,21 +69,12 @@ fn follow_link(state: &AppState, event: &web_sys::MouseEvent) {
     let target = event.target().and_then(|target| target.dyn_into::<web_sys::Element>().ok());
     let Some(link) = target.and_then(|target| target.closest("a[href]").ok().flatten()) else { return };
     let href = link.get_attribute("href").unwrap_or_default();
-    if href.starts_with('#') {
-        return;
+    // Within the page, such as a footnote.
+    if let Some(name) = href.strip_prefix('#') {
+        if link.owner_document().and_then(|page| page.get_element_by_id(name)).is_some() {
+            return;
+        }
     }
     event.prevent_default();
-    let state = *state;
-    spawn_local(async move {
-        if link.has_attribute("data-wikilink") {
-            let Some(folder) = state.current_folder.get_untracked() else { return };
-            let name = js_sys::decode_uri_component(&href).ok().and_then(|name| name.as_string()).unwrap_or(href);
-            let name = name.split('#').next().unwrap_or_default();
-            if let Ok(Some(path)) = tauri_ipc::resolve_wikilink(&folder, name).await {
-                save::guard_file_switch(&state, path);
-            }
-        } else if let Err(error) = tauri_ipc::open_url(&href).await {
-            web_sys::console::error_1(&error.into());
-        }
-    });
+    note_links::follow(state, href, link.has_attribute("data-wikilink"));
 }

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use rustynotes_common::{
-    AppConfig, EditorMode, FileNode, NavMode, RememberedList, SearchResults, StartNote, WriteOutcome,
+    AppConfig, EditorMode, FileNode, NavMode, NoteMatches, RememberedList, SearchResults, StartNote, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -107,18 +107,63 @@ pub async fn list_directory(path: &str) -> Result<Vec<FileNode>, String> {
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_directory deser: {e}"))
 }
 
-pub async fn resolve_wikilink(root: &str, name: &str) -> Result<Option<String>, String> {
+/// The note that a link in the note at `note_path` leads to.
+pub async fn find_linked_note(
+    note_path: Option<&str>,
+    folder: Option<&str>,
+    target: &str,
+    is_wikilink: bool,
+) -> Result<Option<String>, String> {
     #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
     struct Args<'a> {
-        root: &'a str,
-        name: &'a str,
+        note_path: Option<&'a str>,
+        folder: Option<&'a str>,
+        target: &'a str,
+        is_wikilink: bool,
     }
-    let val = tauri_invoke("resolve_wikilink", &Args { root, name }).await?;
-    if val.is_null() || val.is_undefined() {
-        Ok(None)
-    } else {
-        Ok(val.as_string())
+    let val = tauri_invoke("find_linked_note", &Args { note_path, folder, target, is_wikilink }).await?;
+    Ok(val.as_string())
+}
+
+/// The notes under `folder` that link to the one at `note_path`.
+pub async fn notes_linking_to(note_path: &str, folder: &str) -> Result<Vec<NoteMatches>, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        note_path: &'a str,
+        folder: &'a str,
     }
+    let val = tauri_invoke("notes_linking_to", &Args { note_path, folder }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("notes_linking_to deser: {e}"))
+}
+
+/// Save a picture next to the note at `note_path`. `data` is in base64.
+/// Returns the markdown that shows it.
+pub async fn save_image(note_path: &str, extension: &str, data: &str) -> Result<String, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        note_path: &'a str,
+        extension: &'a str,
+        data: &'a str,
+    }
+    let val = tauri_invoke("save_image", &Args { note_path, extension, data }).await?;
+    val.as_string().ok_or_else(|| "save_image: expected string".to_string())
+}
+
+/// Get the markdown that shows the picture at `path` in the note at
+/// `note_path`. Unless it is in `folder`, it is copied next to the note.
+pub async fn add_image(note_path: &str, folder: Option<&str>, path: &str) -> Result<String, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        note_path: &'a str,
+        folder: Option<&'a str>,
+        path: &'a str,
+    }
+    let val = tauri_invoke("add_image", &Args { note_path, folder, path }).await?;
+    val.as_string().ok_or_else(|| "add_image: expected string".to_string())
 }
 
 /// `open` is the path and the text of a note with unsaved edits.
@@ -168,12 +213,13 @@ pub fn start_info() -> Option<StartInfo> {
 }
 
 /// Have the main window open with this note next time.
-pub async fn remember_note(path: &str) -> Result<(), String> {
+pub async fn remember_note(path: &str, tabs: &[String]) -> Result<(), String> {
     #[derive(Serialize)]
     struct Args<'a> {
         path: &'a str,
+        tabs: &'a [String],
     }
-    tauri_invoke("remember_note", &Args { path }).await?;
+    tauri_invoke("remember_note", &Args { path, tabs }).await?;
     Ok(())
 }
 
@@ -230,6 +276,52 @@ struct NoteArgs<'a> {
 
 /// Save the note as a page at `output_path`. Returns how many of its images
 /// were not found.
+/// A picture in the note that Word can't show.
+#[derive(serde::Deserialize)]
+pub struct ToDraw {
+    pub key: String,
+    pub url: String,
+}
+
+/// The same picture as a PNG in base64, with its size in pixels.
+#[derive(Serialize)]
+pub struct DrawnPicture {
+    pub key: String,
+    pub png: String,
+    pub width: f64,
+    pub height: f64,
+}
+
+pub async fn pictures_to_draw(markdown: &str, note_path: Option<&str>) -> Result<Vec<ToDraw>, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        markdown: &'a str,
+        note_path: Option<&'a str>,
+    }
+    let val = tauri_invoke("pictures_to_draw", &Args { markdown, note_path }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("pictures_to_draw deser: {e}"))
+}
+
+/// Returns how many of the note's images were not found.
+pub async fn export_word(
+    markdown: &str,
+    note_path: Option<&str>,
+    output_path: &str,
+    drawn: &[DrawnPicture],
+) -> Result<usize, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        markdown: &'a str,
+        note_path: Option<&'a str>,
+        output_path: &'a str,
+        drawn: &'a [DrawnPicture],
+    }
+    let val = tauri_invoke("export_word", &Args { markdown, note_path, output_path, drawn }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("export_word deser: {e}"))
+}
+
 pub async fn export_file(markdown: &str, note_path: Option<&str>, output_path: &str) -> Result<usize, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -309,6 +401,24 @@ pub async fn parse_markdown(
     let val = tauri_invoke("parse_markdown", &Args { content, note_path, colors }).await?;
     val.as_string()
         .ok_or_else(|| "parse_markdown: expected string result".to_string())
+}
+
+/// What to show for pieces of the markdown in the note at `note_path`, as safe
+/// HTML. Blank where the markdown itself is best.
+pub async fn draw_pieces(
+    pieces: &[String],
+    note_path: Option<&str>,
+    colors: &HashMap<String, String>,
+) -> Result<Vec<String>, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args<'a> {
+        pieces: &'a [String],
+        note_path: Option<&'a str>,
+        colors: &'a HashMap<String, String>,
+    }
+    let val = tauri_invoke("draw_pieces", &Args { pieces, note_path, colors }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("draw_pieces deser: {e}"))
 }
 
 /// The colours of `code`: how many bytes, and the class for them. Nothing for
@@ -607,6 +717,28 @@ pub fn listen_open_folder_with_file(callback: impl Fn(String, String) + 'static)
 /// This must go through the window's own `listen`: the global
 /// `event.listen` also receives events targeted at other windows.
 pub fn listen_window_event(event_name: &str, cb: impl Fn() + 'static) {
+    listen_window(event_name, move |_| cb());
+}
+
+/// Listen for pictures dropped on this window. The callback gets their paths,
+/// and where on the page they were dropped.
+pub fn listen_images_dropped(callback: impl Fn(Vec<String>, (f64, f64)) + 'static) {
+    #[derive(serde::Deserialize)]
+    struct Payload {
+        paths: Vec<String>,
+        x: f64,
+        y: f64,
+    }
+    listen_window("images-dropped", move |event| {
+        let payload = reflect_get(&event, "payload");
+        match payload.and_then(|payload| serde_wasm_bindgen::from_value::<Payload>(payload).map_err(|e| e.to_string())) {
+            Ok(dropped) => callback(dropped.paths, (dropped.x, dropped.y)),
+            Err(e) => web_sys::console::error_1(&format!("images-dropped deser: {e}").into()),
+        }
+    });
+}
+
+fn listen_window(event_name: &str, cb: impl Fn(JsValue) + 'static) {
     let run = || -> Result<(), String> {
         let window = web_sys::window().ok_or("no global `window`")?;
         let tauri = reflect_get(&window, "__TAURI__")?;
@@ -617,7 +749,7 @@ pub fn listen_window_event(event_name: &str, cb: impl Fn() + 'static) {
             .map_err(|e| format!("getCurrentWebviewWindow: {e:?}"))?;
         let listen_fn = js_sys::Function::from(reflect_get(&current, "listen")?);
 
-        let closure = Closure::wrap(Box::new(move |_: JsValue| cb()) as Box<dyn Fn(JsValue)>);
+        let closure = Closure::wrap(Box::new(cb) as Box<dyn Fn(JsValue)>);
         listen_fn
             .call2(&current, &JsValue::from_str(event_name), closure.as_ref())
             .map_err(|e| format!("listen('{event_name}'): {e:?}"))?;

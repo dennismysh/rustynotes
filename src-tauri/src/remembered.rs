@@ -4,6 +4,7 @@
 //! harm.
 
 use rustynotes_common::{AppConfig, FileNode, RememberedList, StartNote};
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 fn dir() -> Option<PathBuf> {
@@ -14,16 +15,34 @@ fn path() -> Option<PathBuf> {
     Some(dir()?.join("file-list.json"))
 }
 
-/// Holds just the path of the note.
+/// Holds a `LastNote`, or from older versions just the path of the note.
 fn note_path() -> Option<PathBuf> {
     Some(dir()?.join("last-note"))
 }
 
-pub fn save_note(note: &str) {
+#[derive(Serialize, Deserialize)]
+struct LastNote {
+    note: String,
+    /// The notes in all the tabs.
+    tabs: Vec<String>,
+}
+
+fn last_note(saved: String) -> LastNote {
+    serde_json::from_str(&saved).unwrap_or(LastNote { note: saved, tabs: Vec::new() })
+}
+
+pub fn save_note(note: String, tabs: Vec<String>) {
     let Some(path) = note_path() else { return };
-    if let Err(e) = write(&path, note.as_bytes()) {
+    let json = serde_json::to_vec(&LastNote { note, tabs }).unwrap_or_default();
+    if let Err(e) = write(&path, &json) {
         eprintln!("remember the open note: {e}");
     }
+}
+
+/// Start with this note, in a tab beside the ones of last time.
+pub fn open_note_next(note: String) {
+    let saved = note_path().and_then(|path| std::fs::read_to_string(path).ok());
+    save_note(note, saved.map(|saved| last_note(saved).tabs).unwrap_or_default());
 }
 
 pub fn save(folder: String, notes: Vec<FileNode>) {
@@ -56,12 +75,13 @@ pub fn forget() {
 }
 
 /// The last note as it is on disk now, if it is in `folder` and can be read.
-fn read_note(folder: &str, path: String) -> Option<StartNote> {
-    if !Path::new(&path).starts_with(folder) {
-        return None;
-    }
-    let content = std::fs::read_to_string(&path).ok()?;
-    Some(StartNote { path, content })
+/// If it can't, the first of its tabs that can.
+fn read_note(folder: &str, last: LastNote) -> Option<StartNote> {
+    let LastNote { note, mut tabs } = last;
+    tabs.retain(|tab| Path::new(tab).starts_with(folder) && Path::new(tab).is_file());
+    let mut paths = std::iter::once(&note).chain(&tabs).filter(|path| Path::new(path).starts_with(folder));
+    let (path, content) = paths.find_map(|path| Some((path.clone(), std::fs::read_to_string(path).ok()?)))?;
+    Some(StartNote { path, content, tabs })
 }
 
 /// A script that gives the page the config, the remembered list and the last
@@ -71,7 +91,7 @@ pub fn start_script(config: &AppConfig) -> String {
     let read = |path: Option<PathBuf>| std::fs::read_to_string(path?).ok();
     let folder = config.recent_folders.first().filter(|f| Path::new(f).is_dir());
     let list = folder.and_then(|_| read(path()));
-    let note = folder.and_then(|folder| read_note(folder, read(note_path())?));
+    let note = folder.and_then(|folder| read_note(folder, last_note(read(note_path())?)));
     script(config, list.as_deref(), note.as_ref())
 }
 
@@ -125,9 +145,15 @@ mod tests {
         std::fs::write(root.join("a.md"), "now").unwrap();
         std::fs::write(dir.path().join("notes 2.md"), "elsewhere").unwrap();
         let folder = root.to_str().unwrap();
-        let read = |path: &Path| read_note(folder, path.to_str().unwrap().into());
+        let read = |path: &Path| read_note(folder, last_note(path.to_str().unwrap().into()));
         assert_eq!(read(&root.join("a.md")).unwrap().content, "now");
         assert_eq!(read(&root.join("gone.md")), None);
         assert_eq!(read(&dir.path().join("notes 2.md")), None);
+
+        // As it is saved now, with a note that has gone since.
+        let paths = ["gone.md", "a.md"].map(|name| root.join(name).to_str().unwrap().to_owned());
+        let saved = serde_json::to_string(&LastNote { note: paths[0].clone(), tabs: paths.to_vec() }).unwrap();
+        let note = read_note(folder, last_note(saved)).unwrap();
+        assert_eq!((note.path, note.tabs), (paths[1].clone(), vec![paths[1].clone()]));
     }
 }

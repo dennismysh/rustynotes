@@ -48,7 +48,7 @@ impl MarkdownParser {
         CELL.replace_all(&html, r#"<$1 style="border: 1px solid #ccc; padding: 4px 8px"$2"#).into_owned()
     }
 
-    fn default_options() -> Options<'static> {
+    pub fn default_options() -> Options<'static> {
         let mut options = Options::default();
 
         // GFM extensions
@@ -83,6 +83,7 @@ impl MarkdownParser {
 
 static CHECKBOX: Lazy<Regex> = Lazy::new(|| Regex::new("<input [^>]*>").unwrap());
 static CELL: Lazy<Regex> = Lazy::new(|| Regex::new("<(td|th)([ >])").unwrap());
+static IMAGE_SOURCE: Lazy<Regex> = Lazy::new(|| Regex::new(r#"<img [^>]*?src="([^"]*)""#).unwrap());
 static WIKILINK: Lazy<Regex> = Lazy::new(|| Regex::new(r#"<a href="[^"]*" data-wikilink="true">"#).unwrap());
 static CODE_BLOCK: Lazy<Regex> =
     Lazy::new(|| Regex::new(r#"<pre><code class="language-([^"]+)">([^<]*)</code></pre>"#).unwrap());
@@ -92,13 +93,32 @@ pub fn unlink_wikilinks(html: &str) -> String {
     WIKILINK.replace_all(html, r#"<a class="wikilink">"#).into_owned()
 }
 
+/// The part of a small note's HTML that can stand in a line of text, if it has
+/// something that is better than its markdown.
+pub fn drawing(html: &str) -> String {
+    let html = html.trim();
+    let inner = html.strip_prefix("<p>").and_then(|rest| rest.strip_suffix("</p>"));
+    let html = inner.unwrap_or(html);
+    // A picture that wasn't found keeps the address it has in the note.
+    let missing = IMAGE_SOURCE.captures(html).is_some_and(|caps| crate::images::is_local(&caps[1]) && !caps[1].starts_with("asset:"));
+    let is_drawn = ["<math", "math-error", "<img", "data-wikilink", "diagram-error"].iter().any(|sign| html.contains(sign));
+    if missing || !is_drawn || inner.is_some() && html.contains("<p>") { String::new() } else { html.to_owned() }
+}
+
+/// A link to a file, not to the web.
+#[derive(Debug, PartialEq)]
+pub struct Link {
+    pub target: String,
+    /// Whether it is a `[[link]]`, which goes by the name of a note.
+    pub is_wikilink: bool,
+    /// Counted from 0.
+    pub line: usize,
+}
+
 /// What a note points at.
 #[derive(Default)]
 pub struct References {
-    /// The targets of `[[links]]`.
-    pub wikilinks: Vec<String>,
-    /// The targets of links to other files.
-    pub links: Vec<String>,
+    pub links: Vec<Link>,
     /// How many images it shows.
     pub images: usize,
 }
@@ -109,9 +129,13 @@ pub fn references(markdown: &str) -> References {
     let decode = |url: &str| urlencoding::decode(url).map_or_else(|_| url.to_owned(), |url| url.into_owned());
     let mut found = References::default();
     for node in root.descendants() {
-        match &node.data.borrow().value {
-            NodeValue::WikiLink(link) => found.wikilinks.push(decode(&link.url)),
-            NodeValue::Link(link) if crate::images::is_local(&link.url) => found.links.push(decode(&link.url)),
+        let node = node.data.borrow();
+        let mut add = |url: &str, is_wikilink| {
+            found.links.push(Link { target: decode(url), is_wikilink, line: node.sourcepos.start.line.saturating_sub(1) });
+        };
+        match &node.value {
+            NodeValue::WikiLink(link) => add(&link.url, true),
+            NodeValue::Link(link) if crate::images::is_local(&link.url) => add(&link.url, false),
             NodeValue::Image(_) => found.images += 1,
             _ => {}
         }
@@ -249,6 +273,19 @@ mod tests {
     }
 
     #[test]
+    fn draws_pieces_of_a_note() {
+        let draw = |markdown| drawing(&MarkdownParser::parse(markdown));
+        assert!(draw("$x^2$").starts_with("<math"));
+        assert!(draw("$$\nx\n$$").starts_with("<span class=\"math-display\"><math"));
+        assert!(draw("~~~~~~math\nx\n~~~~~~").contains("<math"));
+        assert!(draw("~~~~~~mermaid\nflowchart LR\nA --> B\n~~~~~~").starts_with("<img class=\"diagram\""));
+        assert!(draw("[[A note|that]]").contains(">that</a>"));
+        assert!(draw("![a](https://x.org/a.png)").starts_with("<img "));
+        assert_eq!(draw("![a](gone.png)"), "");
+        assert_eq!(draw("![a][label]"), "");
+    }
+
+    #[test]
     fn test_basic_markdown() {
         let html = MarkdownParser::parse("# Hello\n\nWorld");
         assert!(html.contains("<h1"));
@@ -313,8 +350,8 @@ mod tests {
     #[test]
     fn test_references() {
         let found = references("[[A b|c]] `[[no]]` [x](sub/y%20z.md) [w](https://a.b) ![i](i.png)");
-        assert_eq!(found.wikilinks, ["A b"]);
-        assert_eq!(found.links, ["sub/y z.md"]);
+        let link = |target: &str, is_wikilink| Link { target: target.into(), is_wikilink, line: 0 };
+        assert_eq!(found.links, [link("A b", true), link("sub/y z.md", false)]);
         assert_eq!(found.images, 1);
     }
 

@@ -1,6 +1,6 @@
 use tauri::{
     menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder, HELP_SUBMENU_ID},
-    AppHandle, Emitter, EventTarget, Manager, Runtime,
+    AppHandle, Emitter, EventTarget, Manager, Runtime, WebviewWindow,
 };
 
 use crate::commands::config::ConfigState;
@@ -103,6 +103,11 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .build(app)?,
         )
         .item(
+            &MenuItemBuilder::with_id("file.new-tab", "New Tab")
+                .accelerator("CmdOrCtrl+T")
+                .build(app)?,
+        )
+        .item(
             &MenuItemBuilder::with_id("file.open-file", "Open File…")
                 .accelerator("CmdOrCtrl+O")
                 .build(app)?,
@@ -118,6 +123,10 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .item(
             &MenuItemBuilder::with_id("file.save", "Save")
                 .accelerator("CmdOrCtrl+S")
+                .build(app)?,
+        )
+        .item(
+            &MenuItemBuilder::with_id("file.export-word", "Export Word…")
                 .build(app)?,
         )
         .item(
@@ -167,7 +176,19 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .maximize()
         .fullscreen()
         .separator()
-        .close_window()
+        // Without its keys, which the page handles.
+        .item(&MenuItemBuilder::with_id("window.focus", "Focus Mode").build(app)?)
+        .separator()
+        .item(
+            &MenuItemBuilder::with_id("window.close-tab", "Close Tab")
+                .accelerator("CmdOrCtrl+W")
+                .build(app)?,
+        )
+        .item(
+            &MenuItemBuilder::with_id("window.close", "Close Window")
+                .accelerator("CmdOrCtrl+Shift+W")
+                .build(app)?,
+        )
         .build()?;
 
     // ── Help menu ─────────────────────────────────────────────────────────
@@ -190,14 +211,14 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .build()
 }
 
+fn focused_window(app: &AppHandle) -> Option<(String, WebviewWindow)> {
+    app.webview_windows().into_iter().find(|(_, window)| window.is_focused().unwrap_or(false))
+}
+
 /// Send a document command to the focused window only. Broadcasting it would
 /// save, clear or export the document in every open window.
 fn emit_to_focused(app: &AppHandle, event: &str) {
-    let focused = app
-        .webview_windows()
-        .into_iter()
-        .find(|(_, window)| window.is_focused().unwrap_or(false));
-    if let Some((label, _)) = focused {
+    if let Some((label, _)) = focused_window(app) {
         let _ = app.emit_to(EventTarget::webview_window(label), event, ());
     }
 }
@@ -255,8 +276,26 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         "file.open-folder" => {
             let _ = app.emit("menu:open-folder", ());
         }
+        "file.new-tab" => {
+            emit_to_focused(app, "menu:new-tab");
+        }
+        "window.close-tab" | "window.close" => {
+            let Some((label, window)) = focused_window(app) else { return };
+            // The other windows have no tabs.
+            if id == "window.close-tab" && label == "main" {
+                emit_to_focused(app, "menu:close-tab");
+            } else {
+                let _ = window.close();
+            }
+        }
+        "window.focus" => {
+            emit_to_focused(app, "menu:focus-mode");
+        }
         "file.save" => {
             emit_to_focused(app, "menu:save");
+        }
+        "file.export-word" => {
+            emit_to_focused(app, "menu:export-word");
         }
         "file.export" => {
             emit_to_focused(app, "menu:export");

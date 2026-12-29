@@ -313,6 +313,17 @@ fn completing_html() {
 }
 
 #[test]
+fn finishes_a_link_to_a_note() {
+    for (marked, wanted) in [("a [[My|", "a [[My note]]|"), ("a [[My|]] b", "a [[My note]]| b")] {
+        let mut editor = at(marked);
+        assert_eq!(editor.before_cursor(), Some((0, "a [[My".into())));
+        editor.accept_link(4, "My note");
+        assert_eq!(show(&editor), wanted);
+    }
+    assert_eq!(at("`[[My|`").before_cursor(), None);
+}
+
+#[test]
 fn accepting_a_completion() {
     let mut editor = at("a <det|");
     let from = editor.completions().unwrap().from;

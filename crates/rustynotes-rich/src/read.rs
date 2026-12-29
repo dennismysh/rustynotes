@@ -30,21 +30,23 @@ pub struct Read {
     pub definitions: Definitions,
 }
 
+/// What markdown is read as, here and in `outline`.
+pub const OPTIONS: Options = Options::ENABLE_TABLES
+    .union(Options::ENABLE_FOOTNOTES)
+    .union(Options::ENABLE_STRIKETHROUGH)
+    .union(Options::ENABLE_TASKLISTS)
+    .union(Options::ENABLE_MATH)
+    .union(Options::ENABLE_WIKILINKS)
+    .union(Options::ENABLE_YAML_STYLE_METADATA_BLOCKS);
+
 /// `source` has only `\n` line breaks. `known` are definitions to use besides
 /// the ones in `source`.
 pub fn read(source: &str, known: Option<&Definitions>) -> Read {
-    let options = Options::ENABLE_TABLES
-        | Options::ENABLE_FOOTNOTES
-        | Options::ENABLE_STRIKETHROUGH
-        | Options::ENABLE_TASKLISTS
-        | Options::ENABLE_MATH
-        | Options::ENABLE_WIKILINKS
-        | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS;
     let mut find = |link: BrokenLink| {
         let (url, title) = known?.targets.get(&label_key(&link.reference))?;
         Some((CowStr::from(url.clone()), CowStr::from(title.clone())))
     };
-    let parser = Parser::new_with_broken_link_callback(source, options, Some(&mut find));
+    let parser = Parser::new_with_broken_link_callback(source, OPTIONS, Some(&mut find));
     let mut definitions = Definitions::default();
     let mut found: Vec<_> = parser.reference_definitions().iter().collect();
     found.sort_by_key(|(_, definition)| definition.span.start);

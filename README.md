@@ -22,13 +22,21 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Rich editor:** markdown turns into formatting as you type, and blocks you don't edit are saved exactly as they were
 - **Rendering:** tables, task lists, footnotes, alerts, LaTeX math, highlighted code and Mermaid diagrams, drawn in the colours of your theme
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
+- **Tables:** add, delete and align columns and rows in Rich, from the button beside the row or the keyboard
+- **Drawn as you write:** equations, diagrams, pictures and links to notes show in Rich as they will look. Put the cursor in one to see and edit its markdown
+- **Pictures:** paste or drop one on a note. It is saved next to the note, and linked to
+- **Links between notes:** type `[[` for a list of notes to link to, click a link to open the note, and see which notes link to the open one
+- **Finding text:** in every mode, with replacing in Source
+- **Focus mode:** only the note on screen, dimmed but for the paragraph you are in
+- **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
+- **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
-- **Export and print:** a single HTML file with its images built in, or print and save as PDF
+- **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
 - **Safe to open:** scripts in a note never run
-- **Picks up where you left off:** window size, position and last folder
+- **Picks up where you left off:** window size, position, folder and tabs
 
 Settings are kept in `~/Library/Application Support/rustynotes/config.json`.
 
@@ -41,6 +49,9 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+1 / 2 / 3 / 4 | Source / Rich / Split / Preview |
 | Cmd+Shift+1 / 2 / 3 | Sidebar / Miller columns / breadcrumb |
 | Cmd+\\ | Hide / show the sidebar or Miller columns |
+| Cmd+Option+O | Hide / show the outline and word count |
+| Cmd+F | Find in the note |
+| Cmd+Shift+F | Enter / leave focus mode |
 | Cmd+N | New file |
 | Cmd+O | Open file |
 | Cmd+Shift+O | Open folder |
@@ -51,6 +62,8 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+P | Print or save as PDF |
 | Cmd+, | Settings |
 | Ctrl+Cmd+F | Full screen |
+| Cmd+T / Cmd+W | New tab / close tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 
 In Source:
 
@@ -69,6 +82,8 @@ In Rich:
 | Cmd+B / I / E | Bold / italic / code |
 | Cmd+Option+1 to 6 | Heading |
 | Cmd+Shift+7 / 8 / 9 | Numbered / bulleted / task list |
+| Cmd+Option+arrows | Add a table row or column on that side |
+| Cmd+Shift+Delete / Cmd+Option+Delete | Delete the table row / column |
 
 ## Architecture
 
@@ -124,6 +139,7 @@ src-tauri/              Tauri backend (Rust)
     diagrams.rs         Mermaid to SVG images
     sanitize.rs         Takes out what could run in a note's HTML
     search.rs           Search inside notes
+    note_links.rs       Which note a link leads to, and which notes link to one
     images.rs           Finds images next to a note
     print.rs            Print dialog
     fs_ops.rs           File I/O, directory listing, search
@@ -132,19 +148,24 @@ src-tauri/              Tauri backend (Rust)
     updater.rs          Updates from GitHub Releases
     menu.rs             Menu bar
     commands/           Tauri IPC command handlers
-    export/             HTML export, copying with linked notes
+    export/             HTML and Word export, copying with linked notes
 
 crates/
   rustynotes-frontend/  Leptos frontend (Rust -> WASM)
     src/
       app.rs            Router, main view, settings view
       state.rs          Reactive signals (AppState)
+      tabs.rs           Which notes have a tab, and their unsaved edits
       save.rs           Save logic, file loading, folder opening
       export.rs         Copying, exporting and printing the open note
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
       components/
         place.rs        Scrolling to a search match in Rich and Preview
+        find_bar.rs     Find bar of Rich and Preview
+        focus.rs        Focus mode
+        tab_bar.rs      Tabs above the note
+        note_panel/     Outline, notes that link here, and word count
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)
         titlebar.rs     Reusable title bar for secondary windows

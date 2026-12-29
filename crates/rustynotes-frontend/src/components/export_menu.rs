@@ -15,7 +15,11 @@ const ITEMS: [&[(Action, &str, &str)]; 2] = [
         (Action::CopyFormatted, "Copy Formatted", ""),
         (Action::CopyPath, "Copy File Path", ""),
     ],
-    &[(Action::ExportHtml, "Export HTML\u{2026}", ""), (Action::Print, "Print or Save as PDF\u{2026}", "\u{2318}P")],
+    &[
+        (Action::ExportWord, "Export Word\u{2026}", ""),
+        (Action::ExportHtml, "Export HTML\u{2026}", ""),
+        (Action::Print, "Print or Save as PDF\u{2026}", "\u{2318}P"),
+    ],
 ];
 
 /// The items, for a menu that is shown while `open`.

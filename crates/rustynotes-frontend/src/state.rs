@@ -1,9 +1,13 @@
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use leptos::prelude::*;
 use rustynotes_common::{AppConfig, EditorMode, FileNode, NavMode};
+use rustynotes_rich::outline::Heading;
 
 use crate::components::navigation::panel;
+use crate::components::note_panel;
+use crate::tabs::Tabs;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SaveStatus {
@@ -19,6 +23,8 @@ pub enum SaveStatus {
 pub enum PendingAction {
     OpenFile(String),
     NewFile,
+    /// Only the current tab.
+    CloseTab(u32),
     CloseWindow,
 }
 
@@ -30,7 +36,7 @@ pub struct Notice {
     pub detail: String,
 }
 
-/// A line of a note that was searched for.
+/// A line of a note to go to.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Place {
     /// The note.
@@ -41,6 +47,8 @@ pub struct Place {
     pub text: String,
     /// What was looked for.
     pub query: String,
+    /// If the line is a heading: how many come before it, and what it says.
+    pub heading: Option<(usize, String)>,
 }
 
 /// The lines that the last search found, to go through one by one.
@@ -53,8 +61,14 @@ pub struct Matches {
     pub opened: bool,
 }
 
-/// Gives the selected part of the note as markdown.
-pub type Selected = std::rc::Rc<dyn Fn() -> Option<String>>;
+/// What the rest of the app can ask of the editor on screen. The functions are
+/// those of `NoteView`.
+pub struct OnScreen {
+    pub selected: Box<dyn Fn() -> Option<String>>,
+    pub headings_passed: Box<dyn Fn(&[Heading]) -> usize>,
+    pub insert: Box<dyn Fn(&str, Option<(f64, f64)>)>,
+    pub paragraph: Box<dyn Fn() -> Option<(f64, f64)>>,
+}
 
 // Every field is a signal handle, so copies refer to the same state.
 #[derive(Clone, Copy)]
@@ -71,6 +85,8 @@ pub struct AppState {
     pub expanded_folders: RwSignal<HashSet<String>>,
     pub active_file_path: RwSignal<Option<String>>,
     /// The file being read, to replace the active one.
+    /// `active_file_path` is the path of the current one.
+    pub tabs: RwSignal<Tabs>,
     pub opening_file: RwSignal<Option<String>>,
     pub active_file_content: RwSignal<String>,
     pub editor_mode: RwSignal<EditorMode>,
@@ -87,6 +103,14 @@ pub struct AppState {
     /// Whether the sidebar or Miller columns are hidden. Set it with
     /// `navigation::panel::set_hidden`.
     pub sidebar_hidden: RwSignal<bool>,
+    /// Whether the panel with the outline is open. Set it with
+    /// `note_panel::toggle`.
+    pub note_panel: RwSignal<bool>,
+    /// How often the find bar of Rich and Preview was asked for. 0 when it is
+    /// closed. Open it with `find_bar::open`.
+    pub find_bar: RwSignal<usize>,
+    /// Set it with `focus::toggle`.
+    pub focus_mode: RwSignal<bool>,
     pub search_query: RwSignal<String>,
     pub show_search: RwSignal<bool>,
     // Save-related state
@@ -101,8 +125,8 @@ pub struct AppState {
     pub show_conflict_prompt: RwSignal<bool>,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
-    /// From the editor on screen, if there is one.
-    pub selected: StoredValue<Option<Selected>, LocalStorage>,
+    /// The editor on screen. Preview has none.
+    pub editor: StoredValue<Option<Rc<OnScreen>>, LocalStorage>,
 }
 
 impl AppState {
@@ -114,6 +138,7 @@ impl AppState {
             tree_reads: RwSignal::new(0),
             expanded_folders: RwSignal::new(HashSet::new()),
             active_file_path: RwSignal::new(None),
+            tabs: RwSignal::new(Tabs::default()),
             opening_file: RwSignal::new(None),
             active_file_content: RwSignal::new(String::new()),
             editor_mode: RwSignal::new(EditorMode::Wysiwyg),
@@ -124,6 +149,9 @@ impl AppState {
             app_config: RwSignal::new(None),
             nav_mode: RwSignal::new(NavMode::Sidebar),
             sidebar_hidden: RwSignal::new(panel::was_hidden()),
+            note_panel: RwSignal::new(note_panel::was_open()),
+            find_bar: RwSignal::new(0),
+            focus_mode: RwSignal::new(false),
             search_query: RwSignal::new(String::new()),
             show_search: RwSignal::new(false),
             save_status: RwSignal::new(SaveStatus::Idle),
@@ -133,7 +161,7 @@ impl AppState {
             show_conflict_prompt: RwSignal::new(false),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
-            selected: StoredValue::new_local(None),
+            editor: StoredValue::new_local(None),
         }
     }
 

@@ -43,8 +43,25 @@ impl View {
             } else if let Some(rule) = closest(&event, "hr") {
                 event.prevent_default();
                 view.select_rule(&rule);
+            } else if let Some(drawing) = closest(&event, "[data-drawing]").filter(|_| event.button() == 0) {
+                event.prevent_default();
+                let follows = if view.mac { event.meta_key() } else { event.ctrl_key() };
+                if !follows {
+                    view.enter_drawing(&drawing);
+                }
+            } else {
+                view.state.borrow_mut().pressing = event.button() == 0;
             }
         });
+        // It can be let go anywhere.
+        let weak = Rc::downgrade(self);
+        listeners.push(Listener::capture(&document(), "mouseup", move |_: MouseEvent| {
+            let Some(view) = weak.upgrade() else { return };
+            let was = std::mem::take(&mut view.state.borrow_mut().pressing);
+            if was {
+                view.follow_selection();
+            }
+        }));
         on!("click", MouseEvent, |view, event| view.click(&event));
         on!("dragstart", DragEvent, |view, event| {
             view.follow_selection();
@@ -71,11 +88,7 @@ impl View {
         event.prevent_default();
         if if self.mac { event.meta_key() } else { event.ctrl_key() } {
             let Some(url) = link.get_attribute("href") else { return };
-            leptos::task::spawn_local(async move {
-                if let Err(error) = crate::tauri_ipc::open_url(&url).await {
-                    web_sys::console::error_1(&error.into());
-                }
-            });
+            crate::note_links::follow(&self.app, url, link.has_attribute("data-wikilink"));
         }
     }
 
@@ -88,16 +101,18 @@ impl View {
         }
     }
 
+    /// The position in the note at a point in the window.
+    pub(super) fn position_at(&self, x: i32, y: i32) -> Option<Pos> {
+        let state = self.state.borrow();
+        let (node, offset) = place_at(x, y)?;
+        places::position(&self.root, &state.leaves, &state.rich, &node, offset)
+    }
+
     fn dropped(self: &Rc<Self>, event: &DragEvent) {
         event.prevent_default();
         let Some(data) = event.data_transfer() else { return };
-        let (to, dragging) = {
-            let mut state = self.state.borrow_mut();
-            let state = &mut *state;
-            let to = place_at(event.client_x(), event.client_y())
-                .and_then(|(node, offset)| places::position(&self.root, &state.leaves, &state.rich, &node, offset));
-            (to, std::mem::take(&mut state.dragging))
-        };
+        let to = self.position_at(event.client_x(), event.client_y());
+        let dragging = std::mem::take(&mut self.state.borrow_mut().dragging);
         let Some(to) = to else { return };
         let _ = self.root.focus();
         if dragging {

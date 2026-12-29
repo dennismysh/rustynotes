@@ -2,7 +2,7 @@
 
 Local-first markdown editor built with Tauri 2 (Rust backend) + Leptos (Rust/WASM frontend). Math (MathML), syntax highlighting and Mermaid diagrams are rendered in Rust. Both editors are our own, and there is no JavaScript. Source: `crates/rustynotes-editor` (text, commands, colours; no DOM) and `components/editor/source_view/` (drawing and input). Rich: `crates/rustynotes-rich` (blocks, reading and writing markdown, commands; no DOM) and `components/editor/rich_view/` (contenteditable page and input).
 
-Notes are untrusted: their HTML goes through `src-tauri/src/sanitize.rs`, and the content security policy in `tauri.conf.json` is the second line of defence. `eval` does not work in the app. Never show a note's HTML another way. Diagrams (`src-tauri/src/diagrams.rs`) go into the page as images, never as SVG elements.
+Notes are untrusted: their HTML goes through `src-tauri/src/sanitize.rs`, and the content security policy in `tauri.conf.json` is the second line of defence. `eval` does not work in the app. Never show a note's HTML another way. Diagrams (`src-tauri/src/diagrams.rs`) go into the page as images, never as SVG elements. What Rich draws (math, diagrams, pictures, note links) comes from the same sanitised HTML, through the `draw_pieces` command.
 
 ## Design Context
 

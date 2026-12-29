@@ -5,9 +5,10 @@
 //! like browsers write HTML.
 
 use std::fmt::Write;
+use std::rc::Rc;
 
 use crate::inline::{Inline, Marks, Raw, BREAK};
-use crate::node::{Align, Kind, Node};
+use crate::node::{Align, Kind, Node, RawBlock};
 use crate::paste::Slice;
 
 /// A coloured piece of code: how many bytes, and its class.
@@ -89,30 +90,86 @@ pub fn shell(node: &Node) -> String {
     format!("{tag}{rest}{aligns}{task}")
 }
 
-/// `colours` gives the colours for the code in a block.
-pub fn page(node: &Node, colours: &dyn Fn(&Node) -> Vec<Colour>, out: &mut String) {
-    write(node, Align::None, false, Some(colours), out);
+/// How the page shows what is in the blocks.
+pub struct Look<'a> {
+    /// The colours for the code in a block.
+    pub colours: &'a dyn Fn(&Node) -> Vec<Colour>,
+    /// What to show for a piece of markdown such as an equation, as HTML just
+    /// like the browser writes it. Without one, the markdown itself shows.
+    pub drawing: &'a dyn Fn(&str) -> Option<Rc<str>>,
+    /// The leaf with the cursor, and where it is in there. The markdown of a
+    /// piece shows while the cursor is in it.
+    pub cursor: Option<(*const Node, usize)>,
 }
 
-pub fn row(node: &Node, aligns: &[Align], header: bool, out: &mut String) {
-    let colours: &dyn Fn(&Node) -> Vec<Colour> = &|_| Vec::new();
-    write_row(node, aligns, header, Some(colours), out);
+impl Look<'_> {
+    fn cursor_in(&self, node: &Node) -> Option<usize> {
+        self.cursor.filter(|(leaf, _)| std::ptr::eq(*leaf, node)).map(|(_, at)| at)
+    }
 }
 
-type Colours<'a> = Option<&'a dyn Fn(&Node) -> Vec<Colour>>;
+/// The markdown of a block that is drawn as a whole.
+fn drawn_block(node: &Node) -> Option<String> {
+    let text = || Some(node.text.text()).filter(|text| !text.trim().is_empty());
+    match &node.kind {
+        Kind::Raw(RawBlock::Math) => text(),
+        Kind::Code { info, .. } => {
+            let language = info.split([' ', ',', '{']).next().filter(|language| ["mermaid", "math"].contains(language))?;
+            text().map(|text| format!("~~~~~~{language}\n{text}\n~~~~~~"))
+        }
+        _ => None,
+    }
+}
 
-fn write_row(node: &Node, aligns: &[Align], header: bool, colours: Colours, out: &mut String) {
+fn is_drawn(raw: Raw) -> bool {
+    matches!(raw, Raw::Math | Raw::Image | Raw::Wikilink)
+}
+
+/// The pieces of a leaf that may be drawn, as markdown.
+pub fn pieces(node: &Node) -> Vec<String> {
+    let runs = node.text.runs().iter().filter(|run| run.marks.raw.is_some_and(is_drawn)).map(|run| run.text.clone());
+    drawn_block(node).into_iter().chain(runs).collect()
+}
+
+/// Which of the drawn pieces of a leaf a cursor at `at` is in or next to.
+pub fn piece_at(node: &Node, at: usize) -> Option<usize> {
+    if drawn_block(node).is_some() {
+        return Some(0);
+    }
+    let pieces = node.text.spans().filter(|(_, run)| run.marks.raw.is_some_and(is_drawn));
+    pieces.enumerate().find(|(_, (span, _))| span.start <= at && at <= span.end).map(|(index, _)| index)
+}
+
+/// `source` with `drawing` after it, of which the page shows one or both.
+fn write_drawing(source: &str, drawing: &str, open: bool, out: &mut String) {
+    let class = if open { "source open" } else { "source" };
+    let _ = write!(
+        out,
+        "<span class=\"{class}\">{source}</span><span class=\"drawing\" data-drawing=\"\" contenteditable=\"false\">{drawing}</span>"
+    );
+}
+
+pub fn page(node: &Node, look: &Look, out: &mut String) {
+    write(node, Align::None, false, Some(look), out);
+}
+
+pub fn row(node: &Node, aligns: &[Align], header: bool, look: &Look, out: &mut String) {
+    write_row(node, aligns, header, Some(look), out);
+}
+
+fn write_row(node: &Node, aligns: &[Align], header: bool, look: Option<&Look>, out: &mut String) {
     out.push_str("<tr>");
     for (cell, align) in node.children.iter().zip(aligns.iter().copied().chain(std::iter::repeat(Align::None))) {
-        write(cell, align, header, colours, out);
+        write(cell, align, header, look, out);
     }
     out.push_str("</tr>");
 }
 
-fn write(node: &Node, align: Align, header: bool, colours: Colours, out: &mut String) {
+/// Without a `look`, for the clipboard.
+fn write(node: &Node, align: Align, header: bool, look: Option<&Look>, out: &mut String) {
     let (tag, rest) = open_tag(node, align, header);
     let _ = write!(out, "<{tag}{rest}");
-    if node.kind.is_leaf() && colours.is_some() {
+    if node.kind.is_leaf() && look.is_some() {
         out.push_str(" data-leaf=\"\"");
         if node.kind == Kind::Rule {
             out.push_str(" contenteditable=\"false\"");
@@ -129,20 +186,20 @@ fn write(node: &Node, align: Align, header: bool, colours: Colours, out: &mut St
         _ => {}
     }
     if node.kind.is_leaf() {
-        match colours {
-            Some(colours) => text(node, &colours(node), out),
+        match look {
+            Some(look) => text(node, look, out),
             None if node.kind.is_verbatim() => {
                 out.push_str("<code>");
                 escape_into(out, &node.text.text());
                 out.push_str("</code>");
             }
-            None => inline(&node.text, false, out),
+            None => inline(&node.text, None, out),
         }
     }
     for (i, child) in node.children.iter().enumerate() {
         match &node.kind {
-            Kind::Table { aligns, .. } => write_row(child, aligns, i == 0, colours, out),
-            _ => write(child, Align::None, false, colours, out),
+            Kind::Table { aligns, .. } => write_row(child, aligns, i == 0, look, out),
+            _ => write(child, Align::None, false, look, out),
         }
     }
     if matches!(node.kind, Kind::Table { .. }) {
@@ -152,11 +209,22 @@ fn write(node: &Node, align: Align, header: bool, colours: Colours, out: &mut St
 }
 
 /// What is in the element of a leaf.
-pub fn text(node: &Node, colours: &[Colour], out: &mut String) {
+pub fn text(node: &Node, look: &Look, out: &mut String) {
+    let drawing = drawn_block(node).and_then(|piece| (look.drawing)(&piece));
+    if let Some(drawing) = drawing {
+        let mut source = String::new();
+        undrawn(node, look, &mut source);
+        write_drawing(&source, &drawing, look.cursor_in(node).is_some(), out);
+    } else {
+        undrawn(node, look, out);
+    }
+}
+
+fn undrawn(node: &Node, look: &Look, out: &mut String) {
     let content = node.text.text();
     if node.kind.is_verbatim() {
         let mut at = 0;
-        for (len, class) in colours {
+        for (len, class) in &(look.colours)(node) {
             let end = at + len;
             let Some(piece) = content.get(at..end) else { break };
             if class.is_empty() {
@@ -170,7 +238,7 @@ pub fn text(node: &Node, colours: &[Colour], out: &mut String) {
         }
         escape_into(out, &content[at..]);
     } else {
-        inline(&node.text, true, out);
+        inline(&node.text, Some((look, look.cursor_in(node))), out);
     }
     // Browsers do not show an empty last line without this.
     if content.is_empty() || content.ends_with(['\n', BREAK]) {
@@ -203,13 +271,15 @@ fn tags(marks: &Marks, editing: bool) -> Vec<String> {
     out
 }
 
-fn inline(inline: &Inline, editing: bool, out: &mut String) {
+/// `look` is with where the cursor is in this text.
+fn inline(inline: &Inline, look: Option<(&Look, Option<usize>)>, out: &mut String) {
+    let editing = look.is_some();
     let mut open: Vec<String> = Vec::new();
     let mut last_raw = false;
     let close = |out: &mut String, tag: String| {
         let _ = write!(out, "</{}>", tag.split(' ').next().unwrap_or_default());
     };
-    for run in inline.runs() {
+    for (span, run) in inline.spans() {
         if run.marks.raw == Some(Raw::Html) && !editing {
             continue; // The clipboard has no use for half a tag as text.
         }
@@ -227,6 +297,14 @@ fn inline(inline: &Inline, editing: bool, out: &mut String) {
             open.push(tag.clone());
         }
         last_raw = run.marks.raw.is_some() && editing;
+        let drawing = look.filter(|_| run.marks.raw.is_some_and(is_drawn)).and_then(|(look, _)| (look.drawing)(&run.text));
+        if let Some(drawing) = drawing {
+            let mut source = String::new();
+            escape_into(&mut source, &run.text);
+            let open = look.and_then(|(_, cursor)| cursor).is_some_and(|at| span.start <= at && at <= span.end);
+            write_drawing(&source, &drawing, open, out);
+            continue;
+        }
         let plain = run.marks.link.is_none() && run.marks.raw.is_none() && !run.marks.code;
         for (i, line) in run.text.split(BREAK).enumerate() {
             if i > 0 {
@@ -289,7 +367,7 @@ fn find_address(text: &str) -> Option<(usize, usize)> {
 pub fn clipboard(slice: &Slice) -> String {
     let mut out = String::new();
     match slice {
-        Slice::Text(text) => inline(text, false, &mut out),
+        Slice::Text(text) => inline(text, None, &mut out),
         Slice::Blocks(blocks) => blocks.iter().for_each(|block| write(block, Align::None, false, None, &mut out)),
     }
     out

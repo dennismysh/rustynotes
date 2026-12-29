@@ -105,6 +105,7 @@ fn rows_of(results: &SearchResults, folder: &str, query: &str) -> Vec<Row> {
             line: line.line,
             text: line.text.clone(),
             query: query.to_owned(),
+            heading: None,
         };
         let lines: Vec<Place> =
             note.lines.iter().filter(|l| !marks(&l.text, query).is_empty()).map(place).collect();
@@ -396,7 +397,7 @@ mod tests {
 
     #[test]
     fn goes_round_the_matches() {
-        let place = |line| Place { path: "/n/a.md".into(), line, text: "one".into(), query: "one".into() };
+        let place = |line| Place { path: "/n/a.md".into(), line, text: "one".into(), query: "one".into(), heading: None };
         let after = |at, opened, forward| {
             next(&Matches { places: vec![place(1), place(2), place(3)], at, opened }, forward)
         };

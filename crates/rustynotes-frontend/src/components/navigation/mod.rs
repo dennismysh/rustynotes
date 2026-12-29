@@ -1,5 +1,5 @@
 pub mod breadcrumb;
-mod file_list;
+pub(crate) mod file_list;
 mod filter;
 mod found;
 pub mod miller_columns;

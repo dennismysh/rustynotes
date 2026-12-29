@@ -104,35 +104,12 @@ pub fn open_file_in_new_window_inner(
     let window = window_frame::build(builder.visible(false), SLIM_BAR_HEIGHT)
         .map_err(|e| e.to_string())?;
 
-    // Combined drop + close-requested + destroyed handler for this window.
+    crate::attach_drop_handler(&window);
     {
         let app_for_events = app.clone();
         let label_for_events = label.clone();
         window.on_window_event(move |event| {
             match event {
-                tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
-                    let paths: Vec<String> = paths
-                        .iter()
-                        .take(10)
-                        .map(|p| p.to_string_lossy().into_owned())
-                        .collect();
-                    let app_handle = app_for_events.clone();
-                    for path in paths {
-                        if std::path::Path::new(&path).is_dir() {
-                            continue;
-                        }
-                        let file_windows =
-                            app_handle.state::<crate::commands::window_mgmt::FileWindows>();
-                        let config_state =
-                            app_handle.state::<crate::commands::config::ConfigState>();
-                        let _ = crate::commands::window_mgmt::open_file_in_new_window_inner(
-                            &app_handle,
-                            path,
-                            &file_windows,
-                            &config_state,
-                        );
-                    }
-                }
                 tauri::WindowEvent::Destroyed => {
                     let fw = app_for_events.state::<FileWindows>();
                     fw.remove_by_label(&label_for_events);
@@ -208,7 +185,7 @@ pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String>
             let _ = config_io::save_config(&config);
         }
     }
-    crate::remembered::save_note(&canonical.to_string_lossy());
+    crate::remembered::open_note_next(canonical.to_string_lossy().into_owned());
     create_main_window(&app).map_err(|e| e.to_string())?;
 
     Ok(())

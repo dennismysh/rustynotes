@@ -489,6 +489,35 @@ fn moving_in_tables() {
     assert!(rich.note().ends_with("|\n\nafter\n"), "{}", rich.note());
 }
 
+#[test]
+fn rows_and_columns() {
+    use crate::TableEdit::{self, *};
+    let edit = |edit: TableEdit, at: &str| {
+        let mut rich = Rich::new("x\n\n|a|b|\n|-|:-:|\n|c|\n|d|e|\n\ny\n");
+        cursor(&mut rich, at);
+        assert!(rich.edit_table(edit));
+        write(&mut rich, "N");
+        let note = rich.note();
+        rich.undo();
+        rich.undo();
+        assert_eq!(rich.note(), "x\n\n|a|b|\n|-|:-:|\n|c|\n|d|e|\n\ny\n");
+        let table = note.strip_prefix("x\n\n").and_then(|note| note.strip_suffix("\n\ny\n")).unwrap();
+        table.replace([' '], "")
+    };
+    assert_eq!(edit(ColumnAfter, "a"), "|a|N|b|\n|---|---|:-:|\n|c|||\n|d||e|");
+    assert_eq!(edit(ColumnAfter, "e"), "|a|b||\n|---|:-:|---|\n|c|||\n|d|e|N|");
+    assert_eq!(edit(ColumnBefore, "d"), "||a|b|\n|---|---|:-:|\n||c||\n|N|d|e|");
+    assert_eq!(edit(DeleteColumn, "e"), "|a|\n|---|\n|c|\n|Nd|");
+    assert_eq!(edit(DeleteColumn, "c"), "|b|\n|:-:|\n|N|\n|e|");
+    assert_eq!(edit(RowBelow, "a"), "|a|b|\n|-|:-:|\n|N||\n|c|\n|d|e|");
+    assert_eq!(edit(RowAbove, "a"), "|N||\n|-|:-:|\n|a|b|\n|c|\n|d|e|");
+    assert_eq!(edit(DeleteRow, "a"), "|Nc||\n|-|:-:|\n|d|e|");
+    assert_eq!(edit(DeleteRow, "e"), "|a|b|\n|-|:-:|\n|c|N|");
+    assert_eq!(edit(Align(crate::Align::Right), "a"), "|aN|b|\n|--:|:-:|\n|c|\n|d|e|");
+    assert_eq!(edit(Align(crate::Align::Center), "b"), "|a|bN|\n|---|---|\n|c|\n|d|e|");
+    assert_eq!(edit(DeleteTable, "b"), "N");
+}
+
 // ---- The clipboard ----
 
 #[test]
@@ -659,4 +688,16 @@ fn copies_markdown() {
     // The definition may not be copied along, so the link can't lean on it.
     let note = "See [that][x] now.\n\n[x]: https://example.com\n";
     assert_eq!(copied(note, (0, 0), (0, 12)).as_deref(), Some("See [that](https://example.com) now"));
+}
+
+#[test]
+fn links_a_note() {
+    let link = |note: &str, at: usize, from: usize| {
+        let mut rich = Rich::new(note);
+        rich.select(Selection::cursor(Pos::new(0, at)));
+        rich.link_note(from, "My note");
+        (rich.note(), rich.selection().head.at)
+    };
+    assert_eq!(link("See \\[\\[My it\n", 8, 4), ("See [[My note]] it\n".into(), 15));
+    assert_eq!(link("See [[Other]] it\n", 8, 4), ("See [[My note]] it\n".into(), 15));
 }

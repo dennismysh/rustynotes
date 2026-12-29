@@ -17,6 +17,11 @@ fn is_break(node: &Node) -> bool {
     node.dyn_ref::<Element>().is_some_and(|element| element.has_attribute("data-break"))
 }
 
+/// A drawing of the text before it, which is not text of the note itself.
+fn is_drawing(node: &Node) -> bool {
+    node.dyn_ref::<Element>().is_some_and(|element| element.has_attribute("data-drawing"))
+}
+
 fn units(node: &Node) -> usize {
     node.node_value().map_or(0, |text| text.encode_utf16().count())
 }
@@ -28,6 +33,9 @@ pub fn text_in(node: &Node) -> String {
     }
     if is_break(node) {
         return rustynotes_rich::BREAK.into();
+    }
+    if is_drawing(node) {
+        return String::new();
     }
     let mut out = String::new();
     let mut child = node.first_child();
@@ -46,6 +54,9 @@ fn units_before(node: &Node, target: &Node, offset: usize) -> (usize, bool) {
     }
     if is_break(node) {
         return if node == target { (0, true) } else { (1, false) };
+    }
+    if is_drawing(node) {
+        return (0, node.contains(Some(target)));
     }
     let mut count = 0;
     let mut index = 0;
@@ -132,6 +143,8 @@ fn find(node: &Node, left: &mut usize) -> Option<(Node, u32)> {
                 return Some((node.clone(), index));
             }
             *left -= 1;
+        } else if is_drawing(&inner) {
+            // Nothing to count.
         } else if let Some(found) = find(&inner, left) {
             return Some(found);
         }

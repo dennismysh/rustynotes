@@ -12,7 +12,7 @@ use regex::{Captures, Regex};
 /// recurses. This length and `STACK_SIZE` were chosen together so that no input
 /// can overflow the stack, which would take the whole app down.
 const MAX_LATEX_LEN: usize = 5_000;
-const STACK_SIZE: usize = 64 * 1024 * 1024;
+pub const STACK_SIZE: usize = 64 * 1024 * 1024;
 
 /// Macros can expand without limit, and the converter can panic on them.
 const MACRO_COMMANDS: [&str; 6] = [
@@ -79,7 +79,8 @@ fn render_equation(caps: &Captures) -> String {
     }
 }
 
-fn to_mathml(latex: &str, display: bool) -> Result<String, String> {
+/// Needs a stack of `STACK_SIZE`.
+pub fn to_mathml(latex: &str, display: bool) -> Result<String, String> {
     if latex.len() > MAX_LATEX_LEN {
         return Err("This equation is too long to display".into());
     }

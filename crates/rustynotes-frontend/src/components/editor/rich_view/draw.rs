@@ -3,13 +3,13 @@
 
 use std::rc::Rc;
 
-use rustynotes_rich::html::{self, Colour};
+use rustynotes_rich::html::{self, Look};
 use rustynotes_rich::{Kind, Node};
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, Text};
 
 pub struct Draw<'a> {
-    pub colours: &'a dyn Fn(&Node) -> Vec<Colour>,
+    pub look: Look<'a>,
     /// Whether anything in the page was changed.
     pub touched: bool,
     /// Whether there may be other leaves in the page now.
@@ -83,8 +83,8 @@ impl Draw<'_> {
         let mut added = String::new();
         for (i, node) in b[from_start..new_end].iter().enumerate() {
             match &new.kind {
-                Kind::Table { aligns, .. } => html::row(node, aligns, start + from_start + i == 0, &mut added),
-                _ => html::page(node, self.colours, &mut added),
+                Kind::Table { aligns, .. } => html::row(node, aligns, start + from_start + i == 0, &self.look, &mut added),
+                _ => html::page(node, &self.look, &mut added),
             }
         }
         let next = elements.get(old_end).cloned().or(next);
@@ -98,10 +98,10 @@ impl Draw<'_> {
         (self.touched, self.moved) = (true, true);
         let mut html = String::new();
         if node.kind == Kind::Root {
-            node.children.iter().for_each(|child| html::page(child, self.colours, &mut html));
+            node.children.iter().for_each(|child| html::page(child, &self.look, &mut html));
             element.set_inner_html(&html);
         } else {
-            html::page(node, self.colours, &mut html);
+            html::page(node, &self.look, &mut html);
             element.set_outer_html(&html);
         }
     }
@@ -111,7 +111,7 @@ impl Draw<'_> {
             return;
         }
         let mut html = String::new();
-        html::text(node, &(self.colours)(node), &mut html);
+        html::text(node, &self.look, &mut html);
         if element.inner_html() == html {
             return;
         }

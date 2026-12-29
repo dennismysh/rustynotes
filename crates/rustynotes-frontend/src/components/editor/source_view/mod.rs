@@ -17,18 +17,22 @@ use std::cell::{Cell, RefCell};
 use std::fmt::Write;
 use std::rc::Rc;
 
-use rustynotes_editor::editor::Fold;
+use rustynotes_editor::editor::{EditKind, Fold};
 use rustynotes_editor::search::Match;
 use rustynotes_editor::{Editor, Range, Selection};
+use rustynotes_rich::outline::Heading;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlTextAreaElement, ResizeObserver};
 
+use leptos::prelude::GetUntracked;
+
 use super::note_view::NoteView;
+use super::FOCUS_MARGIN;
 use super::dom::{document, element, now, Listener};
 use crate::components::navigation::marks;
-use crate::components::place::scroll_to;
-use crate::state::Place;
+use crate::components::place::{scroll_to, HEADING_AREA};
+use crate::state::{AppState, Place};
 use geometry::Screen;
 use input::Mirror;
 use mouse::Drag;
@@ -55,6 +59,7 @@ struct View {
     state: RefCell<State>,
     on_change: Box<dyn Fn(String)>,
     mac: bool,
+    app: AppState,
 }
 
 struct Dom {
@@ -110,7 +115,7 @@ enum Scroll {
 }
 
 impl NoteView for SourceView {
-    fn open(parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
+    fn open(app: AppState, parent: &HtmlElement, note: &str, on_change: impl Fn(String) + 'static) -> Self {
         let dom = Dom {
             root: element("div", "rn-editor"),
             scroller: element("div", "rn-scroller"),
@@ -165,7 +170,7 @@ impl NoteView for SourceView {
             focused: false,
             blink: false,
         };
-        let view = Rc::new(View { dom, state: RefCell::new(state), on_change: Box::new(on_change), mac });
+        let view = Rc::new(View { dom, state: RefCell::new(state), on_change: Box::new(on_change), mac, app });
         view.act(Scroll::Stay, |_| {});
 
         let mut listeners = Vec::new();
@@ -238,17 +243,50 @@ impl NoteView for SourceView {
         let main = state.editor.selection().main();
         let top = screen.strip_top(&screen.caret(main.from(), false));
         let scroller = &self.view.dom.scroller;
-        let to = scroll_to(top, scroller);
+        let to = scroll_to(top, scroller, place);
         // Scrolling draws, which needs the state.
         drop(state);
         scroller.set_scroll_top(to);
         self.view.redecorate();
     }
 
+    fn headings_passed(&self, headings: &[Heading]) -> usize {
+        let state = self.view.state.borrow();
+        let top = self.view.dom.scroller.get_bounding_client_rect().top() + HEADING_AREA;
+        let line = state.rows[state.rows.row_at(top)].line;
+        headings.partition_point(|heading| heading.line <= line)
+    }
+
     fn selected(&self) -> Option<String> {
         // With nothing selected this is the line of the cursor.
         let (text, lines) = self.view.state.borrow().editor.copied();
         (!lines).then_some(text)
+    }
+
+    fn paragraph(&self) -> Option<(f64, f64)> {
+        let state = self.view.state.borrow();
+        let text = state.editor.text();
+        let line = text.line_at(state.editor.selection().main().head);
+        let is_blank = |line: &usize| text.line(*line).trim().is_empty();
+        let first = (0..line).rev().take_while(|line| !is_blank(line)).last().filter(|_| !is_blank(&line)).unwrap_or(line);
+        let last = (line + 1..text.line_count()).take_while(|line| !is_blank(line)).last();
+        let last = last.filter(|_| !is_blank(&line)).unwrap_or(line);
+        let row = |line: usize| state.rows.partition_point(|row| row.line <= line).saturating_sub(1);
+        let (first, last) = (state.rows.element(row(first)), state.rows.element(row(last)));
+        let (top, bottom) = (first.get_bounding_client_rect().top(), last.get_bounding_client_rect().bottom());
+        (bottom > top).then_some((top, bottom))
+    }
+
+    fn insert(&self, markdown: &str, at: Option<(f64, f64)>) {
+        self.view.focus();
+        self.view.act(Scroll::ToCursor, |state| {
+            state.close_popup();
+            if let Some((x, y)) = at {
+                let (pos, _) = self.view.screen(state).place_at(x, y);
+                state.editor.select(Selection::cursor(pos));
+            }
+            state.editor.replace_selection(markdown, EditKind::Other);
+        });
     }
 }
 
@@ -372,11 +410,13 @@ impl View {
         let (top, height) = (scroller.scroll_top() as f64, scroller.client_height() as f64);
         let strip = screen.strip_top(&caret);
         // The first and last lines bring the space around the text with them.
+        let focus = self.app.focus_mode.get_untracked();
+        let margin = if focus { height * FOCUS_MARGIN } else { SCROLL_MARGIN };
         let first = caret.row == 0 && caret.strip == 0;
-        if strip - SCROLL_MARGIN < top {
-            scroller.set_scroll_top(if first { 0 } else { (strip - SCROLL_MARGIN) as i32 });
-        } else if strip + screen.strip_height + SCROLL_MARGIN > top + height {
-            scroller.set_scroll_top((strip + screen.strip_height + SCROLL_MARGIN - height).ceil() as i32);
+        if strip - margin < top {
+            scroller.set_scroll_top(if first { 0 } else { (strip - margin) as i32 });
+        } else if strip + screen.strip_height + margin > top + height {
+            scroller.set_scroll_top((strip + screen.strip_height + margin - height).ceil() as i32);
         }
     }
 

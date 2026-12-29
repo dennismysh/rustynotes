@@ -335,6 +335,167 @@ body, #root, main {
   position: relative;
 }
 
+/* The tabs, and under them the note. */
+.note-column { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.note-column .content-area { height: auto; min-height: 0; }
+
+.tab-bar {
+  display: flex;
+  flex-shrink: 0;
+  height: 32px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+.tabs { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  display: flex;
+  align-items: center;
+  width: 180px;
+  min-width: 96px;
+  padding-right: var(--space-xs);
+  border-right: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+.tab:hover { background: var(--bg-tertiary); }
+.tab.current { background: var(--bg-primary); color: var(--text-primary); box-shadow: inset 0 -2px var(--accent); }
+.tab-bar button { background: none; border: 0; color: inherit; font: inherit; font-size: 12px; cursor: default; }
+.tab-name {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-xs) 0 var(--space-md);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-close, .tab-new { display: grid; place-items: center; flex-shrink: 0; }
+.tab-close { position: relative; width: 18px; height: 18px; padding: 0; border-radius: 4px; }
+.tab-close .icon { width: 12px; height: 12px; opacity: 0; }
+.tab:hover .tab-close .icon, .tab.current .tab-close .icon, .tab-close:focus-visible .icon { opacity: 1; }
+.tab-close:hover { background: var(--border); }
+/* A dot for unsaved edits, until the mouse is there to close the tab. */
+.tab.dirty:not(:hover) .tab-close:not(:focus-visible) .icon { opacity: 0; }
+.tab.dirty:not(:hover) .tab-close:not(:focus-visible)::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tab-bar .tab-new { width: 32px; color: var(--text-secondary); }
+.tab-bar .tab-new:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.tab-bar .tab-new .icon { width: 14px; height: 14px; }
+
+/* The find bar of Rich and Preview goes under the note. */
+.content-area, .single-file-content { display: flex; flex-direction: column; }
+.content-area > :first-child, .single-file-content > :first-child { flex: 1; min-height: 0; }
+
+/* ===== Focus Mode ===== */
+
+/* The toolbar moves the window, so it stays, but shows only under the mouse. */
+.focus-mode .toolbar, .focus-mode .slim-titlebar { border-bottom-color: transparent; background: var(--bg-primary); }
+.focus-mode .toolbar > *, .focus-mode .slim-titlebar > * { opacity: 0; transition: opacity 0.2s; }
+.focus-mode .toolbar:hover > *, .focus-mode .toolbar:focus-within > *,
+.focus-mode .slim-titlebar:hover > *, .focus-mode .slim-titlebar:focus-within > * { opacity: 1; }
+.focus-mode .sidebar, .focus-mode .miller-columns, .focus-mode .breadcrumb-bar, .focus-mode .tab-bar, .focus-mode .note-panel { display: none; }
+.focus-shade {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg-primary) 62%, transparent);
+  pointer-events: none;
+}
+.find-bar { z-index: 6; }
+.focus-shade.above { top: 0; }
+.focus-shade.below { bottom: 0; }
+
+/* ===== Note Panel ===== */
+
+/* The note, and beside it the panel about it. */
+.note-area { display: flex; flex: 1; min-width: 0; min-height: 0; }
+
+.note-panel {
+  width: min(230px, 26vw);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border);
+}
+
+.note-panel-heading {
+  padding: 14px 16px 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.note-panel-empty { padding: 2px 16px; color: var(--text-muted); font-size: 13px; }
+
+.outline { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--space-md); }
+.outline ul { list-style: none; }
+.outline-item {
+  display: block;
+  width: 100%;
+  padding: 3px 12px 3px calc(14px + var(--depth) * 12px);
+  overflow: hidden;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.outline-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.outline-item.active { border-left-color: var(--accent); color: var(--text-primary); font-weight: 500; }
+
+.backlinks { flex-shrink: 0; max-height: 40%; overflow-y: auto; padding-bottom: var(--space-sm); border-top: 1px solid var(--border); }
+.backlinks ul { list-style: none; }
+.backlinks li { padding-bottom: 6px; }
+.backlink-note {
+  padding: 2px 16px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.backlink {
+  display: -webkit-box;
+  width: 100%;
+  padding: 2px 16px;
+  overflow: hidden;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  cursor: pointer;
+}
+.backlink:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+.note-length {
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.note-length-more { color: var(--text-muted); }
+
 /* ===== Sidebar Search ===== */
 
 .sidebar-search {
@@ -469,6 +630,9 @@ body, #root, main {
   border-radius: 2px;
   background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
+.find-marks { position: absolute; top: 0; left: 0; pointer-events: none; }
+.find-marks .found-mark { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.find-marks .found-mark.current { background: color-mix(in srgb, var(--accent) 50%, transparent); }
 @keyframes found-marks { 90% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ===== Shared Markdown Content ===== */
@@ -536,6 +700,21 @@ body, #root, main {
 .markdown-content [align="center"], .rich-text [align="center"] { text-align: center; }
 .markdown-content [align="right"], .rich-text [align="right"] { text-align: right; }
 .markdown-content th, .rich-text th { background: var(--bg-secondary); font-weight: 600; }
+/* Beside the row with the cursor in Rich. */
+.table-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.table-button:hover, .table-button[aria-expanded="true"] { background: var(--bg-tertiary); color: var(--text-primary); }
+.overflow-menu.table-menu { position: fixed; right: auto; }
 /* Task items: the checkbox takes the place of the bullet. */
 .markdown-content li:has(> input[type="checkbox"]), .rich-text li.task { list-style: none; }
 .markdown-content li > input[type="checkbox"], .rich-text li.task > input {
@@ -970,6 +1149,7 @@ body, #root, main {
   font: 13px var(--font-editor, var(--font-mono));
   overflow: hidden;
 }
+.rn-popup.fixed { position: fixed; z-index: 30; font-family: var(--font-body); }
 .rn-popup ul { max-height: 200px; min-width: 150px; overflow-y: auto; list-style: none; }
 .rn-popup li { padding: 3px 8px; cursor: pointer; white-space: nowrap; }
 .rn-popup li[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
@@ -1044,6 +1224,28 @@ body, #root, main {
   font-size: 0.9em;
   color: var(--text-secondary);
 }
+
+/* Equations, diagrams, pictures and links to notes show as such until the
+   cursor is in them. Pictures and blocks stay in view under their markdown. */
+.rich-text .source:not(.open) { display: none; }
+.rich-text .raw-inline > .source.open + .drawing { display: none; }
+.rich-text .raw-inline[data-raw="image"] > .source.open + .drawing { display: inline; }
+.rich-text .raw-inline:has(> .drawing):not(:has(> .open)) { font-family: inherit; font-size: inherit; color: inherit; }
+.rich-text .drawing { cursor: default; user-select: none; -webkit-user-select: none; }
+.rich-text .drawing a { cursor: pointer; }
+.rich-text pre:has(> .drawing) { white-space: pre-wrap; }
+.rich-text pre > .drawing {
+  display: block;
+  font-family: var(--font-body);
+  font-size: calc(1em / 0.9);
+  line-height: var(--line-height);
+  color: var(--text-primary);
+  white-space: normal;
+}
+.rich-text pre > .source.open + .drawing { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--border); }
+.rich-text pre:has(> .source:not(.open)) { padding: 0; border-color: transparent; background: none; }
+.rich-text pre.raw-block:has(> .source:not(.open))::before { content: none; }
+.rich-text pre .math-display, .rich-text pre .diagram { margin-top: 0; margin-bottom: 0; }
 
 /* ===== Split Pane ===== */
 
@@ -1269,7 +1471,6 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 /* ===== Nav Mode Adjustments ===== */
 
 .app-shell.nav-breadcrumb .app-body { flex-direction: column; }
-.app-shell.nav-breadcrumb .content-area { min-height: 0; }
 .app-shell.nav-breadcrumb .breadcrumb-bar { flex-shrink: 0; }
 
 /* Save status indicators */
@@ -1368,6 +1569,8 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 }
 .single-file-content {
   flex: 1 1 auto;
+  position: relative;
+  min-width: 0;
   overflow: auto;
   min-height: 0;
 }

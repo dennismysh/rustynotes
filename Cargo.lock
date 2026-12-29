@@ -4881,8 +4881,11 @@ dependencies = [
  "arboard",
  "base64 0.22.1",
  "comrak",
+ "crc32fast",
  "dirs",
+ "flate2",
  "html-escape",
+ "imagesize",
  "merman",
  "notify",
  "objc2",
@@ -4953,6 +4956,7 @@ version = "0.1.0"
 dependencies = [
  "comrak",
  "pulldown-cmark",
+ "unicode-segmentation",
 ]
 
 [[package]]
