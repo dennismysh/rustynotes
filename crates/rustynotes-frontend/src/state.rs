@@ -8,6 +8,7 @@ use rustynotes_rich::outline::Heading;
 use crate::changes::Known;
 use crate::components::navigation::panel;
 use crate::components::note_panel;
+use crate::history;
 use crate::review::Session;
 use crate::tabs::Tabs;
 
@@ -130,6 +131,8 @@ pub struct AppState {
     pub known: RwSignal<HashMap<String, Known>>,
     /// Shown in place of the editor. Open it with `review::open`.
     pub review: RwSignal<Option<Session>>,
+    /// Shown in place of the editor and the outline. Open it with `history::toggle`.
+    pub history: RwSignal<Option<history::Session>>,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
     /// The editor on screen. Preview has none.
@@ -168,6 +171,7 @@ impl AppState {
             show_conflict_prompt: RwSignal::new(false),
             known: RwSignal::new(HashMap::new()),
             review: RwSignal::new(None),
+            history: RwSignal::new(None),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
             editor: StoredValue::new_local(None),

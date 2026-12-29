@@ -38,12 +38,13 @@ fn path_of(state: &AppState) -> Option<String> {
 
 // ---- Keeping track of the notes ----
 
-/// The note at `path` was read from disk, and is about to be shown.
-pub fn read(state: &AppState, path: &str, content: &str) {
+/// The note at `path` was read from disk, and is about to be shown. `before` is
+/// what `OpenedNote` says.
+pub fn read(state: &AppState, path: &str, content: &str, before: Option<String>) {
     state.known.update(|known| match known.get_mut(path) {
         Some(note) => note.changed(content),
         None => {
-            known.insert(path.to_owned(), Known::new(content));
+            known.insert(path.to_owned(), Known::opened(content, before));
         }
     });
 }
@@ -53,6 +54,29 @@ pub fn edited(state: &AppState, path: &str, content: &str) {
     state.known.update(|known| {
         if let Some(note) = known.get_mut(path) {
             note.edited(content);
+        }
+    });
+}
+
+/// What is left to review in the note at `path` once it is saved as `content`:
+/// the note without those changes.
+pub fn before_with(state: &AppState, path: &str, content: &str) -> Option<String> {
+    let mut known = state.known.with_untracked(|known| known.get(path).cloned())?;
+    known.edited(content);
+    known.before().map(str::to_owned)
+}
+
+/// Remember what is left to review for the next time the note is opened. With
+/// unsaved edits, that has to wait until they are saved.
+fn remember(state: &AppState) {
+    let Some(path) = path_of(state) else { return };
+    let before = state.known.with_untracked(|known| known.get(&path)?.before().map(str::to_owned));
+    if before.is_some() && state.is_dirty.get_untracked() {
+        return;
+    }
+    leptos::task::spawn_local(async move {
+        if let Err(e) = tauri_ipc::set_unreviewed(&path, before.as_deref()).await {
+            web_sys::console::error_1(&format!("set_unreviewed: {e}").into());
         }
     });
 }
@@ -83,6 +107,7 @@ pub fn saved_in_other_window(state: &AppState, path: &str, content: String) {
 pub fn open(state: &AppState) {
     let Some(path) = path_of(state) else { return };
     state.place.set(None);
+    state.history.set(None);
     if state.disk_conflict.get_untracked() {
         let state = *state;
         leptos::task::spawn_local(async move {
@@ -209,6 +234,7 @@ fn change(state: &AppState, f: impl FnOnce(&mut Review) -> bool) {
             state.known.update(|known| {
                 known.insert(path, Known::reviewed(review));
             });
+            remember(state);
         }
     } else if review.is_done() {
         // From here on it goes as if there had been no unsaved edits.
@@ -256,4 +282,5 @@ pub fn accept_unseen(state: &AppState) {
             note.accept();
         }
     });
+    remember(state);
 }

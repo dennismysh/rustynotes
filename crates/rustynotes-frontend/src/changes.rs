@@ -249,6 +249,17 @@ impl Known {
         Self { before: None, text: text.to_owned() }
     }
 
+    /// `before` is the note without the changes to review, from last time.
+    pub fn opened(text: &str, before: Option<String>) -> Self {
+        let mut known = Self { before, text: text.to_owned() };
+        known.tidy();
+        known
+    }
+
+    pub fn before(&self) -> Option<&str> {
+        self.before.as_deref()
+    }
+
     /// The person changed the note to `text`. There is nothing to review in that.
     pub fn edited(&mut self, text: &str) {
         if self.text == text {
@@ -552,6 +563,15 @@ mod tests {
         // The other program takes it all back.
         known.changed("# My plan\n\nBuy milk.\n\nCall Ann.\n\nMore\n");
         assert_eq!(known.review(), None);
+    }
+
+    #[test]
+    fn what_was_not_reviewed_is_there_again_next_time() {
+        let mut known = Known::new(OLD);
+        known.changed("# Plan\n\nBuy oat milk.\n\nCall Bob.\n");
+        let again = Known::opened("# Plan\n\nBuy oat milk.\n\nCall Bob.\n", known.before().map(str::to_owned));
+        assert_eq!((again.count(), &again), (2, &known));
+        assert_eq!(Known::opened("a\n", Some("a".into())), Known::new("a\n"));
     }
 
     #[test]

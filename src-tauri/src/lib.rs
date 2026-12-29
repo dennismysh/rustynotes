@@ -3,6 +3,7 @@ mod config;
 mod diagrams;
 mod export;
 mod fs_ops;
+mod history;
 mod full_screen;
 mod images;
 mod markdown_parser;
@@ -71,6 +72,7 @@ fn watch_folder(
     let watcher = watcher::start_watcher(app_handle, std::path::Path::new(&path))
         .map_err(|e| e.to_string())?;
     *state._watcher.lock().unwrap() = Some(watcher);
+    history::folder_opened(std::path::Path::new(&path));
     Ok(())
 }
 
@@ -117,7 +119,11 @@ pub fn run() {
         .on_window_event(full_screen::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::fs::read_file,
+            commands::fs::open_note,
             commands::fs::write_file,
+            commands::fs::set_unreviewed,
+            commands::fs::note_versions,
+            commands::fs::read_version,
             commands::fs::list_directory,
             commands::fs::remember_note,
             commands::fs::find_linked_note,

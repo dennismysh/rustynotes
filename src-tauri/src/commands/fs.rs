@@ -1,11 +1,12 @@
 use super::CommandError;
 use base64::Engine;
 use crate::fs_ops::{self, FileNode};
+use crate::history;
 use crate::images;
 use crate::markdown_parser::Link;
 use crate::note_links;
 use crate::search;
-use rustynotes_common::{NoteMatches, SearchResults, WriteOutcome};
+use rustynotes_common::{ChangedBy, NoteMatches, OpenedNote, SearchResults, Version, WriteOutcome};
 use std::path::Path;
 use tauri::{Emitter, Manager};
 
@@ -14,7 +15,13 @@ use tauri::{Emitter, Manager};
 
 #[tauri::command(async)]
 pub fn read_file(path: String) -> Result<String, CommandError> {
-    Ok(fs_ops::read_file_content(std::path::Path::new(&path))?)
+    Ok(history::open(Path::new(&path))?.content)
+}
+
+/// Read a note to show it, along with what to compare it to.
+#[tauri::command(async)]
+pub fn open_note(path: String) -> Result<OpenedNote, CommandError> {
+    Ok(history::open(Path::new(&path))?)
 }
 
 #[tauri::command]
@@ -23,12 +30,11 @@ pub fn write_file(
     path: String,
     content: String,
     expected: Option<String>,
+    before: Option<String>,
+    restored: Option<bool>,
 ) -> Result<WriteOutcome, CommandError> {
-    let outcome = fs_ops::write_file_content(
-        std::path::Path::new(&path),
-        &content,
-        expected.as_deref(),
-    )?;
+    let by = if restored.unwrap_or(false) { ChangedBy::Restored } else { ChangedBy::Here };
+    let outcome = history::save(Path::new(&path), &content, expected.as_deref(), before.as_deref(), by)?;
     if matches!(outcome, WriteOutcome::Saved) {
         // Or they would take it for a change by another program.
         for label in window.webview_windows().into_keys().filter(|label| label != window.label()) {
@@ -36,6 +42,23 @@ pub fn write_file(
         }
     }
     Ok(outcome)
+}
+
+/// Remember the note without the changes that are still to be reviewed.
+#[tauri::command(async)]
+pub fn set_unreviewed(path: String, before: Option<String>) {
+    history::set_unreviewed(Path::new(&path), before.as_deref());
+}
+
+/// The copies of a note, the newest first.
+#[tauri::command(async)]
+pub fn note_versions(path: String) -> Vec<Version> {
+    history::list(Path::new(&path))
+}
+
+#[tauri::command(async)]
+pub fn read_version(path: String, version: Version) -> Result<String, CommandError> {
+    Ok(history::read(Path::new(&path), version)?)
 }
 
 #[tauri::command(async)]

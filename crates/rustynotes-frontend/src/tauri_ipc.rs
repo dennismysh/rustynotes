@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use rustynotes_common::{
-    AppConfig, EditorMode, FileNode, NavMode, NoteMatches, RememberedList, SearchResults, StartNote, WriteOutcome,
+    AppConfig, EditorMode, FileNode, NavMode, NoteMatches, OpenedNote, RememberedList, SearchResults, StartNote, Version, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -64,20 +64,66 @@ pub async fn read_file(path: &str) -> Result<String, String> {
         .ok_or_else(|| "read_file: expected string result".to_string())
 }
 
-/// Write a file. With `expected`, the write is refused (`Conflict`) if the
+/// Read a note to show it.
+pub async fn open_note(path: &str) -> Result<OpenedNote, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+    }
+    let val = tauri_invoke("open_note", &Args { path }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("open_note deser: {e}"))
+}
+
+/// Remember the note without the changes that are still to be reviewed.
+pub async fn set_unreviewed(path: &str, before: Option<&str>) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+        before: Option<&'a str>,
+    }
+    tauri_invoke("set_unreviewed", &Args { path, before }).await?;
+    Ok(())
+}
+
+/// The copies of a note, the newest first.
+pub async fn note_versions(path: &str) -> Result<Vec<Version>, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+    }
+    let val = tauri_invoke("note_versions", &Args { path }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("note_versions deser: {e}"))
+}
+
+pub async fn read_version(path: &str, version: Version) -> Result<String, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+        version: Version,
+    }
+    let val = tauri_invoke("read_version", &Args { path, version }).await?;
+    val.as_string().ok_or_else(|| "read_version: expected string result".to_string())
+}
+
+/// Write a file. `before` is the note without the changes that are still to be
+/// reviewed, and `restored` says that it goes back to an earlier copy. With `expected`, the write is refused (`Conflict`) if the
 /// file on disk holds anything else.
 pub async fn write_file(
     path: &str,
     content: &str,
     expected: Option<&str>,
+    before: Option<&str>,
+    restored: bool,
 ) -> Result<WriteOutcome, String> {
     #[derive(Serialize)]
     struct Args<'a> {
         path: &'a str,
         content: &'a str,
         expected: Option<&'a str>,
+        before: Option<&'a str>,
+        restored: bool,
     }
-    let val = tauri_invoke("write_file", &Args { path, content, expected }).await?;
+    let val = tauri_invoke("write_file", &Args { path, content, expected, before, restored }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("write_file deser: {e}"))
 }
 

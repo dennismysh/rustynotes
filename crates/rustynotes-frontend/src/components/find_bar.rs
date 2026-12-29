@@ -26,7 +26,7 @@ fn has_bar(mode: EditorMode) -> bool {
 
 /// Open the bar, or go back to it. Returns whether this mode has one.
 pub fn open(state: &AppState) -> bool {
-    let can = has_bar(state.editor_mode.get_untracked()) && !crate::review::is_open(state);
+    let can = has_bar(state.editor_mode.get_untracked()) && !crate::review::is_open(state) && !crate::history::is_open(state);
     if can {
         state.find_bar.update(|times| *times += 1);
     }
@@ -53,7 +53,8 @@ fn selected_text() -> Option<String> {
 pub fn FindBar() -> impl IntoView {
     let state = use_app_state();
     let is_open = Memo::new(move |_| {
-        state.find_bar.get() > 0 && has_bar(state.editor_mode.get()) && state.review.with(Option::is_none)
+        let is_covered = state.review.with(Option::is_some) || state.history.with(Option::is_some);
+        state.find_bar.get() > 0 && has_bar(state.editor_mode.get()) && !is_covered
     });
     // Going to Source and back does not bring it back.
     Effect::new(move |_| {

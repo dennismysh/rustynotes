@@ -9,6 +9,7 @@ use gloo_storage::Storage;
 use gloo_timers::callback::Timeout;
 use leptos::prelude::*;
 
+use crate::components::history_view::VersionList;
 use crate::components::icon::{Icon, IconName};
 use crate::components::resizer::{Pane, Resizer};
 use crate::state::{use_app_state, AppState};
@@ -60,8 +61,12 @@ pub fn NotePanelToggle() -> impl IntoView {
 #[component]
 pub fn NotePanel() -> impl IntoView {
     let state = use_app_state();
+    let history = Memo::new(move |_| state.history.with(Option::is_some));
     view! {
-        <Show when=move || state.note_panel.get()>
+        <Show when=move || history.get()>
+            <VersionList />
+        </Show>
+        <Show when=move || state.note_panel.get() && !history.get()>
             <Contents />
         </Show>
     }

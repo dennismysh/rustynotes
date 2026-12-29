@@ -20,14 +20,14 @@ const MIN_HIDDEN: usize = 4;
 
 /// What the page shows, from top to bottom.
 #[derive(Clone, Debug, PartialEq)]
-enum Block {
+pub enum Block {
     Same(Vec<String>),
     /// This many unchanged lines aren't shown.
     Hidden(usize),
     Change { index: usize, old: Vec<Vec<Part>>, new: Vec<Vec<Part>> },
 }
 
-fn blocks(review: &Review, show_all: bool) -> Vec<Block> {
+pub fn blocks(review: &Review, show_all: bool) -> Vec<Block> {
     let (old, new) = (lines(&review.old), lines(&review.new));
     let mut blocks = Vec::new();
     let mut done = 0;
@@ -71,6 +71,28 @@ fn add_same(blocks: &mut Vec<Block>, lines: &[&str], before: usize, after: usize
     if !rest.is_empty() {
         blocks.push(Block::Same(rest.iter().map(|line| (*line).to_owned()).collect()));
     }
+}
+
+fn line(parts: Vec<Part>, sign: &'static str) -> impl IntoView {
+    let parts = parts.into_iter().map(|(text, changed)| {
+        if changed { view! { <mark>{text}</mark> }.into_any() } else { text.into_any() }
+    });
+    view! { <div class="review-line" data-sign=sign>{parts.collect_view()}</div> }
+}
+
+pub fn same_lines(lines: Vec<String>) -> impl IntoView {
+    lines.into_iter().map(|text| line(vec![(text, false)], "")).collect_view()
+}
+
+/// The old lines in red, and the new ones in green.
+pub fn changed_lines(old: Vec<Vec<Part>>, new: Vec<Vec<Part>>) -> impl IntoView {
+    let old = (!old.is_empty()).then(|| view! {
+        <del class="review-old">{old.into_iter().map(|parts| line(parts, "\u{2212}")).collect_view()}</del>
+    });
+    let new = (!new.is_empty()).then(|| view! {
+        <ins class="review-new">{new.into_iter().map(|parts| line(parts, "+")).collect_view()}</ins>
+    });
+    (old, new)
 }
 
 fn title(count: usize, at: usize) -> String {
@@ -152,14 +174,8 @@ pub fn ReviewView() -> impl IntoView {
     // Clicking a button would take the keyboard away from the page.
     let keep_focus = |event: MouseEvent| event.prevent_default();
 
-    let line = |parts: Vec<Part>, sign: &'static str| {
-        let parts = parts.into_iter().map(|(text, changed)| {
-            if changed { view! { <mark>{text}</mark> }.into_any() } else { text.into_any() }
-        });
-        view! { <div class="review-line" data-sign=sign>{parts.collect_view()}</div> }
-    };
     let block = move |block: Block| match block {
-        Block::Same(lines) => lines.into_iter().map(|text| line(vec![(text, false)], "")).collect_view().into_any(),
+        Block::Same(lines) => same_lines(lines).into_any(),
         Block::Hidden(count) => view! {
             <button class="review-hidden" on:mousedown=keep_focus on:click=move |_| show_all.set(true)>
                 {format!("Show {count} unchanged lines")}
@@ -167,12 +183,6 @@ pub fn ReviewView() -> impl IntoView {
         }
         .into_any(),
         Block::Change { index, old, new } => {
-            let old = (!old.is_empty()).then(|| view! {
-                <del class="review-old">{old.into_iter().map(|parts| line(parts, "\u{2212}")).collect_view()}</del>
-            });
-            let new = (!new.is_empty()).then(|| view! {
-                <ins class="review-new">{new.into_iter().map(|parts| line(parts, "+")).collect_view()}</ins>
-            });
             view! {
                 <div
                     class="review-change"
@@ -181,8 +191,7 @@ pub fn ReviewView() -> impl IntoView {
                     aria-label=move || title(count.get(), index)
                     on:click=move |_| review::go_to(&state, index)
                 >
-                    {old}
-                    {new}
+                    {changed_lines(old, new)}
                     <div class="review-choice">
                         <button
                             class="review-button"

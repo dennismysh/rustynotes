@@ -7,6 +7,7 @@ use crate::components::copy_code::CopyCode;
 use crate::components::find_bar::FindBar;
 use crate::components::focus::FocusShades;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
+use crate::components::history_view::HistoryView;
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
 use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
@@ -167,6 +168,7 @@ fn MainView() -> impl IntoView {
     let has_folder = move || state.current_folder.get().is_some();
     let nav_mode = state.nav_mode;
     let editor_mode = state.editor_mode;
+    let in_history = Memo::new(move |_| state.history.with(Option::is_some));
     let reviewing = Memo::new(move |_| state.review.with(Option::is_some));
 
     view! {
@@ -187,8 +189,8 @@ fn MainView() -> impl IntoView {
                 <div class="note-column">
                 <TabBar />
                 <div class="content-area">
-                    // Before the mode, so that picking one can end the review.
-                    {move || if reviewing.get() { view! { <ReviewView /> }.into_any() } else { match editor_mode.get() {
+                    // Before the mode, so that picking one can end the review or the history.
+                    {move || if in_history.get() { view! { <HistoryView /> }.into_any() } else if reviewing.get() { view! { <ReviewView /> }.into_any() } else { match editor_mode.get() {
                         EditorMode::Source => view! { <SourceEditor /> }.into_any(),
                         EditorMode::Wysiwyg => view! { <WysiwygEditor /> }.into_any(),
                         EditorMode::Split => view! { <SplitPane /> }.into_any(),

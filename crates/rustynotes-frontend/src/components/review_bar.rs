@@ -18,7 +18,7 @@ pub fn ReviewBar() -> impl IntoView {
         let path = state.active_file_path.get().unwrap_or_default();
         state.known.with(|known| known.get(&path).map_or(0, Known::count))
     });
-    let is_shown = move || state.review.with(Option::is_none) && (held.get() || count.get() > 0);
+    let is_shown = move || state.review.with(Option::is_none) && state.history.with(Option::is_none) && (held.get() || count.get() > 0);
 
     view! {
         <div class="review-bar-place" role="status">

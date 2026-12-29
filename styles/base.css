@@ -1838,6 +1838,31 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 .review-change mark { border-radius: 2px; background: color-mix(in srgb, var(--tint) 32%, transparent); color: inherit; }
 .review-choice { display: flex; justify-content: flex-end; gap: 6px; padding: 6px; border-top: 1px solid var(--border); }
 
+/* ===== Version History ===== */
+
+.versions { overflow-y: auto; padding-bottom: var(--space-md); }
+.versions:focus-visible { outline: none; }
+.version {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 16px 4px 14px;
+  border: none;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-body);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.version:hover { background: var(--bg-tertiary); }
+.version.picked { border-left-color: var(--accent); background: var(--bg-tertiary); font-weight: 500; }
+.version-by { overflow: hidden; color: var(--text-secondary); font-weight: 400; text-overflow: ellipsis; }
+.history-empty { max-width: 46ch; color: var(--text-secondary); font: 14px/1.6 var(--font-body); }
+
 /* ===== Printing ===== */
 
 /* The note for printing, from export.rs. */

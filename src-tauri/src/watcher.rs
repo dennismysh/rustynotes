@@ -56,6 +56,7 @@ pub fn start_watcher(
                 Err(RecvTimeoutError::Timeout) => {
                     pending = None;
                     let _ = app_handle.emit("tree-changed", ());
+                    crate::history::tree_changed();
                 }
                 Err(RecvTimeoutError::Disconnected) => break,
             }
@@ -66,6 +67,10 @@ pub fn start_watcher(
 }
 
 fn report_notes(app_handle: &tauri::AppHandle, event: &Event) {
+    // Opening one is reported too, on Linux.
+    if !matches!(event.kind, EventKind::Access(_)) {
+        event.paths.iter().filter(|p| is_note(p)).for_each(|p| crate::history::note_changed(p));
+    }
     let paths: Vec<String> = event
         .paths
         .iter()
