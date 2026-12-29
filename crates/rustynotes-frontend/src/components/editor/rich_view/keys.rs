@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use rustynotes_rich::{Format, Kind, ListKind, Pos, Selection};
+use rustynotes_rich::{Format, Kind, ListKind, Pos, Selection, TableEdit};
 use web_sys::KeyboardEvent;
 
 use super::View;
@@ -44,6 +44,7 @@ impl View {
             None if alt => code.strip_prefix("Key").unwrap_or(&code).to_lowercase(),
             None => event.key().to_lowercase(),
         };
+        let in_table = self.state.borrow().rich.in_table();
         match (key.as_str(), alt, shift) {
             ("z", false, false) => self.edit(|rich| rich.undo()),
             ("z", false, true) => self.edit(|rich| rich.redo()),
@@ -64,6 +65,12 @@ impl View {
                 self.edit(|rich| rich.set_kind(Kind::Heading(level)))
             }
             ("c", true, false) => self.edit(|rich| rich.set_kind(Kind::code(""))),
+            ("arrowup", true, false) if in_table => self.edit(|rich| rich.edit_table(TableEdit::RowAbove)),
+            ("arrowdown", true, false) if in_table => self.edit(|rich| rich.edit_table(TableEdit::RowBelow)),
+            ("arrowleft", true, false) if in_table => self.edit(|rich| rich.edit_table(TableEdit::ColumnBefore)),
+            ("arrowright", true, false) if in_table => self.edit(|rich| rich.edit_table(TableEdit::ColumnAfter)),
+            ("backspace", true, false) if in_table => self.edit(|rich| rich.edit_table(TableEdit::DeleteColumn)),
+            ("backspace", false, true) if in_table => self.edit(|rich| rich.edit_table(TableEdit::DeleteRow)),
             ("enter", false, _) => self.edit(|rich| rich.insert_break()),
             _ => return false,
         };

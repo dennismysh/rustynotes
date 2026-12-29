@@ -14,6 +14,7 @@ mod keys;
 mod mouse;
 mod places;
 mod popup;
+mod table_menu;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -64,6 +65,7 @@ struct State {
     colours: Colours,
     drawings: Drawings,
     popup: Option<popup::Popup>,
+    table_menu: table_menu::TableMenu,
     /// The mouse is being pressed in the page. Nothing may move then.
     pressing: bool,
     /// The leaf that an input method is writing in.
@@ -100,6 +102,7 @@ impl NoteView for RichView {
             colours: Colours::default(),
             drawings: Drawings::default(),
             popup: None,
+            table_menu: Default::default(),
             pressing: false,
             composing: None,
             copied: None,
@@ -130,6 +133,7 @@ impl NoteView for RichView {
         view.listen_input(&mut listeners);
         view.listen_mouse(&mut listeners);
         view.listen_popup(&mut listeners);
+        view.listen_table(&mut listeners);
         Self { view, _listeners: listeners }
     }
 
@@ -250,6 +254,7 @@ impl View {
             self.show_selection(state);
         }
         self.open_piece(state);
+        self.place_table_button(state);
         self.ask_for_drawings(state, undrawn.into_inner());
         for code in unknown.into_inner() {
             if state.colours.wants(&code) {
@@ -320,6 +325,7 @@ impl View {
             if state.popup.is_some() {
                 self.suggest(state);
             }
+            self.place_table_button(state);
         }
     }
 

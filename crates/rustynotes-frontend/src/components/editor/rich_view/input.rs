@@ -55,6 +55,7 @@ impl View {
                     if !view.is_focused() {
                         state.popup = None;
                     }
+                    view.place_table_button(&mut state);
                 };
             }));
         }

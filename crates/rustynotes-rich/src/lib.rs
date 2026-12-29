@@ -20,6 +20,7 @@ pub mod outline;
 mod paste;
 mod read;
 mod rules;
+mod tables;
 #[cfg(test)]
 mod tests;
 mod write;
@@ -30,3 +31,4 @@ pub use inline::{Escape, Format, Inline, Link, LinkStyle, Marks, Raw, Run, BREAK
 pub use lists::ListKind;
 pub use node::{Align, Kind, Node, RawBlock};
 pub use paste::Slice;
+pub use tables::TableEdit;

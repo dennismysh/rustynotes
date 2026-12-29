@@ -22,6 +22,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Rich editor:** markdown turns into formatting as you type, and blocks you don't edit are saved exactly as they were
 - **Rendering:** tables, task lists, footnotes, alerts, LaTeX math, highlighted code and Mermaid diagrams, drawn in the colours of your theme
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
+- **Tables:** add, delete and align columns and rows in Rich, from the button beside the row or the keyboard
 - **Drawn as you write:** equations, diagrams, pictures and links to notes show in Rich as they will look. Put the cursor in one to see and edit its markdown
 - **Pictures:** paste or drop one on a note. It is saved next to the note, and linked to
 - **Links between notes:** type `[[` for a list of notes to link to, click a link to open the note, and see which notes link to the open one
@@ -78,6 +79,8 @@ In Rich:
 | Cmd+B / I / E | Bold / italic / code |
 | Cmd+Option+1 to 6 | Heading |
 | Cmd+Shift+7 / 8 / 9 | Numbered / bulleted / task list |
+| Cmd+Option+arrows | Add a table row or column on that side |
+| Cmd+Shift+Delete / Cmd+Option+Delete | Delete the table row / column |
 
 ## Architecture
 

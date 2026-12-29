@@ -646,6 +646,21 @@ body, #root, main {
 .markdown-content [align="center"], .rich-text [align="center"] { text-align: center; }
 .markdown-content [align="right"], .rich-text [align="right"] { text-align: right; }
 .markdown-content th, .rich-text th { background: var(--bg-secondary); font-weight: 600; }
+/* Beside the row with the cursor in Rich. */
+.table-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.table-button:hover, .table-button[aria-expanded="true"] { background: var(--bg-tertiary); color: var(--text-primary); }
+.overflow-menu.table-menu { position: fixed; right: auto; }
 /* Task items: the checkbox takes the place of the bullet. */
 .markdown-content li:has(> input[type="checkbox"]), .rich-text li.task { list-style: none; }
 .markdown-content li > input[type="checkbox"], .rich-text li.task > input {
