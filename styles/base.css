@@ -1896,3 +1896,61 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   #print-sheet :is(tr, img, .math-display, .markdown-alert) { break-inside: avoid; }
   #print-sheet :is(code, pre, th, .markdown-alert) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ── Quick capture ──────────────────────────────────────────────────────── */
+
+.capture { display: flex; flex-direction: column; height: 100%; background: var(--bg-primary); }
+
+/* As high as the title bar that macOS has over it. */
+.capture-head {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  height: 32px;
+  padding: 0 var(--space-md);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.capture-place {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.capture-text {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-xs) var(--space-md) var(--space-sm);
+  border: none;
+  outline: none;
+  resize: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+}
+.capture-text::placeholder { color: var(--text-muted); }
+
+.capture-foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.capture-foot > :first-child { margin-right: auto; }
+.capture-error { min-width: 0; color: var(--error); line-height: 1.3; }
+.capture-keys { white-space: nowrap; }
+.capture-keys kbd { color: var(--text-secondary); font-family: var(--font-body); }
+.capture .modal-btn { padding: 4px 12px; }

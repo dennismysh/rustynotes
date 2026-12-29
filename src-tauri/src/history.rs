@@ -20,7 +20,7 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use rustynotes_common::{ChangedBy, OpenedNote, Version, WriteOutcome};
+use rustynotes_common::{append_entry, ChangedBy, OpenedNote, Version, WriteOutcome};
 
 use crate::fs_ops::{self, FsError};
 
@@ -322,6 +322,29 @@ pub fn save(
         report(store.set_unreviewed(&path, before));
     }
     Ok(outcome)
+}
+
+/// Add `entry` to the end of a note, which begins as `new` if there is none.
+/// Returns what it says now. What another program changed stays up for review.
+pub fn append(path: &Path, entry: &str, new: &str) -> Result<String, FsError> {
+    let _lock = lock();
+    let old = match fs::read_to_string(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        read => Some(read?),
+    };
+    let content = append_entry(old.as_deref().unwrap_or(new), entry);
+    fs::write(path, &content)?;
+    if let Some(store) = store() {
+        let path = real(path);
+        if let Some(old) = old {
+            report(store.found(&path, &old));
+        }
+        report(store.add(&path, &content, ChangedBy::Here, now()));
+        if let Some(before) = store.unreviewed(&path) {
+            report(store.set_unreviewed(&path, Some(&append_entry(&before, entry))));
+        }
+    }
+    Ok(content)
 }
 
 pub fn set_unreviewed(path: &Path, before: Option<&str>) {

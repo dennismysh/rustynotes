@@ -5,6 +5,7 @@
 //! the editor keeps the person's text, and accepting a change puts it in.
 
 use leptos::prelude::*;
+use rustynotes_common::append_entry;
 
 use crate::changes::{lines, merge, Known, Review};
 use crate::state::{AppState, Notice, Place, SaveStatus};
@@ -94,6 +95,14 @@ pub fn leave(state: &AppState) {
 pub fn saved_in_other_window(state: &AppState, path: &str, content: String) {
     edited(state, path, &content);
     let is_shown = state.active_file_path.with_untracked(|open| open.as_deref() == Some(path));
+    // Quick capture only adds to the end, which can't be in the way of unsaved edits.
+    let added = state.disk_content.with_untracked(|disk| Some(content.strip_prefix(disk.as_deref()?)?.trim_start_matches('\n').to_owned()));
+    let is_held_up = state.save_in_flight.get_untracked() || state.disk_conflict.get_untracked();
+    if let (true, true, false, Some(added)) = (is_shown, state.is_dirty.get_untracked(), is_held_up, added) {
+        state.disk_content.set(Some(content));
+        state.active_file_content.update(|note| *note = append_entry(note, &added));
+        return;
+    }
     if is_shown && !state.is_dirty.get_untracked() && !state.save_in_flight.get_untracked() {
         state.review.set(None);
         state.disk_content.set(Some(content.clone()));

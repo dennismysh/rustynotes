@@ -32,6 +32,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
 - **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
+- **Quick capture:** press Ctrl+Option+Cmd+N in any app, type a thought and press Enter. It goes at the end of `Inbox.md`, or another note you choose, with the date and time. You can change the keys in Settings
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Reviewing AI edits:** when Claude Code or any other app changes a note, also while RustyNotes is closed, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
 - **Version history:** go back to an earlier copy of any note, or bring back just one part of it. Copies are made as notes change, also by other apps, and stay on your Mac
@@ -49,6 +50,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 
 | Keys | Action |
 |------|--------|
+| Ctrl+Option+Cmd+N | Save a thought to your notes, from any app |
 | Cmd+1 / 2 / 3 / 4 | Source / Rich / Split / Preview |
 | Cmd+Shift+1 / 2 / 3 | Sidebar / Miller columns / breadcrumb |
 | Cmd+\\ | Hide / show the sidebar or Miller columns |
@@ -148,6 +150,8 @@ src-tauri/              Tauri backend (Rust)
     print.rs            Print dialog
     fs_ops.rs           File I/O, directory listing, search
     history.rs          Earlier copies of notes, and what is left to review
+    capture.rs          Quick capture: its shortcut, window and note
+    capture_panel.rs    The Mac panel that shows it over other apps
     config.rs           Config load/save
     watcher.rs          File system watcher
     updater.rs          Updates from GitHub Releases
@@ -169,6 +173,7 @@ crates/
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
       components/
+        capture_window.rs  The window of quick capture
         place.rs        Scrolling to a search match in Rich and Preview
         find_bar.rs     Find bar of Rich and Preview
         focus.rs        Focus mode

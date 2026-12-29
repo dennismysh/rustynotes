@@ -60,10 +60,20 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
 /// Open the settings window at the list of keyboard shortcuts.
 #[tauri::command]
 pub fn open_shortcuts(app: AppHandle) -> Result<(), String> {
+    open_category(&app, "shortcuts")
+}
+
+#[tauri::command]
+pub fn open_capture_settings(app: AppHandle) -> Result<(), String> {
+    crate::capture::hide(&app);
+    open_category(&app, "capture")
+}
+
+fn open_category(app: &AppHandle, category: &str) -> Result<(), String> {
     if app.get_webview_window("settings").is_some() {
-        let _ = app.emit_to(EventTarget::webview_window("settings"), "settings:shortcuts", ());
+        let _ = app.emit_to(EventTarget::webview_window("settings"), &format!("settings:{category}"), ());
     }
-    open_settings_at(&app, "/settings?page=shortcuts")
+    open_settings_at(app, &format!("/settings?page={category}"))
 }
 
 /// Focus the settings window, or create it at `url`.

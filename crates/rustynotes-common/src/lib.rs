@@ -208,6 +208,34 @@ pub struct AppConfig {
     pub auto_update: bool,
     #[serde(default)]
     pub dismissed_version: Option<String>,
+    /// The keys that open quick capture from any app, as in `Ctrl+Alt+Cmd+KeyN`:
+    /// modifiers in this order, then the `code` of a key event. Blank for none.
+    #[serde(default = "default_capture_shortcut")]
+    pub capture_shortcut: String,
+    /// The note that quick capture adds to. Blank for `Inbox.md` in the folder
+    /// that was opened last.
+    #[serde(default)]
+    pub capture_note: String,
+}
+
+/// Where quick capture saves, for its window and the settings.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct CaptureInfo {
+    /// None if no folder was ever opened, and no note was chosen.
+    pub note: Option<String>,
+    /// Why the shortcut doesn't work, if it doesn't.
+    pub problem: Option<String>,
+}
+
+/// `note` with `entry` at its end, after an empty line.
+pub fn append_entry(note: &str, entry: &str) -> String {
+    let gap = match note {
+        "" => "",
+        _ if note.ends_with("\n\n") => "",
+        _ if note.ends_with('\n') => "\n",
+        _ => "\n\n",
+    };
+    format!("{note}{gap}{entry}")
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -280,6 +308,10 @@ pub fn default_line_height() -> f64 {
 pub fn default_text_width() -> String {
     "adaptive".to_string()
 }
+/// All three, because apps leave these to the person.
+pub fn default_capture_shortcut() -> String {
+    "Ctrl+Alt+Cmd+KeyN".to_string()
+}
 pub fn default_auto_save_delay_ms() -> u64 {
     1000
 }
@@ -304,6 +336,8 @@ impl Default for AppConfig {
             auto_save_delay_ms: default_auto_save_delay_ms(),
             auto_update: true,
             dismissed_version: None,
+            capture_shortcut: default_capture_shortcut(),
+            capture_note: String::new(),
         }
     }
 }
@@ -525,6 +559,22 @@ mod tests {
         assert_eq!(config.text_width, "adaptive");
         assert!(config.editor_font.is_empty());
         assert!(config.recent_folders.is_empty());
+    }
+
+    #[test]
+    fn capture_is_on_in_configs_from_before_it() {
+        let config: AppConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(config.capture_shortcut, default_capture_shortcut());
+        let off: AppConfig = serde_json::from_str(r#"{"capture_shortcut":""}"#).unwrap();
+        assert_eq!(off.capture_shortcut, "");
+    }
+
+    #[test]
+    fn entries_come_after_an_empty_line() {
+        assert_eq!(append_entry("", "b\n"), "b\n");
+        for note in ["a", "a\n", "a\n\n"] {
+            assert_eq!(append_entry(note, "b\n"), "a\n\nb\n");
+        }
     }
 
     #[test]

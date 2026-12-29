@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::components::icon::IconName;
 use crate::components::resizer::{Pane, Resizer};
 use crate::components::settings::categories::{
-    AdvancedSettings, AppearanceSettings, EditorSettings, PreviewSettings, SavingSettings,
+    AdvancedSettings, AppearanceSettings, CaptureSettings, EditorSettings, PreviewSettings, SavingSettings,
     ShortcutList, UpdateSettings,
 };
 use crate::components::settings::settings_sidebar::{SettingsCategory, SettingsSidebar};
@@ -19,6 +19,7 @@ fn categories() -> Vec<SettingsCategory> {
         SettingsCategory { id: "appearance", label: "Appearance", icon: IconName::Palette },
         SettingsCategory { id: "editor",     label: "Editor",     icon: IconName::Pencil },
         SettingsCategory { id: "saving",     label: "Saving",     icon: IconName::Save },
+        SettingsCategory { id: "capture",    label: "Quick capture", icon: IconName::Inbox },
         SettingsCategory { id: "shortcuts",  label: "Shortcuts",  icon: IconName::Keyboard },
         // "Preview" (math, front matter, line numbers, wikilinks)
         // is hidden until the preview actually reads those toggles.
@@ -29,14 +30,14 @@ fn categories() -> Vec<SettingsCategory> {
 
 #[component]
 pub fn SettingsWindow() -> impl IntoView {
-    // The Help menu opens this window at the shortcuts, or turns to them when
-    // the window is already open.
+    // Other windows and the Help menu open this window at a category, or turn
+    // to it when the window is already open.
     let search = window().location().search().unwrap_or_default();
-    let first = if search == "?page=shortcuts" { "shortcuts" } else { "appearance" };
+    let first = search.strip_prefix("?page=").unwrap_or("appearance");
     let active_category = RwSignal::new(first.to_string());
-    tauri_ipc::listen_window_event("settings:shortcuts", move || {
-        active_category.set("shortcuts".to_string());
-    });
+    for (event, category) in [("settings:shortcuts", "shortcuts"), ("settings:capture", "capture")] {
+        tauri_ipc::listen_window_event(event, move || active_category.set(category.to_string()));
+    }
 
     // Draw the panel again when the main window switched views: it holds a copy
     // of the config, which would switch them back.
@@ -72,6 +73,7 @@ pub fn SettingsWindow() -> impl IntoView {
                 {move || match active_category.get().as_str() {
                     "editor"   => view! { <EditorSettings /> }.into_any(),
                     "saving"   => view! { <SavingSettings /> }.into_any(),
+                    "capture"  => view! { <CaptureSettings /> }.into_any(),
                     "shortcuts" => view! { <ShortcutList /> }.into_any(),
                     "preview"  => view! { <PreviewSettings /> }.into_any(),
                     "advanced" => view! { <AdvancedSettings /> }.into_any(),

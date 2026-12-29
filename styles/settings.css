@@ -393,6 +393,10 @@
 
 .setting-btn:hover { background: var(--border); }
 
+.capture-note { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.capture-shortcut { min-width: 96px; font-size: 13px; }
+.capture-shortcut.recording { border-color: var(--accent); color: var(--text-muted); }
+
 .setting-check-result {
   padding: var(--space-sm) 0;
   font-size: 13px;

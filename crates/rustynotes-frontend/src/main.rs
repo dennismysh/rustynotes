@@ -1,5 +1,6 @@
 mod accent;
 mod app;
+mod capture;
 mod changes;
 mod color;
 mod components;
