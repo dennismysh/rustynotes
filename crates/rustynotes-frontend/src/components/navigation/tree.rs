@@ -24,6 +24,16 @@ pub struct Row {
 }
 
 impl Row {
+    /// The path of the note or folder, also for a row that a search inside the
+    /// notes adds.
+    pub fn real_path(&self) -> Option<&str> {
+        match &self.found {
+            None => Some(&self.path),
+            Some(Found::Note(place) | Found::Line(place)) => Some(&place.path),
+            Some(Found::Label) => None,
+        }
+    }
+
     fn new(entry: &FileNode, depth: usize, open: bool) -> Self {
         Self {
             name: entry.name.clone(),
@@ -68,6 +78,30 @@ pub fn contents<'a>(tree: &'a [FileNode], folder: &str) -> &'a [FileNode] {
         Some(entry) => contents(children(entry), folder),
         None => &[],
     }
+}
+
+/// The paths of the notes at `path`: the note there, or all the ones in that
+/// folder.
+pub fn notes_at(tree: &[FileNode], path: &str) -> Vec<String> {
+    fn add(notes: &mut Vec<String>, entry: &FileNode) {
+        if entry.is_dir {
+            children(entry).iter().for_each(|entry| add(notes, entry));
+        } else {
+            notes.push(entry.path.clone());
+        }
+    }
+    let mut notes = Vec::new();
+    let mut entries = tree;
+    while let Some(entry) = entries.iter().find(|entry| {
+        path.strip_prefix(entry.path.as_str()).is_some_and(|rest| rest.is_empty() || entry.is_dir && rest.starts_with('/'))
+    }) {
+        if entry.path == path {
+            add(&mut notes, entry);
+            break;
+        }
+        entries = children(entry);
+    }
+    notes
 }
 
 /// `entries` as rows, without what is inside the folders.
@@ -226,6 +260,14 @@ mod tests {
         assert_eq!(list("/n/Papers/2026"), "Reading.md");
         assert_eq!(list("/n/Papers 2"), "Old reading.md");
         assert_eq!(list("/n/gone"), "");
+    }
+
+    #[test]
+    fn finds_the_notes_at_a_path() {
+        let at = |path| notes_at(&tree(), path);
+        assert_eq!(at("/n/Papers"), ["/n/Papers/2026/Reading.md", "/n/Papers/index.md"]);
+        assert_eq!(at("/n/Papers 2/Old reading.md"), ["/n/Papers 2/Old reading.md"]);
+        assert!(at("/n/Papers/gone.md").is_empty() && at("/n").is_empty());
     }
 
     #[test]

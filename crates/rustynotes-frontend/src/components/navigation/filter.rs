@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use web_sys::KeyboardEvent;
 
-use super::file_list::{move_cursor, move_to_note, row_at, row_id};
+use super::file_list::{move_cursor, move_to_note, pick_at, row_at, row_id};
 use super::found::MatchSteps;
 use super::tree::Row;
 use crate::save::FILTER_INPUT_ID;
@@ -61,6 +61,7 @@ pub fn FilterBox(
         }
         match ev.key().as_str() {
             "Escape" => show_search.set(false),
+            "Enter" if ev.alt_key() => rows.with_untracked(|rows| pick_at(&state, rows, cursor)),
             "Enter" => {
                 if let Some(row) = rows.with_untracked(|rows| row_at(rows, cursor)) {
                     activate.run(row);

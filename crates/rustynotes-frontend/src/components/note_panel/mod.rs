@@ -9,11 +9,12 @@ use gloo_storage::Storage;
 use gloo_timers::callback::Timeout;
 use leptos::prelude::*;
 
+use crate::components::context_tray::ContextTray;
 use crate::components::history_view::VersionList;
 use crate::components::icon::{Icon, IconName};
 use crate::components::resizer::{Pane, Resizer};
 use crate::state::{use_app_state, AppState};
-use crate::tauri_ipc;
+use crate::{context_tray, tauri_ipc};
 
 const STORAGE_KEY: &str = "note-panel";
 
@@ -27,7 +28,9 @@ pub fn was_open() -> bool {
 }
 
 pub fn toggle(state: &AppState) {
-    let open = !state.note_panel.get_untracked();
+    // The context tray is in its place.
+    let open = state.context_open.get_untracked() || !state.note_panel.get_untracked();
+    context_tray::set_open(state, false);
     state.note_panel.set(open);
     if let Err(e) = gloo_storage::LocalStorage::set(STORAGE_KEY, open) {
         web_sys::console::error_1(&format!("remember note panel: {e}").into());
@@ -42,8 +45,8 @@ pub fn shortcut() -> &'static str {
 #[component]
 pub fn NotePanelToggle() -> impl IntoView {
     let state = use_app_state();
-    let open = state.note_panel;
-    let label = move || if open.get() { "Hide Outline" } else { "Show Outline" };
+    let open = move || state.note_panel.get() && !state.context_open.get();
+    let label = move || if open() { "Hide Outline" } else { "Show Outline" };
     view! {
         <button
             class="toolbar-icon-btn"
@@ -51,7 +54,7 @@ pub fn NotePanelToggle() -> impl IntoView {
             on:click=move |_| toggle(&state)
             title=move || format!("{} ({})", label(), shortcut())
             aria-label=label
-            aria-expanded=move || open.get().to_string()
+            aria-expanded=move || open().to_string()
         >
             <Icon name=IconName::Outline />
         </button>
@@ -66,7 +69,10 @@ pub fn NotePanel() -> impl IntoView {
         <Show when=move || history.get()>
             <VersionList />
         </Show>
-        <Show when=move || state.note_panel.get() && !history.get()>
+        <Show when=move || state.context_open.get() && !history.get()>
+            <ContextTray />
+        </Show>
+        <Show when=move || state.note_panel.get() && !state.context_open.get() && !history.get()>
             <Contents />
         </Show>
     }

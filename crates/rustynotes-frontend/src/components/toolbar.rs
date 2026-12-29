@@ -5,6 +5,7 @@ use web_sys::KeyboardEvent;
 
 use rustynotes_common::EditorMode;
 
+use crate::components::context_tray::ContextToggle;
 use crate::components::export_menu::ExportButton;
 use crate::components::history_view::HistoryToggle;
 use crate::components::icon::{Icon, IconName};
@@ -302,6 +303,7 @@ pub fn Toolbar() -> impl IntoView {
                 </button>
                 <HistoryToggle />
                 <NotePanelToggle />
+                <ContextToggle />
                 <ExportButton />
                 <button
                     class="toolbar-icon-btn"

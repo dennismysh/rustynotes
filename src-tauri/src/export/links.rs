@@ -1,8 +1,9 @@
-//! Copying a note along with the notes it links to, for an AI chat.
+//! Copying several notes at once, for an AI chat: a note along with the notes it
+//! links to, or the ones in the context tray.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::note_links::{around, target};
 use crate::{fs_ops, markdown_parser};
@@ -20,9 +21,98 @@ pub struct Copied {
 
 impl Copied {
     pub fn new(text: &str, notes: Vec<String>, images: usize) -> Self {
-        // Within 6% of a real tokenizer on English notes.
-        Self { notes, tokens: text.chars().count().div_ceil(4), images }
+        Self { notes, tokens: tokens(text), images }
     }
+}
+
+/// Whether `c` is Chinese, Japanese or Korean.
+fn is_cjk(c: char) -> bool {
+    matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ac00}'..='\u{d7af}' | '\u{f900}'..='\u{faff}' | '\u{20000}'..='\u{3ffff}')
+}
+
+/// About how many tokens an AI model reads `text` as. Within 6% of a real
+/// tokenizer on English notes. Where a character is a word or a syllable, each
+/// one is about a token.
+fn tokens(text: &str) -> usize {
+    let (cjk, other) = text.chars().fold((0, 0usize), |(cjk, other), c| if is_cjk(c) { (cjk + 1, other) } else { (cjk, other + 1) });
+    cjk + other.div_ceil(4)
+}
+
+/// A note in the context tray.
+#[derive(Debug, Deserialize)]
+pub struct Picked {
+    pub path: PathBuf,
+    /// What it says, if that isn't saved yet.
+    pub text: Option<String>,
+}
+
+impl Picked {
+    /// `None` if it can't be read, as when it was deleted.
+    fn read(&self) -> Option<String> {
+        self.text.clone().or_else(|| std::fs::read_to_string(&self.path).ok())
+    }
+}
+
+/// How big the notes in the context tray are.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Sizes {
+    /// The tokens in each note, or `None` if it can't be read.
+    pub notes: Vec<Option<usize>>,
+    /// The tokens in all of them as they are copied.
+    pub tokens: usize,
+    /// How many images are left out.
+    pub images: usize,
+}
+
+/// `notes` as one text. The ones that can't be read are left out.
+pub fn together(notes: &[Picked], folder: Option<&Path>) -> (String, Copied, Sizes) {
+    let mut sizes = Vec::new();
+    let mut images = 0;
+    let mut documents = Vec::new();
+    for note in notes {
+        let text = note.read();
+        sizes.push(text.as_deref().map(tokens));
+        if let Some(text) = text {
+            images += markdown_parser::references(&text).images;
+            // Not the whole path of a note from elsewhere, which can have the
+            // user's name in it.
+            let inside = folder.and_then(|folder| note.path.strip_prefix(folder).ok());
+            let name = inside.map(Path::as_os_str).or(note.path.file_name()).unwrap_or_default();
+            documents.push((name.to_string_lossy().into_owned(), text));
+        }
+    }
+    let names = documents.iter().map(|(name, _)| name.clone()).collect();
+    let text = if let [(_, text)] = &mut documents[..] {
+        std::mem::take(text)
+    } else if documents.is_empty() {
+        String::new()
+    } else {
+        bundle(&documents)
+    };
+    let copied = Copied::new(&text, names, images);
+    let sizes = Sizes { notes: sizes, tokens: copied.tokens, images };
+    (text, copied, sizes)
+}
+
+/// Which of `all` the links in the note at `note` lead to, `[[links]]` first.
+fn linked(links: &[markdown_parser::Link], note: &Path, all: &[PathBuf]) -> Vec<PathBuf> {
+    let (wiki, plain): (Vec<_>, Vec<_>) = links.iter().partition(|link| link.is_wikilink);
+    wiki.into_iter().chain(plain).filter_map(|link| target(all, note, link)).collect()
+}
+
+/// The notes in `folder` that `notes` link to and that aren't among them.
+pub fn linked_from(notes: &[Picked], folder: &Path) -> Vec<PathBuf> {
+    let all = fs_ops::notes_in(folder, usize::MAX);
+    let mut found: Vec<PathBuf> = Vec::new();
+    for note in notes {
+        let links = note.read().map(|text| markdown_parser::references(&text).links).unwrap_or_default();
+        for path in linked(&links, &note.path, &all) {
+            if !found.contains(&path) && !notes.iter().any(|note| note.path == path) {
+                found.push(path);
+            }
+        }
+    }
+    found
 }
 
 /// The note at `note`, which now says `markdown`, and the notes it links to.
@@ -39,9 +129,8 @@ pub fn with_linked_notes(markdown: &str, note: Option<&Path>, folder: Option<&Pa
     let mut documents = vec![(note.map_or_else(|| "Untitled.md".to_owned(), name), markdown.to_owned())];
     if let (Some(folder), Some(note)) = (folder, note) {
         let notes = if found.links.is_empty() { Vec::new() } else { fs_ops::notes_in(folder, depth) };
-        let (wiki, plain): (Vec<_>, Vec<_>) = found.links.iter().partition(|link| link.is_wikilink);
         let mut taken = vec![note.to_path_buf()];
-        for path in wiki.into_iter().chain(plain).filter_map(|link| target(&notes, note, link)) {
+        for path in linked(&found.links, note, &notes) {
             if taken.contains(&path) {
                 continue;
             }
@@ -133,6 +222,35 @@ mod tests {
 
     #[test]
     fn counts_tokens() {
-        assert_eq!(Copied::new("12345678", vec![], 0).tokens, 2);
+        assert_eq!(tokens("12345678"), 2);
+        assert_eq!(tokens("日本語 한국어 ok"), 6 + 1);
+    }
+
+    fn picked(dir: &tempfile::TempDir, names: &[&str]) -> Vec<Picked> {
+        names.iter().map(|name| Picked { path: dir.path().join(name), text: None }).collect()
+    }
+
+    #[test]
+    fn puts_the_picked_notes_together() {
+        let dir = folder(&[("in/a.md", "12345678 ![x](x.png)"), ("in/b/c.md", "old"), ("out.md", "Out\n")]);
+        let root = dir.path().join("in");
+        let mut notes = picked(&dir, &["in/b/c.md", "in/gone.md", "out.md", "in/a.md"]);
+        notes[0].text = Some("new text".into());
+        let (text, copied, sizes) = together(&notes, Some(&root));
+        assert_eq!(copied.notes, ["b/c.md", "out.md", "a.md"]);
+        assert_eq!(sizes.notes, [Some(2), None, Some(1), Some(5)]);
+        assert_eq!((sizes.tokens, sizes.images), (tokens(&text), 1));
+        assert!(text.contains("<source>b/c.md</source>\n<document_content>\nnew text\n"));
+        assert!(!text.contains("old") && !text.contains("gone"));
+
+        assert_eq!(together(&notes[2..3], Some(&root)).0, "Out\n");
+        assert_eq!(together(&notes[1..2], Some(&root)).0, "");
+    }
+
+    #[test]
+    fn finds_what_the_picked_notes_link_to() {
+        let dir = folder(&[("a.md", "[[c]] [b](b.md) [[d]]"), ("b.md", "[[d]] [[a]] [[e]]"), ("c.md", "[[f]]"), ("d.md", ""), ("e.md", ""), ("f.md", "")]);
+        let found = linked_from(&picked(&dir, &["a.md", "b.md"]), dir.path());
+        assert_eq!(found, ["c.md", "d.md", "e.md"].map(|name| dir.path().join(name)));
     }
 }

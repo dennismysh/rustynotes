@@ -9,7 +9,9 @@ use wasm_bindgen::prelude::*;
 
 use super::found::{snippet, Found};
 use super::tree::Row;
+use crate::components::context_tray::PickButton;
 use crate::components::icon::{Icon, IconName};
+use crate::context_tray;
 use crate::state::{use_app_state, AppState};
 
 /// The height of `.tree-item` in base.css, in pixels.
@@ -92,6 +94,14 @@ pub fn move_to_note(rows: &[Row], cursor: RwSignal<Option<String>>, down: bool) 
     }
 }
 
+/// Put the note or folder that the cursor is on in the AI context tray, or take
+/// it out.
+pub fn pick_at(state: &AppState, rows: &[Row], cursor: RwSignal<Option<String>>) {
+    if let Some(path) = row_at(rows, cursor).as_ref().and_then(Row::real_path) {
+        context_tray::toggle_notes(state, path);
+    }
+}
+
 /// The row that the cursor is on.
 pub fn row_at(rows: &[Row], cursor: RwSignal<Option<String>>) -> Option<Row> {
     cursor.with_untracked(|c| rows.iter().find(|r| Some(&r.path) == c.as_ref()).cloned())
@@ -162,6 +172,7 @@ pub fn FileList(
             _ => None,
         };
         let is_line = line.is_some();
+        let pick = row.real_path().filter(|_| !is_line).map(str::to_owned);
         let Row { name, is_dir, open, depth, location, .. } = row.clone();
         let path = StoredValue::new(row.path.clone());
         let is_current = move || current.with(|c| path.with_value(|p| c.as_ref() == Some(p)));
@@ -200,6 +211,7 @@ pub fn FileList(
                 </span>
                 {(!location.is_empty())
                     .then(|| view! { <span class="location" title=location.clone()>{location.clone()}</span> })}
+                {pick.map(|path| view! { <PickButton path is_dir /> })}
             </div>
         }
         .into_any()

@@ -67,10 +67,12 @@ pub fn start_watcher(
 }
 
 fn report_notes(app_handle: &tauri::AppHandle, event: &Event) {
-    // Opening one is reported too, on Linux.
-    if !matches!(event.kind, EventKind::Access(_)) {
-        event.paths.iter().filter(|p| is_note(p)).for_each(|p| crate::history::note_changed(p));
+    // Opening one is reported too, on Linux. The window reads what changed, so
+    // passing that on would never end.
+    if matches!(event.kind, EventKind::Access(_)) {
+        return;
     }
+    event.paths.iter().filter(|p| is_note(p)).for_each(|p| crate::history::note_changed(p));
     let paths: Vec<String> = event
         .paths
         .iter()

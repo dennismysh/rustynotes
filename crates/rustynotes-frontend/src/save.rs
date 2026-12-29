@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::{history, review};
+use crate::{context_tray, history, review};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -297,6 +297,12 @@ fn init_keyboard_shortcuts(state: &AppState) {
         if ke.alt_key() && ke.code() == "KeyO" {
             ke.prevent_default();
             note_panel::toggle(&state);
+            return;
+        }
+
+        if ke.alt_key() && ke.code() == "KeyA" {
+            ke.prevent_default();
+            context_tray::toggle(&state);
             return;
         }
 

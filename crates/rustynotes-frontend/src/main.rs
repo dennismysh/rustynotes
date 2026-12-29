@@ -4,6 +4,7 @@ mod capture;
 mod changes;
 mod color;
 mod components;
+mod context_tray;
 mod export;
 mod history;
 mod note_links;

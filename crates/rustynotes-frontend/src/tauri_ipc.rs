@@ -461,6 +461,44 @@ pub async fn copy_with_linked_notes(
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("copy_with_linked_notes deser: {e}"))
 }
 
+/// A note in the AI context tray.
+#[derive(Clone, Serialize)]
+pub struct PickedNote {
+    pub path: String,
+    /// What it says, if that isn't saved yet.
+    pub text: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ContextArgs<'a> {
+    notes: &'a [PickedNote],
+    folder: Option<&'a str>,
+}
+
+/// How many tokens there are in the notes of the AI context tray.
+#[derive(serde::Deserialize)]
+pub struct ContextSizes {
+    /// `None` for a note that can't be read.
+    pub notes: Vec<Option<usize>>,
+    pub tokens: usize,
+    pub images: usize,
+}
+
+pub async fn context_sizes(notes: &[PickedNote], folder: Option<&str>) -> Result<ContextSizes, String> {
+    let val = tauri_invoke("context_sizes", &ContextArgs { notes, folder }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("context_sizes deser: {e}"))
+}
+
+pub async fn copy_context(notes: &[PickedNote], folder: Option<&str>) -> Result<Copied, String> {
+    let val = tauri_invoke("copy_context", &ContextArgs { notes, folder }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("copy_context deser: {e}"))
+}
+
+pub async fn context_links(notes: &[PickedNote], folder: &str) -> Result<Vec<String>, String> {
+    let val = tauri_invoke("context_links", &ContextArgs { notes, folder: Some(folder) }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("context_links deser: {e}"))
+}
+
 pub async fn copy_formatted(markdown: &str, note_path: Option<&str>) -> Result<(), String> {
     tauri_invoke("copy_formatted", &NoteArgs { markdown, note_path }).await.map(|_| ())
 }
