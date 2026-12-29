@@ -1,12 +1,13 @@
-//! The box that filters files, at the top of the sidebar or the Miller columns.
+//! The box that searches the notes, at the top of the sidebar or the Miller columns.
 
 use leptos::prelude::*;
 use web_sys::KeyboardEvent;
 
-use super::file_list::{move_cursor, row_at, row_id};
+use super::file_list::{move_cursor, move_to_note, row_at, row_id};
+use super::found::MatchSteps;
 use super::tree::Row;
 use crate::save::FILTER_INPUT_ID;
-use crate::state::{use_app_state, AppState};
+use crate::state::{use_app_state, AppState, Matches};
 
 /// Whether something is typed in the filter.
 pub fn is_filtering(state: &AppState) -> Memo<bool> {
@@ -15,11 +16,13 @@ pub fn is_filtering(state: &AppState) -> Memo<bool> {
 }
 
 /// What to say in place of an empty list of files.
-pub fn empty_message(state: &AppState, filtering: bool) -> &'static str {
+pub fn empty_message(state: &AppState, filtering: bool, searching: bool) -> &'static str {
     if !state.tree_loaded.get() {
         "Reading folder\u{2026}"
+    } else if filtering && searching {
+        "Searching\u{2026}"
     } else if filtering {
-        "No files match your search"
+        "No notes match your search"
     } else {
         "No .md files in this folder"
     }
@@ -45,6 +48,13 @@ pub fn FilterBox(
         }
     });
 
+    // Nor may its matches stay without anything to show them.
+    Effect::new(move || {
+        if !filtering.get() {
+            state.matches.set(Matches::default());
+        }
+    });
+
     let on_key = move |ev: KeyboardEvent| {
         if ev.is_composing() {
             return;
@@ -55,6 +65,9 @@ pub fn FilterBox(
                 if let Some(row) = rows.with_untracked(|rows| row_at(rows, cursor)) {
                     activate.run(row);
                 }
+            }
+            key @ ("ArrowDown" | "ArrowUp") if ev.alt_key() => {
+                rows.with_untracked(|rows| move_to_note(rows, cursor, key == "ArrowDown"));
             }
             key @ ("ArrowDown" | "ArrowUp") => {
                 rows.with_untracked(|rows| move_cursor(rows, cursor, key, filtering.get_untracked()));
@@ -70,8 +83,8 @@ pub fn FilterBox(
                 <input
                     id=FILTER_INPUT_ID
                     type="text"
-                    placeholder="Filter files"
-                    aria-label="Filter files"
+                    placeholder="Search notes"
+                    aria-label="Search notes"
                     aria-activedescendant=move || cursor.with(|c| c.as_deref().map(row_id))
                     autocomplete="off"
                     spellcheck="false"
@@ -86,6 +99,9 @@ pub fn FilterBox(
                     on:keydown=on_key
                     autofocus=true
                 />
+                <Show when=move || filtering.get()>
+                    <MatchSteps />
+                </Show>
             </div>
         </Show>
     }

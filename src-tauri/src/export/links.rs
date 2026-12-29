@@ -24,26 +24,6 @@ impl Copied {
     }
 }
 
-/// Every note under `folder`, the ones closest to the top first. Leaves out
-/// what the file list leaves out, so nothing hidden is copied along.
-fn notes_in(folder: &Path, depth: usize) -> Vec<PathBuf> {
-    let shown = |entry: &walkdir::DirEntry| {
-        entry.depth() == 0
-            || !fs_ops::is_ignored(&entry.file_name().to_string_lossy())
-                && !(entry.file_type().is_dir() && entry.path().join("CACHEDIR.TAG").exists())
-    };
-    let mut notes: Vec<PathBuf> = walkdir::WalkDir::new(folder)
-        .max_depth(depth)
-        .into_iter()
-        .filter_entry(shown)
-        .filter_map(Result::ok)
-        .filter(|entry| entry.file_type().is_file() && entry.path().extension().is_some_and(|e| e == "md"))
-        .map(walkdir::DirEntry::into_path)
-        .collect();
-    notes.sort_by_cached_key(|path| (path.components().count(), path.clone()));
-    notes
-}
-
 /// The note that `link` in the note at `from` means: next to it if there is
 /// one, or else the one closest to the top of the folder.
 fn resolve<'a>(notes: &'a [PathBuf], from: &Path, link: &str) -> Option<&'a PathBuf> {
@@ -95,7 +75,7 @@ pub fn with_linked_notes(markdown: &str, note: Option<&Path>, folder: Option<&Pa
 
     let mut documents = vec![(note.map_or_else(|| "Untitled.md".to_owned(), name), markdown.to_owned())];
     if let (Some(folder), Some(note)) = (folder, note) {
-        let notes = if found.wikilinks.is_empty() && found.links.is_empty() { Vec::new() } else { notes_in(folder, depth) };
+        let notes = if found.wikilinks.is_empty() && found.links.is_empty() { Vec::new() } else { fs_ops::notes_in(folder, depth) };
         let wiki = found.wikilinks.iter().filter_map(|link| resolve(&notes, note, link).cloned());
         let beside = note.parent().unwrap_or(folder);
         let plain = found.links.iter().filter_map(|link| {

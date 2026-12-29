@@ -2,11 +2,13 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 
-use super::file_list::{move_cursor, row_at, row_id, FileList};
+use super::file_list::{move_cursor, move_to_note, row_at, row_id, FileList};
+use super::filter::empty_message;
+use super::found::{follow_search, open_row, text_search, MatchSteps};
 use super::tree::{contents, flat_rows, path_steps, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save::{self, FILTER_INPUT_ID};
-use crate::state::use_app_state;
+use crate::state::{use_app_state, Matches};
 
 /// The open menu: the folder it lists, and how far from the left it is.
 #[derive(Clone, PartialEq)]
@@ -34,6 +36,11 @@ pub fn Breadcrumb() -> impl IntoView {
     // Where the keyboard was before the menu opened, usually the editor.
     let focused_before: StoredValue<Option<HtmlElement>, LocalStorage> = StoredValue::new_local(None);
 
+    let folder = Signal::derive(move || menu.with(|m| m.as_ref().map(|m| m.folder.clone())));
+    let in_notes = text_search(&state, query.into(), folder);
+    let searching = Signal::derive(move || {
+        menu.with(Option::is_some) && query.with(|q| !q.trim().is_empty())
+    });
     let rows = Memo::new(move |_| {
         let Some(Menu { folder, .. }) = menu.get() else { return Vec::new() };
         let query = query.with(|q| Query::new(q));
@@ -43,10 +50,13 @@ pub fn Breadcrumb() -> impl IntoView {
             if query.is_empty() {
                 flat_rows(entries)
             } else {
-                search(entries, &query)
+                let mut rows = search(entries, &query);
+                in_notes.rows.with(|found| rows.extend_from_slice(found));
+                rows
             }
         })
     });
+    follow_search(&state, rows, cursor, searching);
 
     let first_row = move || rows.with_untracked(|r| r.first().map(|r| r.path.clone()));
 
@@ -70,6 +80,7 @@ pub fn Breadcrumb() -> impl IntoView {
             return;
         }
         menu.set(None);
+        state.matches.set(Matches::default());
         if show_search.get_untracked() {
             show_search.set(false);
         }
@@ -104,13 +115,23 @@ pub fn Breadcrumb() -> impl IntoView {
             let left = menu.with_untracked(|m| m.as_ref().map_or(0, |m| m.left));
             show_folder(row.path, left, None);
         } else {
+            // With the menu closed, Cmd+G still goes through them.
+            let matches = state.matches.get_untracked();
             close();
-            save::guard_file_switch(&state, row.path);
+            state.matches.set(matches);
+            open_row(&state, row);
         }
     };
 
     let on_key = move |ev: KeyboardEvent| {
-        if ev.is_composing() || ev.meta_key() || ev.ctrl_key() || ev.alt_key() {
+        if ev.is_composing() || ev.meta_key() || ev.ctrl_key() {
+            return;
+        }
+        if ev.alt_key() {
+            if let key @ ("ArrowDown" | "ArrowUp") = ev.key().as_str() {
+                rows.with_untracked(|rows| move_to_note(rows, cursor, key == "ArrowDown"));
+                ev.prevent_default();
+            }
             return;
         }
         let row = rows.with_untracked(|rows| row_at(rows, cursor));
@@ -166,15 +187,7 @@ pub fn Breadcrumb() -> impl IntoView {
     };
     let menu_folder = move || menu.with(|m| m.as_ref().map(|m| m.folder.clone()).unwrap_or_default());
     let at_root = move || current_folder.with(|root| root.as_ref() == Some(&menu_folder()));
-    let empty_message = move || {
-        if !state.tree_loaded.get() {
-            "Reading folder\u{2026}"
-        } else if query.with(String::is_empty) {
-            "No .md files in this folder"
-        } else {
-            "No files match your search"
-        }
-    };
+    let empty_message = move || empty_message(&state, searching.get(), in_notes.busy.get());
 
     view! {
         <nav class="breadcrumb-bar" aria-label="File path">
@@ -245,11 +258,15 @@ pub fn Breadcrumb() -> impl IntoView {
                             prop:value=move || query.get()
                             on:input=move |ev| {
                                 query.set(event_target_value(&ev));
-                                cursor.set(first_row());
+                                cursor.set(None);
+                                rows.with_untracked(|rows| move_cursor(rows, cursor, "Home", false));
                             }
                             on:keydown=on_key
                         />
                     </div>
+                    <Show when=move || searching.get()>
+                        <MatchSteps />
+                    </Show>
                     <Show
                         when=move || rows.with(|r| !r.is_empty())
                         fallback=move || view! { <div class="file-list-empty">{empty_message}</div> }

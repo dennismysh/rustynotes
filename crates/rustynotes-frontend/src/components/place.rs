@@ -1,0 +1,196 @@
+//! Scrolling to a line of the markdown in a note shown with its formatting,
+//! which has no lines. The one that reads most like it is looked up in the page.
+
+use std::collections::HashSet;
+
+use gloo_timers::callback::Timeout;
+use wasm_bindgen::JsCast;
+use web_sys::{Element, HtmlElement, Node, Text};
+
+use super::navigation::marks;
+use crate::state::Place;
+
+/// How long the match stays marked, as in the stylesheet.
+const MARK_MS: u32 = 2_000;
+
+/// One line of text in the page.
+#[derive(Default)]
+struct Line {
+    text: String,
+    pieces: Vec<Piece>,
+}
+
+/// Part of a text node.
+struct Piece {
+    node: Text,
+    /// Where it starts in the line, in bytes.
+    at: usize,
+    /// Where it starts in the node, in UTF-16 units.
+    from: u32,
+}
+
+impl Line {
+    /// The text node and the place in it for a place in the line.
+    fn find(&self, at: usize) -> Option<(&Text, u32)> {
+        let piece = self.pieces.iter().rev().find(|piece| piece.at <= at)?;
+        let before = self.text[piece.at..at].encode_utf16().count() as u32;
+        Some((&piece.node, (piece.from + before).min(piece.node.length())))
+    }
+
+    fn rects(&self, from: usize, to: usize) -> Option<web_sys::DomRectList> {
+        let range = super::editor::dom::document().create_range().ok()?;
+        let (start, end) = (self.find(from)?, self.find(to)?);
+        range.set_start(start.0, start.1).ok()?;
+        range.set_end(end.0, end.1).ok()?;
+        range.get_client_rects()
+    }
+}
+
+fn is_block(tag: &str) -> bool {
+    matches!(
+        tag,
+        "P" | "LI" | "H1" | "H2" | "H3" | "H4" | "H5" | "H6" | "TR" | "PRE" | "BLOCKQUOTE" | "DIV" | "DT" | "DD" | "BR"
+    )
+}
+
+/// Add the text in `node` to `lines`.
+fn read(node: &Node, lines: &mut Vec<Line>) {
+    if let Some(text) = node.dyn_ref::<Text>() {
+        let mut from = 0;
+        for (index, part) in text.data().split('\n').enumerate() {
+            if index > 0 {
+                lines.push(Line::default());
+            }
+            let Some(line) = lines.last_mut() else { return };
+            line.pieces.push(Piece { node: text.clone(), at: line.text.len(), from });
+            line.text.push_str(part);
+            from += part.encode_utf16().count() as u32 + 1;
+        }
+        return;
+    }
+    let tag = node.node_name();
+    if is_block(&tag) {
+        lines.push(Line::default());
+    }
+    let mut child = node.first_child();
+    while let Some(node) = child {
+        read(&node, lines);
+        child = node.next_sibling();
+    }
+    if is_block(&tag) {
+        lines.push(Line::default());
+    } else if let ("TD" | "TH", Some(line)) = (tag.as_str(), lines.last_mut()) {
+        line.text.push(' ');
+    }
+}
+
+fn words(text: &str) -> HashSet<String> {
+    let words = text.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty());
+    words.map(str::to_lowercase).collect()
+}
+
+/// `text` without the addresses of its links, which the page doesn't show.
+fn without_addresses(text: &str) -> String {
+    let mut parts = text.split("](");
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        out.push(' ');
+        out.push_str(part.split_once(')').map_or("", |(_, after)| after));
+    }
+    out
+}
+
+/// Which of `lines` shows the line that `place` is in. `repeat` is how many
+/// lines before it say the same.
+fn best<'a>(lines: impl Iterator<Item = &'a str>, place: &Place, repeat: usize) -> Option<usize> {
+    let wanted = words(&without_addresses(&place.text));
+    let score = |text: &str| {
+        let has_match = !marks(text, &place.query).is_empty();
+        let words = words(text);
+        let common = words.intersection(&wanted).count();
+        // The match can be in something that isn't shown, such as an address.
+        let is_like_it = has_match || common > 0 && common * 2 >= wanted.len();
+        is_like_it.then(|| (has_match, common as i64 * 2 - words.len() as i64))
+    };
+    let scores: Vec<_> = lines.map(score).collect();
+    let top = scores.iter().flatten().max()?;
+    let mut same = (0..scores.len()).filter(|index| scores[*index].as_ref() == Some(top));
+    let first = same.next()?;
+    Some(same.take(repeat).last().unwrap_or(first))
+}
+
+/// Scroll `scroller` to `place`, and mark what was looked for a moment.
+/// `content` holds the text of `note`.
+pub fn show(scroller: &HtmlElement, content: &Element, note: &str, place: &Place) {
+    let mut lines = vec![Line::default()];
+    read(content, &mut lines);
+    lines.retain(|line| !line.text.trim().is_empty());
+    let repeat = note.lines().take(place.line).filter(|line| *line == place.text).count();
+    let Some(index) = best(lines.iter().map(|line| line.text.as_str()), place, repeat) else { return };
+    let line = &lines[index];
+    let mut found = marks(&line.text, &place.query);
+    if found.is_empty() {
+        found.push((0, line.text.len()));
+    }
+    let area = scroller.get_bounding_client_rect();
+    // From the page to the sheet that scrolls.
+    let left = scroller.scroll_left() as f64 - area.left() - scroller.client_left() as f64;
+    let top = scroller.scroll_top() as f64 - area.top() - scroller.client_top() as f64;
+
+    let layer: HtmlElement = super::editor::dom::element("div", "found-marks");
+    let _ = layer.set_attribute("aria-hidden", "true");
+    let mut first = None;
+    for (from, to) in found {
+        let Some(rects) = line.rects(from, to) else { continue };
+        // The edge of formatted text has an empty one.
+        for rect in (0..rects.length()).filter_map(|i| rects.item(i)).filter(|rect| rect.width() > 0.0) {
+            let mark: HtmlElement = super::editor::dom::element("div", "found-mark");
+            let style = mark.style();
+            for (name, value) in [
+                ("left", rect.left() + left),
+                ("top", rect.top() + top),
+                ("width", rect.width()),
+                ("height", rect.height()),
+            ] {
+                let _ = style.set_property(name, &format!("{value:.1}px"));
+            }
+            let _ = layer.append_child(&mark);
+            first.get_or_insert(rect.top() + top);
+        }
+    }
+    let Some(first) = first else { return };
+    if let Ok(Some(old)) = scroller.query_selector(".found-marks") {
+        old.remove();
+    }
+    let _ = scroller.append_child(&layer);
+    scroller.set_scroll_top(scroll_to(first, scroller));
+    Timeout::new(MARK_MS, move || layer.remove()).forget();
+}
+
+/// Where to scroll to have something at `top` a third of the way down.
+pub fn scroll_to(top: f64, scroller: &HtmlElement) -> i32 {
+    (top - scroller.client_height() as f64 / 3.0).max(0.0) as i32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn find(lines: &[&str], text: &str, query: &str, repeat: usize) -> Option<usize> {
+        let place = Place { path: String::new(), line: 0, text: text.into(), query: query.into() };
+        best(lines.iter().copied(), &place, repeat)
+    }
+
+    #[test]
+    fn finds_the_line_in_the_page() {
+        let page = ["The swing", "A swing takes long", "swing", "Call Ann", "Read more", "Call Ann"];
+        assert_eq!(find(&page, "- A **swing** takes long", "swing", 0), Some(1));
+        assert_eq!(find(&page, "## The swing", "swing", 0), Some(0));
+        assert_eq!(find(&page, "- [ ] Call Ann", "ann", 0), Some(3));
+        assert_eq!(find(&page, "- [ ] Call Ann", "ann", 1), Some(5));
+        assert_eq!(find(&page, "- [ ] Call Ann", "ann", 9), Some(5));
+        // In an address, which the page doesn't show.
+        assert_eq!(find(&page, "[Read more](https://x.org/a/long/one)", "x.org", 0), Some(4));
+        assert_eq!(find(&page, "date: 2026", "2026", 0), None);
+    }
+}

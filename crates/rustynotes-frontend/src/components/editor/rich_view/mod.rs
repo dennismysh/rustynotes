@@ -23,6 +23,8 @@ use web_sys::HtmlElement;
 
 use super::dom::{document, element, now, Listener};
 use super::note_view::NoteView;
+use crate::components::place;
+use crate::state::Place;
 use colours::{code_of, Code, Colours};
 use draw::Draw;
 
@@ -114,6 +116,11 @@ impl NoteView for RichView {
         }
         self.view.draw_all();
         self.view.parent.set_scroll_top(0);
+    }
+
+    fn show_place(&self, place: &Place) {
+        let note = self.view.state.borrow().rich.note();
+        place::show(&self.view.parent, &self.view.root, &note, place);
     }
 
     fn selected(&self) -> Option<String> {

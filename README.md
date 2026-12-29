@@ -22,6 +22,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Rich editor:** markdown turns into formatting as you type, and blocks you don't edit are saved exactly as they were
 - **Rendering:** tables, task lists, footnotes, alerts, LaTeX math and highlighted code
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
+- **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Saving your way:** with Cmd+S, after a delay, or when the window loses focus. If another app changed the file, RustyNotes asks before overwriting it
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
@@ -44,7 +45,8 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+O | Open file |
 | Cmd+Shift+O | Open folder |
 | Cmd+S | Save |
-| Cmd+K | Filter files in the open folder |
+| Cmd+K | Search the names and text of your notes |
+| Cmd+G / Cmd+Shift+G | Next / previous match |
 | Cmd+Shift+C | Copy the selection or note as Markdown |
 | Cmd+P | Print or save as PDF |
 | Cmd+, | Settings |
@@ -119,6 +121,7 @@ src-tauri/              Tauri backend (Rust)
     markdown_parser.rs  Comrak + Syntect rendering
     math.rs             LaTeX to MathML
     sanitize.rs         Takes out what could run in a note's HTML
+    search.rs           Search inside notes
     images.rs           Finds images next to a note
     print.rs            Print dialog
     fs_ops.rs           File I/O, directory listing, search
@@ -139,6 +142,7 @@ crates/
       tauri_ipc.rs      Tauri IPC bindings
       theme.rs          Theme resolution + CSS variable injection
       components/
+        place.rs        Scrolling to a search match in Rich and Preview
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (file ops, view modes)
         titlebar.rs     Reusable title bar for secondary windows

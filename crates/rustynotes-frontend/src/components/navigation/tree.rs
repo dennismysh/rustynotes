@@ -5,6 +5,8 @@ use std::collections::HashSet;
 
 use rustynotes_common::FileNode;
 
+use super::found::Found;
+
 /// One line of a file list.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Row {
@@ -16,6 +18,9 @@ pub struct Row {
     pub depth: usize,
     /// Where a search result is, when that isn't the folder being searched.
     pub location: String,
+    /// Set for the rows that a search inside the notes adds. Their `path` only
+    /// tells them apart.
+    pub found: Option<Found>,
 }
 
 impl Row {
@@ -27,6 +32,7 @@ impl Row {
             open,
             depth,
             location: String::new(),
+            found: None,
         }
     }
 }

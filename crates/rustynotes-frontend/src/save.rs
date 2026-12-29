@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
-use crate::state::{AppState, PendingAction, SaveStatus};
+use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tauri_ipc::{self, StartInfo};
 
 // ---------------------------------------------------------------------------
@@ -128,6 +128,7 @@ fn can_auto_save(state: &AppState) -> bool {
 /// Initialize all save-related event handlers. Call once at app mount.
 pub fn init_save_handlers(state: &AppState) {
     init_keyboard_shortcuts(state);
+    crate::components::navigation::init_match_keys(state);
     init_menu_listeners(state);
     init_dirty_reporting(state);
     init_external_change_reload(state);
@@ -177,10 +178,10 @@ fn init_external_change_reload(state: &AppState) {
     tauri_ipc::listen_file_changed(move |paths| reload_if_changed(&state, &paths));
 }
 
-/// The DOM id of the box that filters files, in the sidebar or breadcrumb menu.
+/// The DOM id of the search box, in the sidebar or breadcrumb menu.
 pub const FILTER_INPUT_ID: &str = "file-filter";
 
-/// Show the file filter of the current navigation style.
+/// Show the search box of the current navigation style.
 pub fn open_file_filter(state: &AppState) {
     if state.nav_mode.get_untracked() != NavMode::Breadcrumb {
         panel::set_hidden(state, false);
@@ -189,7 +190,7 @@ pub fn open_file_filter(state: &AppState) {
     focus_filter_input();
 }
 
-/// Focus the file filter once it has rendered.
+/// Focus the search box once it has rendered.
 pub fn focus_filter_input() {
     gloo_timers::callback::Timeout::new(0, || {
         let input = web_sys::window()
@@ -255,7 +256,7 @@ fn init_keyboard_shortcuts(state: &AppState) {
                 ke.prevent_default();
                 state.editor_mode.set(EditorMode::Preview);
             }
-            // Filter files: only meaningful with a folder open.
+            // Search: only meaningful with a folder open.
             "k" if state.current_folder.get_untracked().is_some() => {
                 ke.prevent_default();
                 open_file_filter(&state);
@@ -375,8 +376,15 @@ pub fn guard(state: &AppState, action: PendingAction) {
     }
 }
 
+/// Open the note that `place` is in, if it isn't open, and scroll to the place.
+pub fn open_at(state: &AppState, place: Place) {
+    guard_file_switch(state, place.path.clone());
+    state.place.set(Some(place));
+}
+
 /// `guard` for opening another file. Nothing happens if it is already open.
 pub fn guard_file_switch(state: &AppState, path: String) {
+    state.place.set(None);
     if state.active_file_path.with_untracked(|p| p.as_ref() == Some(&path)) {
         state.opening_file.set(None);
         return;

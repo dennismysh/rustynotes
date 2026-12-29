@@ -85,6 +85,26 @@ pub fn is_ignored(name: &str) -> bool {
     name.starts_with('.') || name == "node_modules"
 }
 
+/// Every note under `folder`, the ones closest to the top first. Leaves out
+/// what the file list leaves out, so nothing hidden turns up.
+pub fn notes_in(folder: &Path, depth: usize) -> Vec<PathBuf> {
+    let shown = |entry: &walkdir::DirEntry| {
+        entry.depth() == 0
+            || !is_ignored(&entry.file_name().to_string_lossy())
+                && !(entry.file_type().is_dir() && entry.path().join("CACHEDIR.TAG").exists())
+    };
+    let mut notes: Vec<PathBuf> = walkdir::WalkDir::new(folder)
+        .max_depth(depth)
+        .into_iter()
+        .filter_entry(shown)
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_file() && entry.path().extension().is_some_and(|e| e == "md"))
+        .map(walkdir::DirEntry::into_path)
+        .collect();
+    notes.sort_by_cached_key(|path| (path.components().count(), path.clone()));
+    notes
+}
+
 /// Find a markdown file by name (without .md extension) in a directory tree.
 pub fn find_file_by_name(root: &Path, name: &str) -> Option<PathBuf> {
     let target = if name.ends_with(".md") {

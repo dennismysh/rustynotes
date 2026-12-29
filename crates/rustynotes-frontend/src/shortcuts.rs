@@ -56,7 +56,9 @@ pub const GROUPS: &[Group] = &[
         title: "Folder window",
         note: "Not in a window that shows a single file.",
         shortcuts: &[
-            s("Filter files", &["⌘K"]),
+            s("Search notes", &["⌘K"]),
+            s("Next match in your notes", &["⌘G"]),
+            s("Previous match in your notes", &["⇧⌘G"]),
             s("Settings", &["⌘,"]),
             s("Hide or show the sidebar or Miller columns", &["⌘\\"]),
             s("Browse files in the sidebar", &["⇧⌘1"]),
@@ -66,13 +68,14 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         title: "File list",
-        note: "While the list or its filter has the keyboard.",
+        note: "While the list or its search box has the keyboard.",
         shortcuts: &[
             s("Previous or next file", &["↑", "↓"]),
+            s("First match in the next or previous file", &["⌥↓", "⌥↑"]),
             s("Open file or folder", &["↩"]),
             s("Go into folder", &["→"]),
             s("Go back out", &["←"]),
-            s("Close the filter", &["Esc"]),
+            s("Close the search", &["Esc"]),
         ],
     },
     Group {
@@ -229,8 +232,8 @@ mod tests {
 
     #[test]
     fn finds_by_action_and_by_keys() {
-        assert_eq!(found("filter FILES"), ["Filter files"]);
-        assert_eq!(found("⌘K"), ["Filter files", "Delete line"]);
+        assert_eq!(found("search NOTES"), ["Search notes"]);
+        assert_eq!(found("⌘K"), ["Search notes", "Delete line"]);
         assert_eq!(found("cmd shift k"), ["Delete line"]);
         assert_eq!(found("rich quote"), ["Quote", "Quote"]);
         assert!(found("zzz").is_empty());

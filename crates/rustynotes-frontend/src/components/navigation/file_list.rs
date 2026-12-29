@@ -7,6 +7,7 @@ use leptos::html::Div;
 use leptos::prelude::*;
 use wasm_bindgen::prelude::*;
 
+use super::found::{snippet, Found};
 use super::tree::Row;
 use crate::components::icon::{Icon, IconName};
 use crate::state::{use_app_state, AppState};
@@ -47,14 +48,17 @@ pub fn row_id(path: &str) -> String {
 }
 
 /// Move the cursor for a key press. False when the key is not for that.
-/// `files_only` skips the folders.
+/// `files_only` skips the folders. Labels and the names above found lines are
+/// always skipped.
 pub fn move_cursor(
     rows: &[Row],
     cursor: RwSignal<Option<String>>,
     key: &str,
     files_only: bool,
 ) -> bool {
-    let stops = |row: &&Row| !(files_only && row.is_dir);
+    let stops = |row: &&Row| {
+        !(files_only && row.is_dir) && !matches!(row.found, Some(Found::Label | Found::Note(_)))
+    };
     let at = cursor.with_untracked(|c| rows.iter().position(|r| Some(&r.path) == c.as_ref()));
     let to = match (key, at) {
         ("ArrowDown", Some(at)) => rows[at + 1..].iter().find(stops),
@@ -67,6 +71,25 @@ pub fn move_cursor(
         cursor.set(Some(row.path.clone()));
     }
     true
+}
+
+/// Move the cursor past the other lines of the note it is on, to the first one
+/// found in the next note, or in the one before.
+pub fn move_to_note(rows: &[Row], cursor: RwSignal<Option<String>>, down: bool) {
+    let at = cursor.with_untracked(|c| rows.iter().position(|r| Some(&r.path) == c.as_ref()));
+    let is_note = |row: &Row| !row.is_dir && !matches!(row.found, Some(Found::Label | Found::Line(_)));
+    let start = |at: usize| (0..=at).rev().find(|index| is_note(&rows[*index]));
+    let to = match at {
+        Some(at) if down => (at + 1..rows.len()).find(|index| is_note(&rows[*index])),
+        Some(at) => start(at).and_then(|own| own.checked_sub(1)).and_then(start),
+        None => (0..rows.len()).find(|index| is_note(&rows[*index])),
+    };
+    let Some(to) = to else { return };
+    // The name above found lines is skipped.
+    let to = if matches!(rows[to].found, Some(Found::Note(_))) { to + 1 } else { to };
+    if let Some(row) = rows.get(to) {
+        cursor.set(Some(row.path.clone()));
+    }
 }
 
 /// The row that the cursor is on.
@@ -129,6 +152,16 @@ pub fn FileList(
     });
 
     let draw_row = move |row: Row| {
+        if let Some(Found::Label) = row.found {
+            let indent = format!("{}px", 12 + row.depth * 14);
+            return view! { <div class="tree-label" role="presentation" style:padding-left=indent>{row.name}</div> }
+                .into_any();
+        }
+        let line = match &row.found {
+            Some(Found::Line(place)) => Some(snippet(&place.text, &place.query)),
+            _ => None,
+        };
+        let is_line = line.is_some();
         let Row { name, is_dir, open, depth, location, .. } = row.clone();
         let path = StoredValue::new(row.path.clone());
         let is_current = move || current.with(|c| path.with_value(|p| c.as_ref() == Some(p)));
@@ -141,23 +174,35 @@ pub fn FileList(
                 id=row_id(&row.path)
                 class="tree-item"
                 class:folder=is_dir
+                class:found-line=is_line
                 class:open=open
                 class:active=is_current
                 class:cursor=is_cursor
                 style:padding-left=indent
                 role=item_role
-                aria-label=format!("{}: {}", if is_dir { "Folder" } else { "File" }, name)
+                aria-label=format!("{}: {}", if is_dir { "Folder" } else if is_line { "Line" } else { "File" }, name)
                 attr:aria-level=is_tree.then(|| (depth + 1).to_string())
                 aria-expanded=(is_tree && is_dir).then(|| open.to_string())
                 aria-selected=move || is_current().to_string()
                 on:click=move |_| activate.run(row.clone())
             >
-                <Icon name=if is_dir { IconName::ChevronRight } else { IconName::File } />
-                <span class="name" title=name.clone()>{name.clone()}</span>
+                {(!is_line).then(|| view! { <Icon name=if is_dir { IconName::ChevronRight } else { IconName::File } /> })}
+                <span class="name" title=name.clone()>
+                    {match line {
+                        None => name.clone().into_any(),
+                        Some(pieces) => {
+                            let draw = |(text, is_match): (String, bool)| {
+                                if is_match { view! { <mark>{text}</mark> }.into_any() } else { text.into_any() }
+                            };
+                            pieces.into_iter().map(draw).collect_view().into_any()
+                        }
+                    }}
+                </span>
                 {(!location.is_empty())
                     .then(|| view! { <span class="location" title=location.clone()>{location.clone()}</span> })}
             </div>
         }
+        .into_any()
     };
 
     view! {
@@ -198,7 +243,33 @@ mod tests {
             open: false,
             depth: 0,
             location: String::new(),
+            found: None,
         }
+    }
+
+    #[test]
+    fn skips_to_another_note() {
+        let owner = Owner::new();
+        owner.set();
+        let place = crate::state::Place { path: String::new(), line: 0, text: String::new(), query: String::new() };
+        let found = |name: &str, found| Row { found: Some(found), ..row(name, false) };
+        let line = |name| found(name, Found::Line(place.clone()));
+        let note = |name| found(name, Found::Note(place.clone()));
+        let rows = [
+            row("folder", true),
+            row("a.md", false),
+            found("label", Found::Label),
+            note("b"), line("b1"), line("b2"),
+            note("c"), line("c1"), line("c2"),
+        ];
+        let cursor = RwSignal::new(Some("a.md".to_string()));
+        let press = |down| {
+            move_to_note(&rows, cursor, down);
+            cursor.get_untracked().unwrap()
+        };
+        assert_eq!([press(true), press(true), press(true)], ["b1", "c1", "c1"]);
+        cursor.set(Some("c2".into()));
+        assert_eq!([press(false), press(false), press(false)], ["b1", "a.md", "a.md"]);
     }
 
     #[test]

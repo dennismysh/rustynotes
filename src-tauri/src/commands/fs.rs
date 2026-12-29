@@ -1,8 +1,8 @@
 use super::CommandError;
 use crate::fs_ops::{self, FileNode};
-use rustynotes_common::{SearchResult, WriteOutcome};
+use crate::search;
+use rustynotes_common::{SearchResults, WriteOutcome};
 use std::path::Path;
-use walkdir::WalkDir;
 
 // The commands that only read run off the main thread (`async`), so that a slow
 // disk or a big folder can't freeze the window.
@@ -46,49 +46,15 @@ pub fn resolve_wikilink(root: String, name: String) -> Option<String> {
         .map(|p| p.display().to_string())
 }
 
+/// The notes under `folder` whose text matches `query`. `open_path` is the open
+/// note and `open_note` its text, which may not be saved yet.
 #[tauri::command(async)]
-pub fn search_files(root: String, query: String) -> Result<Vec<SearchResult>, CommandError> {
-    let root_path = Path::new(&root);
-    let query_lower = query.to_lowercase();
-    let mut results = Vec::new();
-
-    for entry in WalkDir::new(root_path)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| {
-            e.file_type().is_file()
-                && e.path()
-                    .extension()
-                    .is_some_and(|ext| ext == "md")
-        })
-    {
-        let path = entry.path();
-        let name = entry.file_name().to_string_lossy().to_string();
-        let name_match = name.to_lowercase().contains(&query_lower);
-
-        if name_match {
-            results.push(SearchResult {
-                path: path.display().to_string(),
-                name,
-                context: String::new(),
-            });
-        } else if let Ok(content) = std::fs::read_to_string(path) {
-            if let Some(line) = content
-                .lines()
-                .find(|l| l.to_lowercase().contains(&query_lower))
-            {
-                results.push(SearchResult {
-                    path: path.display().to_string(),
-                    name,
-                    context: line.trim().chars().take(120).collect(),
-                });
-            }
-        }
-
-        if results.len() >= 50 {
-            break;
-        }
-    }
-
-    Ok(results)
+pub fn search_notes(
+    folder: String,
+    query: String,
+    open_path: Option<String>,
+    open_note: Option<String>,
+) -> SearchResults {
+    let open = open_path.as_deref().map(Path::new).zip(open_note.as_deref());
+    search::search(Path::new(&folder), &query, open)
 }

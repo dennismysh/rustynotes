@@ -10,6 +10,7 @@ mod menu;
 mod print;
 mod remembered;
 mod sanitize;
+mod search;
 mod watcher;
 mod window_frame;
 mod updater;
@@ -107,7 +108,7 @@ pub fn run() {
             commands::fs::list_directory,
             commands::fs::remember_note,
             commands::fs::resolve_wikilink,
-            commands::fs::search_files,
+            commands::fs::search_notes,
             commands::config::get_config,
             commands::config::save_config_cmd,
             commands::config::open_settings,

@@ -285,7 +285,7 @@ pub fn WelcomeEmptyState() -> impl IntoView {
             <div class="empty-state-shortcuts">
                 <div class="shortcut-row">
                     <kbd>{mod_k.clone()}</kbd>
-                    <span>"Filter files"</span>
+                    <span>"Search notes"</span>
                 </div>
                 <div class="shortcut-row">
                     <kbd>{mod_modes.clone()}</kbd>

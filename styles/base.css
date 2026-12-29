@@ -91,7 +91,8 @@ button:focus-visible,
 .miller-heading:focus-visible,
 .breadcrumb-root:focus-visible,
 .breadcrumb-segment:focus-visible,
-.breadcrumb-up:focus-visible {
+.breadcrumb-up:focus-visible,
+.match-steps button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   border-radius: 4px;
@@ -363,6 +364,20 @@ body, #root, main {
   color: var(--text-muted);
 }
 
+.match-steps { display: flex; align-items: center; gap: 2px; padding: 4px 0 0 var(--space-sm); }
+.breadcrumb-dropdown .match-steps { padding: 0 6px 4px 14px; }
+.match-steps span { flex: 1; color: var(--text-muted); font-size: 12px; }
+.match-steps button {
+  display: flex;
+  padding: 3px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.match-steps button:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
 /* ===== File List ===== */
 /* The sidebar's tree and the breadcrumb's menu. */
 
@@ -395,6 +410,25 @@ body, #root, main {
 .tree-item.active .icon { color: var(--accent); }
 .tree-item.folder.open .icon { transform: rotate(90deg); }
 .tree-item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-item.found-line { color: var(--text-secondary); font-size: 12px; }
+.tree-item mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--text-primary);
+}
+.tree-label {
+  height: 26px; /* ROW_HEIGHT in file_list.rs */
+  margin: 0 6px;
+  padding-right: var(--space-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 26px;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .tree-item .location {
   flex: 1 1 0;
   min-width: 48px;
@@ -426,6 +460,16 @@ body, #root, main {
   );
 }
 .preview-container, .wysiwyg-editor { padding: var(--space-xl) var(--text-edge) var(--space-lg); }
+
+/* Marks what a search found, for MARK_MS in place.rs. */
+.preview-container, .wysiwyg-editor { position: relative; }
+.found-marks { position: absolute; top: 0; left: 0; pointer-events: none; animation: found-marks 2s both; }
+.found-mark {
+  position: absolute;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+@keyframes found-marks { 90% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ===== Shared Markdown Content ===== */
 /* For Preview (.markdown-content) and the Rich editor (.rich-text), so that

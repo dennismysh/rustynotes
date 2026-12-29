@@ -3,8 +3,8 @@ use web_sys::KeyboardEvent;
 
 use super::file_list::{move_cursor, on_note_opened, row_at, row_id, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
+use super::found::{follow_search, open_row, text_search};
 use super::tree::{matching_rows, tree_rows, Query, Row};
-use crate::save;
 use crate::state::use_app_state;
 
 #[component]
@@ -15,7 +15,8 @@ pub fn Sidebar() -> impl IntoView {
     let cursor: RwSignal<Option<String>> = RwSignal::new(None);
 
     let filtering = is_filtering(&state);
-    let rows = Memo::new(move |_| {
+    let in_notes = text_search(&state, search_query.into(), state.current_folder.into());
+    let by_name = Memo::new(move |_| {
         let query = search_query.with(|q| Query::new(q));
         state.file_tree.with(|tree| {
             if query.is_empty() {
@@ -26,11 +27,20 @@ pub fn Sidebar() -> impl IntoView {
         })
     });
 
+    let rows = Memo::new(move |_| {
+        let mut rows = by_name.get();
+        in_notes.rows.with(|found| rows.extend_from_slice(found));
+        rows
+    });
+    follow_search(&state, rows, cursor, filtering.into());
+
     on_note_opened(&state, move |folders, note| {
         if !folders.is_empty() {
             expanded.update(|e| e.extend(folders));
         }
-        cursor.set(Some(note));
+        if !filtering.get_untracked() {
+            cursor.set(Some(note));
+        }
     });
 
     let set_open = move |folder: &str, open: bool| {
@@ -44,7 +54,7 @@ pub fn Sidebar() -> impl IntoView {
     };
     let activate = move |row: Row| {
         if !row.is_dir {
-            save::guard_file_switch(&state, row.path.clone());
+            open_row(&state, row.clone());
         } else if !filtering.get_untracked() {
             // While a filter is active, folders stay open so that matches are visible.
             set_open(&row.path, !row.open);
@@ -91,7 +101,7 @@ pub fn Sidebar() -> impl IntoView {
             <FilterBox rows cursor activate=Callback::new(activate) />
             <Show
                 when=move || rows.with(|r| !r.is_empty())
-                fallback=move || view! { <div class="file-list-empty">{move || empty_message(&state, filtering.get())}</div> }
+                fallback=move || view! { <div class="file-list-empty">{move || empty_message(&state, filtering.get(), in_notes.busy.get())}</div> }
             >
                 <div
                     class="file-tree"

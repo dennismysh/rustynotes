@@ -6,6 +6,7 @@ use web_sys::{HtmlElement, KeyboardEvent};
 
 use super::file_list::{on_note_opened, request_animation_frame, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
+use super::found::{follow_search, open_row, text_search};
 use super::tree::{contents, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save;
@@ -171,19 +172,29 @@ pub fn MillerColumns() -> impl IntoView {
     // place of the columns.
     let filtering = is_filtering(&state);
     let cursor: RwSignal<Option<String>> = RwSignal::new(None);
+    let in_notes = text_search(&state, state.search_query.into(), state.current_folder.into());
     let found = Memo::new(move |_| {
         if !filtering.get() {
             return Vec::new();
         }
         let query = state.search_query.with(|q| Query::new(q));
-        tree.with(|tree| search(tree, &query))
+        let mut rows = tree.with(|tree| search(tree, &query));
+        in_notes.rows.with(|found| rows.extend_from_slice(found));
+        rows
+    });
+    follow_search(&state, found, cursor, filtering.into());
+    // Opening a note from the matches opens its folders too, but the panel keeps
+    // its width until the columns are back, so that the note doesn't move.
+    let is_wide = Memo::new(move |was: Option<&bool>| match was {
+        Some(was) if filtering.get() => *was,
+        _ => open.with(|o| !o.is_empty()),
     });
     let is_empty = move || {
         if filtering.get() { found.with(Vec::is_empty) } else { tree.with(Vec::is_empty) }
     };
     let activate = move |row: Row| {
         cursor.set(Some(row.path.clone()));
-        save::guard_file_switch(&state, row.path);
+        open_row(&state, row);
     };
 
     // Show where the open note is, whichever way it was opened.
@@ -201,7 +212,7 @@ pub fn MillerColumns() -> impl IntoView {
     });
 
     view! {
-        <div class="sidebar miller-panel" class:two=move || open.with(|o| !o.is_empty())>
+        <div class="sidebar miller-panel" class:two=is_wide>
             <FilterBox rows=found cursor activate=Callback::new(activate) />
             <Show when=move || filtering.get() && found.with(|f| !f.is_empty())>
                 <div class="file-tree" role="listbox" aria-label="Matching files">
@@ -209,7 +220,7 @@ pub fn MillerColumns() -> impl IntoView {
                 </div>
             </Show>
             <Show when=is_empty>
-                <div class="file-list-empty">{move || empty_message(&state, filtering.get())}</div>
+                <div class="file-list-empty">{move || empty_message(&state, filtering.get(), in_notes.busy.get())}</div>
             </Show>
             <Show when=move || !filtering.get() && tree.with(|t| !t.is_empty())>
                 <div class="miller-columns" role="group" aria-label="Column file browser" node_ref=panel>

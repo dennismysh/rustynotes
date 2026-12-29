@@ -29,12 +29,30 @@ pub struct StartNote {
     pub content: String,
 }
 
-/// A search hit returned by full-text / filename search.
+/// The notes whose text matches a search, the best ones first.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SearchResults {
+    pub notes: Vec<NoteMatches>,
+    /// More notes match than are listed.
+    pub more: bool,
+}
+
+/// The lines of a note that match a search.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct SearchResult {
+pub struct NoteMatches {
     pub path: String,
-    pub name: String,
-    pub context: String,
+    /// The first ones.
+    pub lines: Vec<LineMatch>,
+    /// How many more there are.
+    pub more: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct LineMatch {
+    /// Counted from 0.
+    pub line: usize,
+    /// The whole line.
+    pub text: String,
 }
 
 /// Result of a checked file write.
@@ -368,14 +386,12 @@ mod tests {
     }
 
     #[test]
-    fn test_search_result_roundtrip() {
-        let result = SearchResult {
-            path: "/path/to/file.md".to_string(),
-            name: "file.md".to_string(),
-            context: "some matching text".to_string(),
-        };
+    fn test_search_results_roundtrip() {
+        let line = LineMatch { line: 3, text: "some matching text".to_string() };
+        let note = NoteMatches { path: "/path/to/file.md".to_string(), lines: vec![line], more: 2 };
+        let result = SearchResults { notes: vec![note], more: true };
         let json = serde_json::to_string(&result).unwrap();
-        let parsed: SearchResult = serde_json::from_str(&json).unwrap();
+        let parsed: SearchResults = serde_json::from_str(&json).unwrap();
         assert_eq!(result, parsed);
     }
 
