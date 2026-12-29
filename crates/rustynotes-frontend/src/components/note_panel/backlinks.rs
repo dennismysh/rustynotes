@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use rustynotes_common::NoteMatches;
 
+use crate::components::resizer::{Pane, Resizer};
 use crate::save;
 use crate::state::{use_app_state, Place};
 use crate::tauri_ipc;
@@ -69,6 +70,7 @@ pub fn Backlinks() -> impl IntoView {
 
     view! {
         <Show when=move || found.with(|found| !found.is_empty())>
+            <Resizer pane=Pane::Backlinks />
             <nav class="backlinks" aria-label="Notes that link here">
                 <div class="note-panel-heading">"Linked from"</div>
                 <ul>{items}</ul>

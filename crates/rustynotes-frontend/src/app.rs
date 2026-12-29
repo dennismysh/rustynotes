@@ -12,6 +12,7 @@ use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
 use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::preview::preview::Preview;
+use crate::components::resizer::{self, Pane, Resizer};
 use crate::components::settings::SettingsWindow;
 use crate::components::single_file::SingleFileView;
 use crate::components::tab_bar::{self, TabBar};
@@ -68,6 +69,7 @@ fn init_save_view(state: &AppState) {
 pub fn App() -> impl IntoView {
     provide_app_state();
     crate::theme::provide_system_theme();
+    resizer::restore();
     tauri_ipc::make_room_for_window_buttons();
 
     // leptos_router 0.7 uses history-based routing via BrowserUrl.
@@ -174,7 +176,7 @@ fn MainView() -> impl IntoView {
             <Toolbar />
             <div class="app-body" style:display=move || if has_folder() { "flex" } else { "none" }>
                 {move || match nav_mode.get() {
-                    NavMode::Sidebar => view! { <Sidebar /> }.into_any(),
+                    NavMode::Sidebar => view! { <Sidebar /><Resizer pane=Pane::Sidebar /> }.into_any(),
                     NavMode::Miller => view! { <MillerColumns /> }.into_any(),
                     NavMode::Breadcrumb => view! { <Breadcrumb /> }.into_any(),
                 }}

@@ -9,6 +9,7 @@ use super::filter::{empty_message, is_filtering, FilterBox};
 use super::found::{follow_search, open_row, text_search};
 use super::tree::{contents, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
+use crate::components::resizer::{Pane, Resizer};
 use crate::save;
 use crate::state::use_app_state;
 
@@ -231,10 +232,15 @@ pub fn MillerColumns() -> impl IntoView {
                             (0..=open.len()).map(|n| open[..n].to_vec()).collect::<Vec<_>>()
                         }
                         key=|folders| folders.clone()
-                        children=move |folders| view! { <Column folders tree open panel /> }
+                        children=move |folders| view! {
+                            {(!folders.is_empty()).then(|| view! { <Resizer pane=Pane::OuterColumn /> })}
+                            <Column folders tree open panel />
+                        }
                     />
                 </div>
             </Show>
         </div>
+        // One column and two each have their own width.
+        {move || view! { <Resizer pane=if is_wide.get() { Pane::Columns } else { Pane::Sidebar } /> }}
     }
 }
