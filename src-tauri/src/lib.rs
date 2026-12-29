@@ -111,6 +111,7 @@ pub fn run() {
             commands::fs::search_notes,
             commands::config::get_config,
             commands::config::save_config_cmd,
+            commands::config::save_view,
             commands::config::open_settings,
             commands::config::open_shortcuts,
             commands::export::export_file,

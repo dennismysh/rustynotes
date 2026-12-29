@@ -5,7 +5,7 @@
 //! is done through reflection on the JS runtime objects.
 
 use rustynotes_common::{
-    AppConfig, FileNode, RememberedList, SearchResults, StartNote, WriteOutcome,
+    AppConfig, EditorMode, FileNode, NavMode, RememberedList, SearchResults, StartNote, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -189,6 +189,18 @@ pub async fn save_config_cmd(config: AppConfig) -> Result<(), String> {
         config_data: AppConfig,
     }
     tauri_invoke("save_config_cmd", &Args { config_data: config }).await?;
+    Ok(())
+}
+
+/// Keep how this window shows notes and files, for the next start.
+pub async fn save_view(editor_mode: EditorMode, nav_mode: NavMode) -> Result<(), String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args {
+        editor_mode: EditorMode,
+        nav_mode: NavMode,
+    }
+    tauri_invoke("save_view", &Args { editor_mode, nav_mode }).await?;
     Ok(())
 }
 

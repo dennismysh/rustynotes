@@ -33,6 +33,33 @@ fn sync_modes_from_config(state: &AppState, config: &AppConfig) {
     }
 }
 
+/// Save the view when it is switched, so that the app opens with it again.
+fn init_save_view(state: &AppState) {
+    let state = *state;
+    Effect::new(move |_| {
+        let (editor, nav) = (state.editor_mode.get(), state.nav_mode.get());
+        let (editor_mode, nav_mode) = (editor.to_string(), nav.to_string());
+        let is_new = state.app_config.with_untracked(|config| {
+            config.as_ref().is_some_and(|c| c.editor_mode != editor_mode || c.nav_mode != nav_mode)
+        });
+        if !is_new {
+            return;
+        }
+        // Our copy too: opening a folder saves all of it.
+        state.app_config.update_untracked(|config| {
+            if let Some(config) = config {
+                config.editor_mode = editor_mode;
+                config.nav_mode = nav_mode;
+            }
+        });
+        leptos::task::spawn_local(async move {
+            if let Err(e) = tauri_ipc::save_view(editor, nav).await {
+                web_sys::console::error_1(&format!("save_view: {e}").into());
+            }
+        });
+    });
+}
+
 #[component]
 pub fn App() -> impl IntoView {
     provide_app_state();
@@ -71,6 +98,7 @@ fn MainView() -> impl IntoView {
         save::show_remembered(&state, start);
     }
     save::init_remember_note(&state);
+    init_save_view(&state);
 
     // Load config on mount, apply theme, then show window
     {
