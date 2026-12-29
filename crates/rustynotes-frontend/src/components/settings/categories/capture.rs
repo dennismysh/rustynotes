@@ -121,7 +121,7 @@ pub fn CaptureSettings() -> impl IntoView {
             </Show>
 
             <SettingRow label="Save to" description="New text goes at the end of this note">
-                <span class="setting-value" title=move || info.with(|info| info.note.clone())>
+                <span class="setting-value capture-note" title=move || info.with(|info| info.note.clone())>
                     {move || info.with(|info| info.note.as_deref().map(short_path)).unwrap_or_else(|| "No folder opened yet".into())}
                 </span>
                 <button class="setting-btn" on:click=choose_note>"Choose…"</button>

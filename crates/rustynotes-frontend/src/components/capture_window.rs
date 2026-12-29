@@ -65,7 +65,10 @@ pub fn CaptureWindow() -> impl IntoView {
                     error.set(String::new());
                     tauri_ipc::hide_capture();
                 }
-                Err(e) => error.set(e),
+                Err(e) => {
+                    error.set(e);
+                    look();
+                }
             }
             saving.set(false);
         });
