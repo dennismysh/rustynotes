@@ -10,6 +10,7 @@ use gloo_timers::callback::Timeout;
 use leptos::prelude::*;
 
 use crate::components::icon::{Icon, IconName};
+use crate::components::resizer::{Pane, Resizer};
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
 
@@ -71,6 +72,7 @@ fn Contents() -> impl IntoView {
     let state = use_app_state();
     let note = settled_note(&state);
     view! {
+        <Resizer pane=Pane::NotePanel />
         <aside class="note-panel" aria-label="About this note">
             <outline::Outline note=note />
             <backlinks::Backlinks />

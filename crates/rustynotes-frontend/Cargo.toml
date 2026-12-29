@@ -18,7 +18,7 @@ web-sys = { version = "0.3", features = [
     "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "CompositionEvent",
     "ClipboardEvent", "DataTransfer", "DragEvent", "DomRect", "DomRectList",
     "Range", "ResizeObserver", "DomTokenList", "Performance", "Navigator",
-    "FocusOptions", "Selection", "Text", "CharacterData", "DocumentFragment",
+    "FocusOptions", "PointerEvent", "Selection", "Text", "CharacterData", "DocumentFragment",
     "DomParser", "SupportedType", "CaretPosition", "FontFaceSet", "HtmlCollection", "AddEventListenerOptions",
     "HtmlImageElement", "HtmlCanvasElement", "CanvasRenderingContext2d", "Blob", "File", "FileList", "FileReader",
 ] }
