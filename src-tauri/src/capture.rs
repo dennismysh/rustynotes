@@ -1,17 +1,19 @@
 //! Quick capture: a shortcut that works in every app opens a small window, and
 //! what is typed there goes at the end of a note.
 //!
-//! The window is made the first time it is needed, and only hidden after that,
-//! so it opens at once and keeps what wasn't saved. On a Mac the page is shown
+//! The window is made ahead of time, and only hidden after that, so it opens at
+//! once and keeps what wasn't saved. Making it brings the app to the front on a
+//! Mac, so that is done while the app is there already. On a Mac the page is shown
 //! in a panel instead (see `capture_panel.rs`), and the app keeps running
 //! without windows so that the shortcut goes on working.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use rustynotes_common::{AppConfig, CaptureInfo};
-use tauri::{AppHandle, Emitter, EventTarget, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, EventTarget, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::commands::config::ConfigState;
@@ -26,9 +28,21 @@ pub const HEIGHT: f64 = 210.0;
 pub struct Capture {
     /// Why the shortcut doesn't work, if it doesn't.
     problem: Mutex<Option<String>>,
-    /// The page has loaded, so the window can be shown.
-    ready: Mutex<bool>,
+    page: Mutex<Page>,
 }
+
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Page {
+    #[default]
+    Loading,
+    /// To be shown once it has loaded.
+    Wanted,
+    Ready,
+}
+
+/// How long after the app came to the front to make the window, so that a
+/// start isn't slower for it.
+const AHEAD: Duration = Duration::from_secs(1);
 
 fn config(app: &AppHandle) -> AppConfig {
     app.state::<ConfigState>().config.lock().unwrap().clone()
@@ -95,6 +109,13 @@ pub fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             api.prevent_close();
             hide(app);
         }
+        tauri::WindowEvent::Focused(true) if window.label() != LABEL && app.get_webview_window(LABEL).is_none() => {
+            let app = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(AHEAD);
+                let _ = app.clone().run_on_main_thread(move || create_ahead(&app));
+            });
+        }
         tauri::WindowEvent::Destroyed => {
             let others = app.webview_windows();
             let is_last = others.keys().all(|label| label == LABEL || label == window.label());
@@ -118,25 +139,15 @@ fn toggle(app: &AppHandle) {
 
 /// Call on the main thread, as for the ones below.
 pub fn show(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        // The page shows it once it has loaded.
-        let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("/capture".into()))
-            .title("Quick Capture")
-            .inner_size(WIDTH, HEIGHT)
-            .resizable(false)
-            .decorations(false)
-            .always_on_top(true)
-            .skip_taskbar(true)
-            .center()
-            .visible(false)
-            .build();
-        if let Err(e) = window {
-            eprintln!("quick capture: {e}");
+    let window = app.get_webview_window(LABEL).or_else(|| create(app));
+    let Some(window) = window else { return };
+    {
+        let capture = app.state::<Capture>();
+        let mut page = capture.page.lock().unwrap();
+        if *page != Page::Ready {
+            *page = Page::Wanted;
+            return;
         }
-        return;
-    };
-    if !*app.state::<Capture>().ready.lock().unwrap() {
-        return;
     }
     #[cfg(target_os = "macos")]
     crate::capture_panel::show(&window);
@@ -146,6 +157,29 @@ pub fn show(app: &AppHandle) {
         let _ = window.set_focus();
     }
     let _ = window.emit_to(EventTarget::webview_window(LABEL), "capture-shown", ());
+}
+
+fn create_ahead(app: &AppHandle) {
+    let windows = app.webview_windows();
+    let is_in_front = windows.values().any(|window| window.is_focused().unwrap_or(false));
+    if is_in_front && !windows.contains_key(LABEL) && !config(app).capture_shortcut.is_empty() {
+        create(app);
+    }
+}
+
+fn create(app: &AppHandle) -> Option<WebviewWindow> {
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("/capture".into()))
+        .title("Quick Capture")
+        .inner_size(WIDTH, HEIGHT)
+        .resizable(false)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .center()
+        .visible(false)
+        .focused(false)
+        .build();
+    window.inspect_err(|e| eprintln!("quick capture: {e}")).ok()
 }
 
 /// The app that was in front gets the keyboard back.
@@ -173,8 +207,10 @@ pub fn is_focused(app: &AppHandle) -> bool {
 
 #[tauri::command]
 pub fn capture_ready(app: AppHandle) {
-    *app.state::<Capture>().ready.lock().unwrap() = true;
-    show(&app);
+    let page = std::mem::replace(&mut *app.state::<Capture>().page.lock().unwrap(), Page::Ready);
+    if page == Page::Wanted {
+        show(&app);
+    }
 }
 
 #[tauri::command]
