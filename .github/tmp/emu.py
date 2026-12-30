@@ -103,7 +103,7 @@ def folders():
     sh('input keyevent 4'); time.sleep(1); 
     if not find('New note'): sh('input keyevent 4'); time.sleep(1)
     shot('24-list'); tap('Welcome.md' if find('Welcome.md') else 'z.md'); time.sleep(2); tap('More',exact=True); tap('Rename or move'); time.sleep(1); shot('25-move')
-    tapxy(560,724); time.sleep(2); shot('26-picker'); tap('Notes/Trips'); time.sleep(1); shot('26b-picked'); tapxy(880,888); time.sleep(2); shot('27-moved'); check('note moved',here().split('Trips:')[-1].count('.md')==2,here())
+    tapxy(560,724); time.sleep(2); shot('26-picker'); tap('Notes/Trips'); time.sleep(1); shot('26b-picked'); tapxy(880,985); time.sleep(2); shot('27-moved'); check('note moved',here().split('Trips:')[-1].count('.md')==2,here())
     sh('input keyevent 4'); time.sleep(1); shot('28-list')
 for f in (install,opened,folders): print('==',f.__name__,flush=True);part(f)
 open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|UriGrant|Uri permission|chromium|AndroidRuntime" | tail -400'))
