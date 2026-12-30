@@ -5,7 +5,7 @@ use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 
 use super::file_list::{move_cursor, move_to_note, pick_at, row_at, row_id, FileList};
 use super::filter::empty_message;
-use super::found::{follow_search, open_row, text_search, MatchSteps};
+use super::found::{command_rows, follow_search, open_row, text_search, MatchSteps};
 use super::tree::{contents, flat_rows, path_steps, search, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save::{self, FILTER_INPUT_ID};
@@ -51,6 +51,7 @@ pub fn Breadcrumb() -> impl IntoView {
     let searching = Signal::derive(move || {
         menu.with(Option::is_some) && query.with(|q| !q.trim().is_empty())
     });
+    let commands = command_rows(&state, query.into());
     let rows = Memo::new(move |_| {
         let Some(Menu { folder, .. }) = menu.get() else { return Vec::new() };
         let query = query.with(|q| Query::new(q));
@@ -61,6 +62,7 @@ pub fn Breadcrumb() -> impl IntoView {
                 flat_rows(entries)
             } else {
                 let mut rows = search(entries, &query);
+                commands.with(|commands| rows.extend_from_slice(commands));
                 in_notes.rows.with(|found| rows.extend_from_slice(found));
                 rows
             }
@@ -222,7 +224,7 @@ pub fn Breadcrumb() -> impl IntoView {
         let folder = menu_folder();
         if folder == ALL { "Find in all folders".to_owned() } else { format!("Find in {}", name_of(&folder)) }
     };
-    let empty_message = move || empty_message(&state, searching.get(), in_notes.busy.get());
+    let empty_message = move || query.with(|query| empty_message(&state, query, in_notes.busy.get()));
 
     view! {
         <nav class="breadcrumb-bar" aria-label="File path">

@@ -13,7 +13,7 @@ use web_sys::KeyboardEvent;
 use super::file_list::move_cursor;
 use super::tree::Row;
 use crate::components::icon::{Icon, IconName};
-use crate::save;
+use crate::{commands, save};
 use crate::state::{use_app_state, AppState, Matches, Place};
 use crate::tauri_ipc;
 
@@ -32,6 +32,8 @@ pub enum Found {
     /// A note with lines that match. Opens at the first.
     Note(Place),
     Line(Place),
+    /// Something the app can do. See `commands`.
+    Command(usize),
 }
 
 /// Where `query` is in `text`: the words next to each other, or else each word.
@@ -137,6 +139,26 @@ fn rows_of(results: &SearchResults, folders: &[String], query: &str) -> Vec<Row>
     rows
 }
 
+/// The commands that match what is typed, as rows.
+pub fn command_rows(state: &AppState, query: Signal<String>) -> Memo<Vec<Row>> {
+    let state = *state;
+    Memo::new(move |_| {
+        let (found, more) = query.with(|query| if query.trim().is_empty() { Default::default() } else { commands::search(&state, query) });
+        if found.is_empty() {
+            return Vec::new();
+        }
+        let label = |text: String, key: &str| row(text, key.into(), 0, String::new(), Found::Label);
+        let mut rows = vec![label("Commands".into(), "#commands")];
+        rows.extend(found.into_iter().map(|c| {
+            row(c.name.into(), format!("#command-{}", c.index), 0, c.keys.into(), Found::Command(c.index))
+        }));
+        if more > 0 {
+            rows.push(label(format!("{more} more. Type {} first to see only commands", commands::ONLY), "#more-commands"));
+        }
+        rows
+    })
+}
+
 /// A search inside the notes of folders.
 #[derive(Clone, Copy)]
 pub struct TextSearch {
@@ -156,10 +178,11 @@ pub fn text_search(state: &AppState, query: Signal<String>, folders: Signal<Vec<
 
     let wanted = Memo::new(move |_| {
         let query = query.with(|q| q.split_whitespace().collect::<Vec<_>>().join(" "));
+        let is_for_commands = commands::only(&query).is_some();
         // One letter is in every note. One character can be a word in Chinese.
         let enough = query.chars().count() > 1 || !query.is_ascii();
         let folders = folders.get();
-        (enough && !folders.is_empty()).then_some((folders, query))
+        (enough && !is_for_commands && !folders.is_empty()).then_some((folders, query))
     });
     let searched: StoredValue<Vec<String>> = StoredValue::new(Vec::new());
     Effect::new(move || {
@@ -355,6 +378,7 @@ pub fn open_row(state: &AppState, row: Row) {
             });
             save::open_at(state, place);
         }
+        Some(Found::Command(index)) => commands::run(state, index),
         Some(Found::Label) => {}
     }
 }

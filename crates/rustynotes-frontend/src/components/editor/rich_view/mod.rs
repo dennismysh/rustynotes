@@ -32,6 +32,7 @@ use super::dom::{document, element, now, Listener};
 use super::note_view::NoteView;
 use super::FOCUS_MARGIN;
 use crate::components::place;
+use crate::shortcuts::Press;
 use crate::state::{AppState, Place};
 use colours::{code_of, Code, Colours};
 use draw::Draw;
@@ -198,6 +199,29 @@ impl NoteView for RichView {
             self.view.draw();
             self.view.scroll_to_cursor();
         }
+    }
+
+    fn focus(&self) {
+        if self.view.is_focused() {
+            return;
+        }
+        // The page forgets the selection when something else takes the keyboard.
+        let selection = self.view.state.borrow().rich.selection();
+        let _ = self.view.root.focus();
+        let mut state = self.view.state.borrow_mut();
+        state.rich.select(selection);
+        places::write_selection(&state.leaves, &state.rich);
+        self.view.mark_rule(&mut state);
+    }
+
+    fn press(&self, keys: &Press) {
+        if keys.command && !keys.control {
+            self.view.command(&keys.key.to_lowercase(), keys.option, keys.shift);
+        }
+    }
+
+    fn in_table(&self) -> bool {
+        self.view.state.borrow().rich.in_table()
     }
 
     fn paragraph(&self) -> Option<(f64, f64)> {

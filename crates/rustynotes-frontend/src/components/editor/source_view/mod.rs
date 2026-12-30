@@ -35,6 +35,7 @@ use super::FOCUS_MARGIN;
 use super::dom::{document, element, now, Listener};
 use crate::components::navigation::marks;
 use crate::components::place::{scroll_to, HEADING_AREA};
+use crate::shortcuts::Press;
 use crate::state::{AppState, Place};
 use geometry::Screen;
 use input::Mirror;
@@ -291,6 +292,14 @@ impl NoteView for SourceView {
     fn write_at_end(&self) {
         self.view.focus();
         self.view.act(Scroll::ToCursor, |state| state.editor.move_to_note_edge(true, false));
+    }
+
+    fn focus(&self) {
+        self.view.focus();
+    }
+
+    fn press(&self, keys: &Press) {
+        self.view.press(keys);
     }
 
     fn insert(&self, markdown: &str, at: Option<(f64, f64)>) {

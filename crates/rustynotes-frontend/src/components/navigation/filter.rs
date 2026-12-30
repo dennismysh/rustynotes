@@ -6,6 +6,7 @@ use web_sys::KeyboardEvent;
 use super::file_list::{move_cursor, move_to_note, pick_at, row_at, row_id};
 use super::found::MatchSteps;
 use super::tree::Row;
+use crate::commands;
 use crate::save::FILTER_INPUT_ID;
 use crate::state::{use_app_state, AppState, Matches};
 
@@ -16,15 +17,18 @@ pub fn is_filtering(state: &AppState) -> Memo<bool> {
 }
 
 /// What to say in place of an empty list of files.
-pub fn empty_message(state: &AppState, filtering: bool, searching: bool) -> &'static str {
-    if !state.tree_loaded.get() {
+pub fn empty_message(state: &AppState, query: &str, searching: bool) -> &'static str {
+    let filtering = !query.trim().is_empty();
+    if commands::only(query).is_some() {
+        "No commands match"
+    } else if !state.tree_loaded.get() {
         "Reading folder\u{2026}"
     } else if state.shown_folders().is_empty() {
         "All folders are hidden"
     } else if filtering && searching {
         "Searching\u{2026}"
     } else if filtering {
-        "No notes match your search"
+        "No notes or commands match"
     } else {
         "No .md files in this folder"
     }
@@ -86,8 +90,8 @@ pub fn FilterBox(
                 <input
                     id=FILTER_INPUT_ID
                     type="text"
-                    placeholder="Search notes"
-                    aria-label="Search notes"
+                    placeholder="Search notes and commands"
+                    aria-label="Search notes and commands"
                     aria-activedescendant=move || cursor.with(|c| c.as_deref().map(row_id))
                     autocomplete="off"
                     spellcheck="false"

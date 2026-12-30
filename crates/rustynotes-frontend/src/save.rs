@@ -224,7 +224,13 @@ pub const FILTER_INPUT_ID: &str = "file-filter";
 
 /// Show the search box of the current navigation style.
 pub fn open_file_filter(state: &AppState) {
-    if state.nav_mode.get_untracked() != NavMode::Breadcrumb {
+    // It would be out of sight.
+    state.focus_mode.set(false);
+    let has_panel = state.nav_mode.get_untracked() != NavMode::Breadcrumb;
+    if !state.show_search.get_untracked() {
+        state.search_showed_panel.set(has_panel && state.sidebar_hidden.get_untracked());
+    }
+    if has_panel {
         panel::set_hidden(state, false);
     }
     state.show_search.set(true);
@@ -593,7 +599,7 @@ pub fn show_tab(state: &AppState, id: u32) {
     }
 }
 
-fn step_tab(state: &AppState, forward: bool) {
+pub fn step_tab(state: &AppState, forward: bool) {
     let id = state.tabs.with_untracked(|tabs| tabs.step(forward));
     state.place.set(None);
     show_tab(state, id);

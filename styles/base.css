@@ -820,6 +820,7 @@ body, #root, main {
   user-select: none;
   -webkit-user-select: none;
 }
+.tree-item.command .location { flex: none; min-width: 0; }
 .tree-item .location {
   flex: 1 1 0;
   min-width: 48px;

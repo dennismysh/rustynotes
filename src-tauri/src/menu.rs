@@ -245,6 +245,26 @@ fn emit_to_focused(app: &AppHandle, event: &str) {
     }
 }
 
+/// Do what a menu item does, for the list of commands in the page. The page
+/// does the rest of them itself.
+#[tauri::command]
+pub fn press_menu_item(app: AppHandle, window: WebviewWindow, id: &str) -> Result<(), String> {
+    match id {
+        // The system does these two when they are picked in the menu.
+        "window.minimize" => window.minimize().map_err(|e| e.to_string()),
+        "window.full-screen" => {
+            let is_full = window.is_fullscreen().map_err(|e| e.to_string())?;
+            window.set_fullscreen(!is_full).map_err(|e| e.to_string())
+        }
+        "window.close" => window.close().map_err(|e| e.to_string()),
+        "file.capture" | "file.open-file" | "app.quit" => {
+            handle_menu_event(&app, id);
+            Ok(())
+        }
+        _ => Err(format!("No menu item {id}")),
+    }
+}
+
 /// Dispatch a menu event by its string ID.
 pub fn handle_menu_event(app: &AppHandle, id: &str) {
     if let Some(rest) = id.strip_prefix("recent.file:") {

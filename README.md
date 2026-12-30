@@ -33,6 +33,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
 - **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
+- **Commands:** Cmd+K also runs any action by its name, such as "export word" or "dark". Type `>` first to see only the commands
 - **Quick capture:** press Ctrl+Option+Cmd+N in any app, type a thought and press Enter. It goes at the end of `Inbox.md`, or another note you choose, with the date and time. You can change the keys in Settings
 - **Capture text, links and pictures:** what you have selected in the other app comes along: text with a link to its web page, a picture, or a picture file. macOS asks you to allow this once under Accessibility. Without it, use Services > Capture in RustyNotes in the other app's menu, or paste. Cmd+Enter saves to another note, a new one or your tasks instead of the inbox, and RustyNotes can open at login so the shortcut always works
 - **Inbox:** Cmd+Option+I goes through what you captured, one at a time, with a key to file each: A adds it to a note, N makes it a new note, T turns it into a task, D adds it to today's note and Delete deletes it. Cmd+Z puts it back
@@ -77,7 +78,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+O | Open file |
 | Cmd+Shift+O | Open folder |
 | Cmd+S | Save |
-| Cmd+K | Search the names and text of your notes |
+| Cmd+K | Search the names and text of your notes, or run a command by its name |
 | Cmd+G / Cmd+Shift+G | Next / previous match |
 | Cmd+Shift+C | Copy the selection or note as Markdown |
 | Cmd+P | Print or save as PDF |

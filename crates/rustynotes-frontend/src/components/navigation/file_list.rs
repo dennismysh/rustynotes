@@ -80,7 +80,7 @@ pub fn move_cursor(
 /// found in the next note, or in the one before.
 pub fn move_to_note(rows: &[Row], cursor: RwSignal<Option<String>>, down: bool) {
     let at = cursor.with_untracked(|c| rows.iter().position(|r| Some(&r.path) == c.as_ref()));
-    let is_note = |row: &Row| !row.is_dir && !matches!(row.found, Some(Found::Label | Found::Line(_)));
+    let is_note = |row: &Row| !row.is_dir && !matches!(row.found, Some(Found::Label | Found::Line(_) | Found::Command(_)));
     let start = |at: usize| (0..=at).rev().find(|index| is_note(&rows[*index]));
     let to = match at {
         Some(at) if down => (at + 1..rows.len()).find(|index| is_note(&rows[*index])),
@@ -173,6 +173,7 @@ pub fn FileList(
             _ => None,
         };
         let is_line = line.is_some();
+        let is_command = matches!(row.found, Some(Found::Command(_)));
         let pick = row.real_path().filter(|_| !is_line).map(str::to_owned);
         let Row { name, is_dir, open, depth, location, .. } = row.clone();
         let path = StoredValue::new(row.path.clone());
@@ -190,18 +191,19 @@ pub fn FileList(
                 class:folder=is_dir
                 class:root=is_root
                 class:found-line=is_line
+                class:command=is_command
                 class:open=open
                 class:active=is_current
                 class:cursor=is_cursor
                 style:padding-left=indent
                 role=item_role
-                aria-label=format!("{}: {}", if is_dir { "Folder" } else if is_line { "Line" } else { "File" }, name)
+                aria-label=format!("{}: {}", if is_dir { "Folder" } else if is_line { "Line" } else if is_command { "Command" } else { "File" }, name)
                 attr:aria-level=is_tree.then(|| (depth + 1).to_string())
                 aria-expanded=(is_tree && is_dir).then(|| open.to_string())
                 aria-selected=move || is_current().to_string()
                 on:click=move |_| activate.run(row.clone())
             >
-                {(!is_line).then(|| view! { <Icon name=if is_dir { IconName::ChevronRight } else { IconName::File } /> })}
+                {(!is_line).then(|| view! { <Icon name=if is_dir { IconName::ChevronRight } else if is_command { IconName::Terminal } else { IconName::File } /> })}
                 <span class="name" title=name.clone()>
                     {match line {
                         None => name.clone().into_any(),

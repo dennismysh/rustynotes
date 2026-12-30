@@ -6,7 +6,7 @@ use web_sys::{HtmlElement, KeyboardEvent};
 
 use super::file_list::{on_note_opened, request_animation_frame, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
-use super::found::{follow_search, open_row, text_search};
+use super::found::{command_rows, follow_search, open_row, text_search};
 use super::tree::{contents, folders_to, search, Query, Row};
 use crate::components::context_tray::PickButton;
 use crate::components::folder_menu::{HiddenFolders, HideButton};
@@ -189,12 +189,14 @@ pub fn MillerColumns() -> impl IntoView {
     let filtering = is_filtering(&state);
     let cursor: RwSignal<Option<String>> = RwSignal::new(None);
     let in_notes = text_search(&state, state.search_query.into(), Signal::derive(move || state.shown_folders()));
+    let commands = command_rows(&state, state.search_query.into());
     let found = Memo::new(move |_| {
         if !filtering.get() {
             return Vec::new();
         }
         let query = state.search_query.with(|q| Query::new(q));
         let mut rows = tree.with(|tree| search(tree, &query));
+        commands.with(|commands| rows.extend_from_slice(commands));
         in_notes.rows.with(|found| rows.extend_from_slice(found));
         rows
     });
@@ -247,7 +249,7 @@ pub fn MillerColumns() -> impl IntoView {
                 </div>
             </Show>
             <Show when=is_empty>
-                <div class="file-list-empty">{move || empty_message(&state, filtering.get(), in_notes.busy.get())}</div>
+                <div class="file-list-empty">{move || state.search_query.with(|query| empty_message(&state, query, in_notes.busy.get()))}</div>
             </Show>
             <Show when=move || !filtering.get() && tree.with(|t| !t.is_empty())>
                 <div class="miller-columns" role="group" aria-label="Column file browser" node_ref=panel>
