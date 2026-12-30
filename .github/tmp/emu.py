@@ -99,5 +99,5 @@ def folders():
     n=[x for x in nodes() if x[0].lower()=='more for trips']; check('folder is listed',bool(n)); b=n[0][3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('22-menu'); tap('New note here'); time.sleep(1); shot('23-note'); keys('oslo\n'); time.sleep(3); l=sh(f'ls -R {D}'); check('note in the folder','oslo.md' in sh(f'ls {D}/*rips').lower(),l)
     sh('input keyevent 4'); time.sleep(1); tap('Back',exact=True); time.sleep(1); shot('24-list'); tap('z.md'); time.sleep(2); tap('More',exact=True); tap('Rename or move'); time.sleep(1); shot('25-move')
     sh('input keyevent 4'); time.sleep(1); n=[x for x in nodes() if x[1]=='Spinner' or x[0]=='Notes'][-1]; b=n[3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('26-picker'); tap('Notes/',); time.sleep(1); tap('Save',exact=True); time.sleep(2); shot('27-moved'); l=sh(f'ls -R {D}'); check('note moved','zz.md' in sh(f'ls {D}/*rips').lower(),l)
-for f in (install,pictures): print('==',f.__name__,flush=True);part(f)
+for f in (install,cold,warm,pictures,drop,recents,killed,sheet,inbox,rename,delete,folders): print('==',f.__name__,flush=True);part(f)
 open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|UriGrant|Uri permission|chromium|AndroidRuntime" | tail -400'))
