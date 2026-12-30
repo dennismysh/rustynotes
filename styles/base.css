@@ -241,7 +241,7 @@ body, #root, main {
   flex-shrink: 0;
 }
 
-.toolbar .mode-switcher button {
+.toolbar .mode-switcher button, .tasks-views button {
   border: none;
   border-radius: 4px;
   color: var(--text-secondary);
@@ -251,8 +251,8 @@ body, #root, main {
   line-height: 1;
 }
 
-.toolbar .mode-switcher button:hover { background: none; color: var(--text-primary); }
-.toolbar .mode-switcher button.active {
+.toolbar .mode-switcher button:hover, .tasks-views button:hover { background: none; color: var(--text-primary); }
+.toolbar .mode-switcher button.active, .tasks-views button.active {
   background: var(--segment-active);
   color: var(--text-primary);
   box-shadow: 0 1px 2px var(--shadow-color);
@@ -606,7 +606,7 @@ body, #root, main {
   white-space: nowrap;
 }
 .tasks-folder:first-child { padding-top: 2px; }
-.todo { display: flex; align-items: flex-start; padding: 0 10px 0 calc(12px + var(--depth) * 18px); }
+.todo { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 0 10px 0 calc(12px + var(--depth) * 18px); }
 .todo:hover, .todo:focus-within { background: var(--bg-tertiary); }
 /* The box is small, so there is more to click around it. */
 .todo-box { flex: none; padding: 6px 4px; border: none; background: none; cursor: pointer; }
@@ -636,6 +636,50 @@ body, #root, main {
   cursor: pointer;
 }
 .todo.done .todo-open { color: var(--text-muted); text-decoration: line-through; }
+.tasks-note.late { color: var(--error); }
+.tasks-views { flex: none; margin: 0 12px 8px; }
+.tasks-views button { flex: 1; background: none; cursor: pointer; }
+.todo-note { display: block; color: var(--text-muted); font-size: 12px; }
+.todo-due {
+  flex: none;
+  min-height: 26px;
+  padding: 3px 4px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: 12px/1.6 var(--font-body);
+  cursor: pointer;
+}
+.todo-due:hover { color: var(--text-primary); }
+.todo-due.now { color: var(--accent); }
+.todo-due.late { color: var(--error); }
+.todo.done .todo-due { color: var(--text-muted); cursor: default; }
+.todo-due.unset { opacity: 0; }
+.todo:hover .todo-due.unset, .todo:focus-within .todo-due.unset { opacity: 1; }
+.todo.done .todo-due.unset { visibility: hidden; }
+.todo-due .icon { display: block; width: 14px; height: 14px; margin: 3px 0; }
+.todo-dates { flex: 0 0 100%; padding: 2px 4px 8px 26px; }
+.todo-dates input {
+  width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-body);
+}
+.todo-hint { padding: 4px 0 0; color: var(--text-secondary); font-size: 12px; }
+.todo-days { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 6px; }
+.todo-day {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 12px/1.5 var(--font-body);
+  cursor: pointer;
+}
+.todo-day:hover { background: var(--surface-hover); }
 
 /* In the file list, while the tray is there. */
 .pick {

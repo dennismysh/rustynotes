@@ -17,6 +17,7 @@ use std::cell::{Cell, RefCell};
 use std::fmt::Write;
 use std::rc::Rc;
 
+use rustynotes_common::{due, inbox, TaskChange};
 use rustynotes_editor::change::{Change, Changes};
 use rustynotes_editor::editor::{EditKind, Fold};
 use rustynotes_editor::search::Match;
@@ -279,10 +280,10 @@ impl NoteView for SourceView {
         (bottom > top).then_some((top, bottom))
     }
 
-    fn set_task_done(&self, line: usize, source: &str, done: bool) -> bool {
+    fn change_task(&self, line: usize, source: &str, change: &TaskChange) -> bool {
         self.view.act(Scroll::Stay, |state| {
-            let Some((at, mark, _)) = tasks::tick(state.editor.text().as_str(), line, source, done) else { return false };
-            state.editor.edit(Changes::new(vec![Change::new(at.start, at.end, mark)]), None, EditKind::Other);
+            let Some((at, text, _)) = tasks::edit(state.editor.text().as_str(), line, source, change) else { return false };
+            state.editor.edit(Changes::new(vec![Change::new(at.start, at.end, text)]), None, EditKind::Other);
             true
         })
     }
@@ -312,6 +313,24 @@ impl Drop for SourceView {
     }
 }
 
+impl State {
+    /// A word like `due:friday`, this many bytes before the cursor, becomes the
+    /// date, in a task that isn't done.
+    fn date_word(&mut self, after: usize) {
+        let selection = self.editor.selection();
+        let [cursor] = selection.ranges() else { return };
+        let text = self.editor.text();
+        let line = text.line_at(cursor.head);
+        let start = text.line_start(line);
+        let Some(end) = cursor.head.checked_sub(after).filter(|end| cursor.is_empty() && *end >= start) else { return };
+        if !inbox::is_task(text.line(line)) {
+            return;
+        }
+        let Some((from, date)) = due::typed(text.slice(start, end), crate::daily::moment()) else { return };
+        self.editor.edit(Changes::new(vec![Change::new(start + from, end, date)]), None, EditKind::Other);
+    }
+}
+
 impl View {
     /// Run `f`, then show what it changed and report a new text.
     fn act<T>(&self, scroll: Scroll, f: impl FnOnce(&mut State) -> T) -> T {
@@ -333,6 +352,15 @@ impl View {
         self.act(Scroll::ToCursor, |state| {
             state.close_popup();
             f(&mut state.editor);
+        });
+    }
+
+    /// Enter.
+    fn new_line(&self) {
+        self.act(Scroll::ToCursor, |state| {
+            state.close_popup();
+            state.date_word(0);
+            state.editor.newline();
         });
     }
 

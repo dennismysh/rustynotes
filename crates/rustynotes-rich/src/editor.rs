@@ -3,6 +3,9 @@
 use std::ops::Range;
 use std::rc::Rc;
 
+use rustynotes_common::template::Moment;
+use rustynotes_common::TaskChange;
+
 use crate::inline::{Inline, Marks};
 use crate::node::{Kind, Node, Path};
 use crate::read::{read, Definitions};
@@ -89,6 +92,8 @@ pub struct Rich {
     pub composing: bool,
     /// The time, for deciding what one undo step is.
     pub now: f64,
+    /// What day it is. Without it, words like `due:friday` stay as they are.
+    pub today: Option<Moment>,
 }
 
 impl Rich {
@@ -113,6 +118,7 @@ impl Rich {
             shortcut: false,
             composing: false,
             now: 0.0,
+            today: None,
         };
         rich.tidy();
         rich
@@ -148,11 +154,11 @@ impl Rich {
         if self.crlf { note.replace('\n', "\r\n") } else { note }
     }
 
-    /// Tick or untick the task on `line` of the note, where it says `source`.
+    /// Change the task on `line` of the note, where it says `source`.
     /// Nothing else changes, also not how the task is written.
-    pub fn set_task_done(&mut self, line: usize, source: &str, done: bool) -> bool {
+    pub fn change_task(&mut self, line: usize, source: &str, change: &TaskChange) -> bool {
         let note = self.note().replace("\r\n", "\n").replace('\r', "\n");
-        let Some((note, _)) = tasks::set_done(&note, line, source, done) else { return false };
+        let Some((note, _)) = tasks::change(&note, line, source, change) else { return false };
         self.edit(EditKind::Other, |rich| {
             let mut root = read(&note, Some(&rich.definitions)).root;
             // The page draws only the blocks that aren't the same ones.

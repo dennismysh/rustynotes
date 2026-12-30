@@ -104,6 +104,7 @@ fn MainView() -> impl IntoView {
     tab_bar::init_menu();
     crate::export::init_menu(&state);
     note_panel::restore_side(&state);
+    state.only_due.set(crate::tasks::was_only_due());
     crate::context_tray::init(&state);
     crate::tasks::init(&state);
     crate::inbox::init(&state);

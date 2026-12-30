@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use leptos::prelude::*;
-use rustynotes_common::{folders, AppConfig, EditorMode, FileNode, FolderNotes, NavMode, OpenFolder};
+use rustynotes_common::{folders, AppConfig, EditorMode, FileNode, FolderNotes, NavMode, OpenFolder, TaskChange};
 use rustynotes_rich::outline::Heading;
 
 use crate::changes::Known;
@@ -70,7 +70,7 @@ pub struct OnScreen {
     pub selected: Box<dyn Fn() -> Option<String>>,
     pub headings_passed: Box<dyn Fn(&[Heading]) -> usize>,
     pub insert: Box<dyn Fn(&str, Option<(f64, f64)>)>,
-    pub set_task_done: Box<dyn Fn(usize, &str, bool) -> bool>,
+    pub change_task: Box<dyn Fn(usize, &str, &TaskChange) -> bool>,
     pub paragraph: Box<dyn Fn() -> Option<(f64, f64)>>,
     pub write_at_end: Box<dyn Fn()>,
 }
@@ -128,6 +128,8 @@ pub struct AppState {
     /// What is in place of the outline. Set it with `note_panel::set_side`.
     /// Always `None` in a window that shows a single file.
     pub side: RwSignal<Option<Side>>,
+    /// The list of tasks shows only those that are due. Change it with `tasks`.
+    pub only_due: RwSignal<bool>,
     /// Counts what other apps change in the notes of the tray.
     pub context_changes: RwSignal<u32>,
     /// Counts what may have changed the tasks in the notes on disk.
@@ -191,6 +193,7 @@ impl AppState {
             note_panel: RwSignal::new(note_panel::was_open()),
             context_tray: RwSignal::new(Vec::new()),
             side: RwSignal::new(None),
+            only_due: RwSignal::new(false),
             context_changes: RwSignal::new(0),
             task_changes: RwSignal::new(0),
             find_bar: RwSignal::new(0),

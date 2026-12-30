@@ -21,6 +21,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use leptos::prelude::{Effect, GetUntracked, Memo, Track, With};
+use rustynotes_common::TaskChange;
 use rustynotes_rich::html::Look;
 use rustynotes_rich::outline::Heading;
 use rustynotes_rich::{Kind, Node, Pos, Rich, Selection, Slice};
@@ -168,12 +169,12 @@ impl NoteView for RichView {
         self.view.state.borrow().rich.copied_markdown()
     }
 
-    fn set_task_done(&self, line: usize, source: &str, done: bool) -> bool {
+    fn change_task(&self, line: usize, source: &str, change: &TaskChange) -> bool {
         self.view.follow_selection();
         let is_set = {
             let mut state = self.view.state.borrow_mut();
             state.rich.now = now();
-            state.rich.set_task_done(line, source, done)
+            state.rich.change_task(line, source, change)
         };
         if is_set {
             self.view.draw();
@@ -236,6 +237,7 @@ impl View {
         let done = {
             let mut state = self.state.borrow_mut();
             state.rich.now = now();
+            state.rich.today = Some(crate::daily::moment());
             f(&mut state.rich)
         };
         if done {

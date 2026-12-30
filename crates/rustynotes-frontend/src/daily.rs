@@ -3,7 +3,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use rustynotes_common::template::Template;
+use rustynotes_common::template::{Moment, Template};
 
 use crate::export::notice;
 use crate::state::AppState;
@@ -21,6 +21,11 @@ pub fn now() -> String {
         now.get_hours(),
         now.get_minutes(),
     )
+}
+
+/// The same, to count with.
+pub fn moment() -> Moment {
+    Moment::parse(&now()).expect("the clock has a real time")
 }
 
 /// The keys for today's note, as this system writes them.

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 pub mod clip;
+pub mod due;
 pub mod folders;
 pub mod inbox;
 pub mod template;
@@ -96,10 +97,22 @@ pub struct Task {
     pub line: usize,
     /// The whole line.
     pub source: String,
-    /// What it says, without its formatting.
+    /// What it says, without its formatting and when it is due.
     pub label: String,
     /// How many unticked tasks it is part of.
     pub depth: usize,
+    /// The day it is due, as in `2026-12-31`.
+    pub due: Option<String>,
+}
+
+/// What to do to a task in a note.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskChange {
+    /// Tick it, or untick it.
+    Done(bool),
+    /// The day it is due, as in `2026-12-31`, or none.
+    Due(Option<String>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

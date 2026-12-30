@@ -283,6 +283,11 @@ fn init_keyboard_shortcuts(state: &AppState) {
             daily::pick_template(&state);
             return;
         }
+        if ke.shift_key() && ke.alt_key() && ke.code() == "KeyT" {
+            ke.prevent_default();
+            tasks::toggle_due(&state);
+            return;
+        }
         if ke.shift_key() && !ke.alt_key() && matches!(ke.code().as_str(), "BracketLeft" | "BracketRight") {
             ke.prevent_default();
             step_tab(&state, ke.code() == "BracketRight");

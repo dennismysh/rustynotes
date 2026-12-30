@@ -72,6 +72,7 @@ pub const GROUPS: &[Group] = &[
             s("Hide or show the AI context", &["⌥⌘A"]),
             s("Copy the notes in the AI context", &["⌥⇧⌘C"]),
             s("Hide or show the tasks in all notes", &["⌥⌘T"]),
+            s("Hide or show the tasks that are due", &["⌥⇧⌘T"]),
             s("Open or close the inbox", &["⌥⌘I"]),
             s("Search notes", &["⌘K"]),
             s("Next match in your notes", &["⌘G"]),
@@ -98,6 +99,7 @@ pub const GROUPS: &[Group] = &[
         shortcuts: &[
             s("Previous or next task", &["↑", "↓"]),
             s("Tick or untick", &["Space"]),
+            s("Set when it is due", &["D"]),
             s("Open the note at the task", &["↩"]),
             s("Go back to the note", &["Esc"]),
         ],
@@ -162,6 +164,7 @@ pub const GROUPS: &[Group] = &[
             s("Paste", &["⌘V"]),
             s("Select all", &["⌘A"]),
             s("Find in the note, also in Preview", &["⌘F"]),
+            s("Date for when a task is due", &["due:friday Space"]),
         ],
     },
     Group {

@@ -34,10 +34,6 @@ pub const DAILY: &str = "# {{date:dddd, MMMM D, YYYY}}\n";
 /// A template to begin with, that shows what they can do.
 pub const EXAMPLE: &str = "# {{title}}\n\n{{date:dddd, MMMM D}} at {{time}}\n\n## Who\n\n- \n\n## Notes\n\n## To do\n\n- [ ] \n";
 
-const MONTHS: [&str; 12] =
-    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
 /// A date and time, wherever the person is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Moment {
@@ -49,6 +45,24 @@ pub struct Moment {
 }
 
 impl Moment {
+    pub const MONTHS: [&str; 12] =
+        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    pub const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    /// The start of a day, as in `2026-12-29`.
+    pub fn on(date: &str) -> Option<Self> {
+        Self::parse(&format!("{date} 00:00"))
+    }
+
+    pub fn year(self) -> i64 {
+        self.year
+    }
+
+    /// How many days `other` is after this one. The time doesn't count.
+    pub fn days_until(self, other: Self) -> i64 {
+        other.number() - self.number()
+    }
+
     /// Reads `2026-12-29 15:06`.
     pub fn parse(time: &str) -> Option<Self> {
         const PATTERN: &str = "0000-00-00 00:00";
@@ -82,7 +96,7 @@ impl Moment {
     }
 
     /// Counted from Sunday.
-    fn weekday(self) -> usize {
+    pub fn weekday(self) -> usize {
         // March 1 of the year 0 was a Wednesday.
         (self.number() + 3).rem_euclid(7) as usize
     }
@@ -102,7 +116,7 @@ impl Moment {
     pub fn format(self, pattern: &str) -> String {
         let hour = (self.hour + 11) % 12 + 1;
         let half = if self.hour < 12 { "am" } else { "pm" };
-        let (month, weekday) = (MONTHS[self.month as usize - 1], DAYS[self.weekday()]);
+        let (month, weekday) = (Self::MONTHS[self.month as usize - 1], Self::DAYS[self.weekday()]);
         let ending = match self.day {
             11..=13 => "th",
             day => ["th", "st", "nd", "rd"].get(day as usize % 10).copied().unwrap_or("th"),

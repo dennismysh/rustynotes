@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use rustynotes_common::due;
+
 use crate::editor::{EditKind, Pos, Rich, Selection};
 use crate::inline::{Format, Inline, Link, LinkStyle, Marks, Raw, Run};
 use crate::lists::ListKind;
@@ -51,6 +53,10 @@ impl Rich {
         let node = self.leaf(at.leaf).clone();
         let marks = node.text.slice(0..at.at).runs().last().map(|run| run.marks.clone()).unwrap_or_default();
         if !node.kind.has_format() || marks.code || marks.raw.is_some() {
+            return;
+        }
+        if c == ' ' && self.date_shortcut() {
+            self.shortcut = true;
             return;
         }
         let before = node.text.text()[..at.at].to_owned();
@@ -153,6 +159,24 @@ impl Rich {
             node.kind = Kind::code(info);
             node.text = Inline::plain(&text);
         })
+    }
+
+    /// A word like `due:friday` before the cursor becomes the date, in a task that
+    /// isn't done. There can be a space after it.
+    pub(crate) fn date_shortcut(&mut self) -> bool {
+        let at = self.selection.head;
+        let path = self.leaf_path(at.leaf);
+        let in_task = path.len() > 1 && matches!(self.root.at(&path[..path.len() - 1]).kind, Kind::Item { task: Some(false), .. });
+        let Some(today) = self.today.filter(|_| in_task) else { return false };
+        let before = self.leaf(at.leaf).text.text()[..at.at].to_owned();
+        let word = before.strip_suffix(' ').unwrap_or(&before);
+        let Some((start, date)) = due::typed(word, today) else { return false };
+        if self.plain_from(at, start).is_none() {
+            return false;
+        }
+        let marks = self.leaf(at.leaf).text.marks_at(start);
+        let text = Inline::styled(&(date + &before[word.len()..]), marks.clone());
+        self.put_shortcut(at, start, text, marks)
     }
 
     fn inline_shortcut(&mut self, at: Pos, before: &str, c: char) -> bool {

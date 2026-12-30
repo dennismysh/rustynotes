@@ -2,13 +2,13 @@
 
 use std::path::Path;
 
-use rustynotes_common::{NoteTasks, TaskList};
+use rustynotes_common::{NoteTasks, TaskChange, TaskList};
 use rustynotes_rich::tasks;
 
 use crate::fs_ops::{self, FsError};
 use crate::history;
 
-/// Listed in all.
+/// Listed in all, besides those with a due date.
 const MAX_TASKS: usize = 5000;
 
 /// Those in the folder of `templates` are for other notes.
@@ -23,9 +23,14 @@ pub fn list(folders: &[String], templates: Option<&Path>) -> TaskList {
         // A note that can't be read is left out.
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
         let mut tasks = tasks::to_do(&text);
-        list.more += tasks.len().saturating_sub(left);
-        tasks.truncate(left);
-        left -= tasks.len();
+        tasks.retain(|task| {
+            let is_listed = task.due.is_some() || left > 0;
+            if task.due.is_none() {
+                left = left.saturating_sub(1);
+            }
+            list.more += usize::from(!is_listed);
+            is_listed
+        });
         if !tasks.is_empty() {
             list.notes.push(NoteTasks { path: path.display().to_string(), tasks });
         }
@@ -33,10 +38,10 @@ pub fn list(folders: &[String], templates: Option<&Path>) -> TaskList {
     list
 }
 
-/// Tick a task, or untick it. Returns the note and the line of the task, or
-/// `None` if it isn't there any more.
-pub fn set_done(path: &Path, line: usize, source: &str, done: bool) -> Result<Option<(String, usize)>, FsError> {
-    history::edit(path, |note| tasks::set_done(note, line, source, done))
+/// Change a task. Returns the note and the line of the task, or `None` if it
+/// isn't there any more.
+pub fn change(path: &Path, line: usize, source: &str, change: &TaskChange) -> Result<Option<(String, usize)>, FsError> {
+    history::edit(path, |note| tasks::change(note, line, source, change))
 }
 
 #[cfg(test)]
@@ -70,7 +75,10 @@ mod tests {
         write("0.md", &"- [ ] x\n".repeat(MAX_TASKS - 1));
         let found = list(&folders, Some(&templates));
         assert_eq!((found.notes.len(), found.more), (2, 1));
+        write("c.md", "- [ ] y\n- [ ] z due:2026-12-31\n");
+        let found = list(&folders, Some(&templates));
+        assert_eq!((found.notes[2].tasks[0].label.as_str(), found.more), ("z", 2));
         // The folder with all the notes doesn't count.
-        assert_eq!(list(&folders, Some(dir.path())).more, 2);
+        assert_eq!(list(&folders, Some(dir.path())).more, 3);
     }
 }
