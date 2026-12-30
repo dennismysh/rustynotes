@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use leptos::prelude::*;
+use rustynotes_common::TaskChange;
 use rustynotes_rich::outline::Heading;
 use web_sys::HtmlElement;
 
@@ -32,10 +33,10 @@ pub trait NoteView: Sized + 'static {
     /// what is selected.
     fn insert(&self, markdown: &str, at: Option<(f64, f64)>);
 
-    /// Tick or untick the task on a line of the note, where it says `source`.
+    /// Change the task on a line of the note, where it says `source`.
     /// Leaves the cursor and what is in view as they are. Returns whether it is
     /// there.
-    fn set_task_done(&self, line: usize, source: &str, done: bool) -> bool;
+    fn change_task(&self, line: usize, source: &str, change: &TaskChange) -> bool;
 
     /// Put the cursor at the end of the note, in view, for text of its own.
     fn write_at_end(&self);
@@ -74,8 +75,8 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
         insert: Box::new(move |markdown, at| {
             editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.insert(markdown, at)));
         }),
-        set_task_done: Box::new(move |line, source, done| {
-            let set = editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.set_task_done(line, source, done)));
+        change_task: Box::new(move |line, source, change| {
+            let set = editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.change_task(line, source, change)));
             set.flatten().unwrap_or(false)
         }),
         paragraph: Box::new(move || editor.try_with_value(|editor| editor.as_ref().and_then(V::paragraph)).flatten()),

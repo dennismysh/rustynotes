@@ -4,7 +4,8 @@
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
-use crate::append_entry;
+use crate::template::Moment;
+use crate::{append_entry, due};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Capture {
@@ -197,8 +198,21 @@ pub(crate) fn continues_list(note: &str, entry: &str) -> bool {
     list_mark(entry).is_some() && note.lines().next_back().is_some_and(is_item)
 }
 
-/// `text` as a task, or as several if it is a list.
+/// `text`, which was written at `time`, as a task, or as several if it is a list.
+/// A word like `due:friday` in the first line of one becomes the date.
 pub fn as_task(text: &str, time: &str) -> String {
+    let Some(today) = Moment::parse(time) else { return to_task(text, time) };
+    let line = |line: &str| if is_task(line) { due::fill(line, today) } else { line.to_owned() };
+    to_task(text, time).split_inclusive('\n').map(line).collect()
+}
+
+/// Whether `line` starts with a box to tick, and isn't ticked.
+pub fn is_task(line: &str) -> bool {
+    let line = line.trim_start_matches([' ', '\t', '>']);
+    list_mark(line).is_some_and(|mark| line[mark.len()..].trim_start().starts_with("[ ] "))
+}
+
+fn to_task(text: &str, time: &str) -> String {
     let text = text.trim_start();
     if list_mark(text).is_some() {
         let item = |line: &str| match list_mark(line) {
@@ -285,6 +299,8 @@ mod tests {
         assert_eq!(task("Call Ann"), "- [ ] Call Ann\n");
         assert_eq!(task("## Call Ann\n\nabout this:\n- a"), "- [ ] Call Ann\n\n  about this:\n  - a\n");
         assert_eq!(task("- milk\n  - oat\n- [x] eggs\n2. bread"), "- [ ] milk\n  - oat\n- [x] eggs\n2. [ ] bread\n");
+        assert_eq!(task("Call Ann due:tomorrow\ndue:tomorrow"), "- [ ] Call Ann due:2026-12-29\n  due:tomorrow\n");
+        assert_eq!(task("- milk due:1w\n- [x] eggs due:1w"), "- [ ] milk due:2027-01-04\n- [x] eggs due:1w\n");
         assert_eq!(task("[ ] Call Ann"), "- [ ] Call Ann\n");
         assert_eq!(task("#idea to try"), "- [ ] #idea to try\n");
         assert_eq!(task("*Now* call"), "- [ ] *Now* call\n");

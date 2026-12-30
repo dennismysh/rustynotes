@@ -11,7 +11,7 @@ use rustynotes_common::inbox::{Capture, Filed, Inbox, Target, Unfiled};
 use rustynotes_common::template::{DailyInfo, Templates};
 use rustynotes_common::{
     Access,
-    AppConfig, CaptureInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskList, StartNote, Version, WriteOutcome,
+    AppConfig, CaptureInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskChange, TaskList, StartNote, Version, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -242,18 +242,18 @@ pub async fn list_tasks(folders: &[String]) -> Result<TaskList, String> {
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_tasks deser: {e}"))
 }
 
-/// Tick a task in a note that isn't open, or untick it. Returns what the note
+/// Change a task in a note that isn't open. Returns what the note
 /// says now and the line of the task, or `None` if the task isn't there any more.
-pub async fn set_task_done(path: &str, line: usize, source: &str, done: bool) -> Result<Option<(String, usize)>, String> {
+pub async fn change_task(path: &str, line: usize, source: &str, change: &TaskChange) -> Result<Option<(String, usize)>, String> {
     #[derive(Serialize)]
     struct Args<'a> {
         path: &'a str,
         line: usize,
         source: &'a str,
-        done: bool,
+        change: &'a TaskChange,
     }
-    let val = tauri_invoke("set_task_done", &Args { path, line, source, done }).await?;
-    serde_wasm_bindgen::from_value(val).map_err(|e| format!("set_task_done deser: {e}"))
+    let val = tauri_invoke("change_task", &Args { path, line, source, change }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("change_task deser: {e}"))
 }
 
 /// Watch these folders, and no others.

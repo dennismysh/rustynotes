@@ -7,7 +7,7 @@ use crate::markdown_parser::Link;
 use crate::note_links;
 use crate::search;
 use crate::tasks;
-use rustynotes_common::{ChangedBy, FolderNotes, NoteMatches, OpenedNote, SearchResults, TaskList, Version, WriteOutcome};
+use rustynotes_common::{ChangedBy, FolderNotes, NoteMatches, OpenedNote, SearchResults, TaskChange, TaskList, Version, WriteOutcome};
 use std::path::Path;
 use tauri::{Emitter, Manager};
 
@@ -56,18 +56,17 @@ pub fn list_tasks(folders: Vec<String>, state: tauri::State<super::config::Confi
     tasks::list(&folders, crate::daily::templates_folder(&config).as_deref())
 }
 
-/// Tick the task that is on `line` of a note, where it says `source`, or untick
-/// it. Returns what the note says now, and the line of the task, unless the task
+/// Change the task that is on `line` of a note, where it says `source`. Returns what the note says now, and the line of the task, unless the task
 /// isn't there any more.
 #[tauri::command(async)]
-pub fn set_task_done(
+pub fn change_task(
     window: tauri::WebviewWindow,
     path: String,
     line: usize,
     source: String,
-    done: bool,
+    change: TaskChange,
 ) -> Result<Option<(String, usize)>, CommandError> {
-    let changed = tasks::set_done(Path::new(&path), line, &source, done)?;
+    let changed = tasks::change(Path::new(&path), line, &source, &change)?;
     if let Some((content, _)) = &changed {
         tell_other_windows(&window, &path, content);
     }

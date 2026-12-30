@@ -228,7 +228,7 @@ impl View {
         match event.input_type().as_str() {
             "historyUndo" => self.edit(|editor| { editor.undo(); }),
             "historyRedo" => self.edit(|editor| { editor.redo(); }),
-            "insertParagraph" | "insertLineBreak" if !event.is_composing() => self.edit(|editor| editor.newline()),
+            "insertParagraph" | "insertLineBreak" if !event.is_composing() => self.new_line(),
             _ => return,
         }
         event.prevent_default();
@@ -265,6 +265,9 @@ impl View {
             state.mirror.text = value;
             state.mirror.from = caret;
             state.mirror.to = caret;
+            if text == " " && typed == Some((0, 0)) {
+                state.date_word(1);
+            }
             if state.composing.is_none() {
                 self.suggest(state);
             }

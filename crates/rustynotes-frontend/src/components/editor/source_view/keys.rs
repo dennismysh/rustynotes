@@ -118,7 +118,10 @@ impl View {
             "Ctrl+o" => edit(&Editor::split_line),
             "Ctrl+t" => edit(&Editor::transpose),
 
-            "Enter" => edit(&Editor::newline),
+            "Enter" => {
+                self.new_line();
+                true
+            }
             "Mod+Enter" => edit(&Editor::insert_line_below),
             "Backspace" => {
                 self.act(Scroll::ToCursor, |state| {

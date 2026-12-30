@@ -86,6 +86,9 @@ impl Rich {
     // ---- Enter ----
 
     pub fn split(&mut self) -> bool {
+        if self.selection.is_empty() {
+            self.date_shortcut();
+        }
         let at = self.selection.from();
         let node = self.leaf(at.leaf).clone();
         if self.selection.is_empty() && self.code_shortcut() {

@@ -1,5 +1,7 @@
 use std::rc::Rc;
 
+use rustynotes_common::TaskChange;
+
 use crate::inline::{Format, Raw, BREAK};
 use crate::lists::ListKind;
 use crate::node::{Kind, Node};
@@ -708,8 +710,8 @@ fn ticks_a_task_by_its_line_and_keeps_the_rest() {
     let mut rich = Rich::new(note);
     let cursor = Selection::cursor(Pos::new(2, 3));
     rich.select(cursor);
-    assert!(!rich.set_task_done(3, "* [ ] a", false));
-    assert!(rich.set_task_done(3, "* [ ] b __c__", true));
+    assert!(!rich.change_task(3, "* [ ] a", &TaskChange::Done(false)));
+    assert!(rich.change_task(3, "* [ ] b __c__", &TaskChange::Done(true)));
     assert_eq!(rich.note(), note.replace("[ ] b", "[x] b"));
     assert_eq!(rich.selection(), cursor);
     rich.undo();
@@ -717,5 +719,28 @@ fn ticks_a_task_by_its_line_and_keeps_the_rest() {
     let mut rich = Rich::new("- [ ] a\n");
     select(&mut rich, "a", "a");
     rich.toggle_list(ListKind::Numbers);
-    assert!(!rich.set_task_done(0, "- [ ] a", true), "it reads differently now");
+    assert!(!rich.change_task(0, "- [ ] a", &TaskChange::Done(true)), "it reads differently now");
+}
+
+#[test]
+fn a_day_becomes_a_date_in_a_task() {
+    let typed = |note: &str, text: &str| {
+        let mut rich = Rich::new(note);
+        rich.today = rustynotes_common::template::Moment::on("2026-12-30");
+        rich.select(Selection::cursor(Pos::new(0, 100)));
+        for c in text.chars() {
+            if c == '\n' { rich.split() } else { rich.insert_text(&c.to_string()) };
+        }
+        rich
+    };
+    let mut rich = typed("- [ ] Call\n", " due:friday now");
+    assert_eq!(rich.note(), "- [ ] Call due:2027-01-01 now\n");
+    rich.undo();
+    rich.undo();
+    assert_eq!(rich.note(), "- [ ] Call due:friday \n".replace(" \n", "\n"));
+    let rich = typed("- [ ] Call\n", " due:fri\nAnn");
+    assert_eq!(rich.note(), "- [ ] Call due:2027-01-01\n- [ ] Ann\n");
+    assert_eq!(typed("Call\n", " due:fri now").note(), "Call due:fri now\n");
+    assert_eq!(typed("- [x] Call\n", " due:fri now").note(), "- [x] Call due:fri now\n");
+    assert_eq!(typed("- [ ] Call\n", " due:soon now").note(), "- [ ] Call due:soon now\n");
 }

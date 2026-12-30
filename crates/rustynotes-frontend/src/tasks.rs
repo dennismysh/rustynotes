@@ -1,30 +1,66 @@
 //! The unticked tasks in all the notes of the folders that are shown. A tick goes straight
-//! into the note it is in.
+//! into the note it is in, and so does the day that one is due.
 
 use std::collections::BTreeMap;
 
-use gloo_timers::callback::Timeout;
+use gloo_storage::{LocalStorage as Stored, Storage};
+use gloo_timers::callback::{Interval, Timeout};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use rustynotes_common::folders::{is_inside, place};
-use rustynotes_common::{NoteTasks, Task};
-use rustynotes_rich::tasks::{set_done, to_do};
+use rustynotes_common::template::Moment;
+use rustynotes_common::{NoteTasks, Task, TaskChange};
+use rustynotes_rich::tasks::{self as in_note, to_do};
 
 use crate::components::navigation::notes_at;
 use crate::components::note_panel::{self, Side};
 use crate::export::notice;
 use crate::state::AppState;
 use crate::tauri_ipc::{self, is_mac};
-use crate::{review, save};
+use crate::{daily, review, save};
 
 /// How long to wait for more changes on disk before reading the notes again.
 const PAUSE_MS: u32 = 300;
 
+/// How often to see whether it is another day.
+const DAY_CHECK_MS: u32 = 30_000;
+
 pub const SEARCH_ID: &str = "task-search";
+const ONLY_DUE_KEY: &str = "tasks-only-due";
 
 /// The keys for it, as this system writes them.
 pub fn shortcut() -> &'static str {
     if is_mac() { "\u{2325}\u{2318}T" } else { "Ctrl+Alt+T" }
+}
+
+/// The keys for those that are due.
+pub fn due_shortcut() -> &'static str {
+    if is_mac() { "\u{2325}\u{21e7}\u{2318}T" } else { "Ctrl+Alt+Shift+T" }
+}
+
+/// Whether the list showed only what is due when the app was last used.
+pub fn was_only_due() -> bool {
+    Stored::get(ONLY_DUE_KEY).unwrap_or(false)
+}
+
+pub fn set_only_due(state: &AppState, only_due: bool) {
+    state.only_due.set(only_due);
+    if let Err(e) = Stored::set(ONLY_DUE_KEY, only_due) {
+        web_sys::console::error_1(&format!("remember which tasks to show: {e}").into());
+    }
+}
+
+/// Show the tasks that are due, or close the list if it shows them.
+pub fn toggle_due(state: &AppState) {
+    if !untrack(|| state.has_folder()) {
+        return;
+    }
+    let is_shown = untrack(|| note_panel::is_shown(state, Side::Tasks));
+    let was_only_due = state.only_due.get_untracked();
+    set_only_due(state, true);
+    if !is_shown || was_only_due {
+        toggle(state);
+    }
 }
 
 /// Follow the menu and the disk. Only for the window with the file list.
@@ -32,6 +68,7 @@ pub fn init(state: &AppState) {
     let state = *state;
     tauri_ipc::listen_file_changed(move |_| reload(&state));
     tauri_ipc::listen_window_event("menu:tasks", move || toggle(&state));
+    tauri_ipc::listen_window_event("menu:due", move || toggle_due(&state));
 }
 
 fn reload(state: &AppState) {
@@ -84,6 +121,7 @@ pub struct List {
     latest: StoredValue<u32>,
     /// Every task to show, by note.
     pub notes: Memo<Vec<NoteTasks>>,
+    pub today: RwSignal<Moment>,
 }
 
 /// Whether two are the same task in the same note.
@@ -153,7 +191,16 @@ impl List {
                 done.update(|done| done.retain(|done| !is_to_do(done)));
             }
         });
-        let list = Self { disk, more: RwSignal::new(0), done, latest: StoredValue::new(0), notes };
+        let today = RwSignal::new(daily::moment());
+        let check = move || {
+            let now = daily::moment();
+            if today.try_with_untracked(|today| today.days_until(now) != 0) == Some(true) {
+                today.set(now);
+            }
+        };
+        // It goes with the list.
+        StoredValue::new_local(Interval::new(DAY_CHECK_MS, check));
+        let list = Self { disk, more: RwSignal::new(0), done, latest: StoredValue::new(0), notes, today };
         list.follow(&state);
         list
     }
@@ -212,8 +259,12 @@ impl List {
         self.done.with(|done| done.iter().any(|done| done.row == *row))
     }
 
-    /// How many tasks are left to do.
-    pub fn count(self) -> usize {
+    /// How many tasks are left to do, or are due.
+    pub fn count(self, only_due: bool) -> usize {
+        if only_due {
+            let rows = self.notes.with(|notes| due_by(notes, self.today.get()));
+            return rows.iter().filter(|row| !self.is_done(row)).count();
+        }
         let shown: usize = self.notes.with(|notes| notes.iter().map(|note| note.tasks.len()).sum());
         shown - self.done.with(Vec::len).min(shown) + self.more.get()
     }
@@ -233,20 +284,7 @@ impl List {
         let done = was_done.is_none();
         let source = was_done.unwrap_or_else(|| row.task.source.clone());
         spawn_local(async move {
-            let (note, line) = match change(&state, &row, &source, done).await {
-                Ok(Some(changed)) => changed,
-                Ok(None) => {
-                    self.done.try_update(|all| all.retain(|done| done.row != row));
-                    reload(&state);
-                    state.notice.set(Some(notice("This task was changed or removed", "The list shows what is in your notes now")));
-                    return;
-                }
-                Err(e) => {
-                    state.notice.set(Some(notice("Could not change the note", &e)));
-                    return;
-                }
-            };
-            self.skip_reads();
+            let Some((note, line)) = self.change(&state, &row, &source, TaskChange::Done(done)).await else { return };
             self.disk.try_update(|disk| {
                 let Some(notes) = disk else { return };
                 if let Some(note) = notes.iter_mut().find(|note| note.path == row.path) {
@@ -269,14 +307,63 @@ impl List {
             reload(&state);
         });
     }
+
+    /// Set the day that a task is due, as in `2026-12-31`, or none. `then` runs
+    /// when the list shows it.
+    pub fn set_due(self, state: &AppState, row: Row, due: Option<String>, then: impl FnOnce() + 'static) {
+        let state = *state;
+        spawn_local(async move {
+            if let Some((note, _)) = self.change(&state, &row, &row.task.source, TaskChange::Due(due)).await {
+                self.disk.try_update(|disk| {
+                    if let Some(own) = disk.iter_mut().flatten().find(|own| own.path == row.path) {
+                        own.tasks = to_do(&note);
+                    }
+                });
+                reload(&state);
+            }
+            then();
+        });
+    }
+
+    /// Change a task in its note. If that can't be done, the person is told why.
+    async fn change(self, state: &AppState, row: &Row, source: &str, to: TaskChange) -> Option<(String, usize)> {
+        match change(state, row, source, &to).await {
+            Ok(Some(changed)) => {
+                self.skip_reads();
+                Some(changed)
+            }
+            Ok(None) => {
+                self.done.try_update(|all| all.retain(|done| done.row != *row));
+                reload(state);
+                state.notice.set(Some(notice("This task was changed or removed", "The list shows what is in your notes now")));
+                None
+            }
+            Err(e) => {
+                state.notice.set(Some(notice("Could not change the note", &e)));
+                None
+            }
+        }
+    }
 }
 
-/// Tick or untick a task where its note is: in the editor, in a tab, or only on
+/// The tasks that are due on `today` or were before, the earliest first.
+pub fn due_by(notes: &[NoteTasks], today: Moment) -> Vec<Row> {
+    let today = today.date();
+    let of_note = |note: &NoteTasks| {
+        let due = note.tasks.iter().filter(|task| task.due.as_ref().is_some_and(|due| *due <= today));
+        due.map(|task| Row { path: note.path.clone(), task: task.clone() }).collect::<Vec<_>>()
+    };
+    let mut rows: Vec<Row> = notes.iter().flat_map(of_note).collect();
+    rows.sort_by(|a, b| a.task.due.cmp(&b.task.due));
+    rows
+}
+
+/// Change a task where its note is: in the editor, in a tab, or only on
 /// disk. Returns the note and the line of the task, or `None` if it has gone.
-async fn change(state: &AppState, row: &Row, source: &str, done: bool) -> Result<Option<(String, usize)>, String> {
+async fn change(state: &AppState, row: &Row, source: &str, to: &TaskChange) -> Result<Option<(String, usize)>, String> {
     let (path, line) = (&row.path, row.task.line);
     if state.active_file_path.with_untracked(|open| open.as_ref() == Some(path)) {
-        let Some(changed) = state.active_file_content.with_untracked(|note| set_done(note, line, source, done)) else {
+        let Some(changed) = state.active_file_content.with_untracked(|note| in_note::change(note, line, source, to)) else {
             return Ok(None);
         };
         let reviewing = review::is_open(state);
@@ -284,7 +371,7 @@ async fn change(state: &AppState, row: &Row, source: &str, done: bool) -> Result
         let saves = !state.is_dirty.get_untracked();
         // In the editor, so that it keeps its place and can undo it.
         let on_screen = state.editor.get_value();
-        let is_set = on_screen.is_some_and(|editor| (editor.set_task_done)(line, source, done));
+        let is_set = on_screen.is_some_and(|editor| (editor.change_task)(line, source, to));
         if !is_set {
             state.active_file_content.set(changed.0.clone());
             state.is_dirty.set(true);
@@ -308,7 +395,7 @@ async fn change(state: &AppState, row: &Row, source: &str, done: bool) -> Result
         Some((tab.id, tab.draft.as_ref()?.content.clone()))
     });
     if let Some((id, note)) = draft {
-        let changed = set_done(&note, line, source, done);
+        let changed = in_note::change(&note, line, source, to);
         if let Some((note, _)) = &changed {
             state.tabs.update(|tabs| {
                 let tab = tabs.list.iter_mut().find(|tab| tab.id == id);
@@ -319,7 +406,7 @@ async fn change(state: &AppState, row: &Row, source: &str, done: bool) -> Result
         }
         return Ok(changed);
     }
-    let changed = tauri_ipc::set_task_done(path, line, source, done).await?;
+    let changed = tauri_ipc::change_task(path, line, source, to).await?;
     if let Some((note, _)) = &changed {
         review::edited(state, path, note);
     }
@@ -350,7 +437,7 @@ mod tests {
     const FOLDERS: [String; 0] = [];
 
     fn task(line: usize, label: &str) -> Task {
-        Task { line, source: format!("- [ ] {label}"), label: label.into(), depth: 0 }
+        Task { line, source: format!("- [ ] {label}"), label: label.into(), depth: 0, due: None }
     }
 
     fn note(path: &str, tasks: &[(usize, &str)]) -> NoteTasks {
@@ -385,6 +472,15 @@ mod tests {
         let merged = merged(&folders, &disk, Vec::new(), &[]);
         assert_eq!(merged.iter().map(|note| note.path.as_str()).collect::<Vec<_>>(), ["/w/x/b.md", "/h/a.md"]);
         assert_eq!(search(&disk, "w", &folders).len(), 1, "the name of the folder counts");
+    }
+
+    #[test]
+    fn finds_what_is_due() {
+        let due = |line: usize, date: &str| Task { due: Some(date.into()), ..task(line, date) };
+        let a = NoteTasks { path: "a".into(), tasks: vec![due(0, "2026-12-30"), due(1, "2026-12-31"), task(2, "x")] };
+        let b = NoteTasks { path: "b".into(), tasks: vec![due(0, "2026-12-30"), due(1, "2025-12-31")] };
+        let found = due_by(&[a, b], Moment::on("2026-12-30").unwrap());
+        assert_eq!(found.iter().map(|row| (row.path.as_str(), row.task.line)).collect::<Vec<_>>(), [("b", 1), ("a", 0), ("b", 0)]);
     }
 
     #[test]

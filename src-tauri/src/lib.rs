@@ -165,7 +165,7 @@ pub fn run() {
             commands::fs::notes_linking_to,
             commands::fs::search_notes,
             commands::fs::list_tasks,
-            commands::fs::set_task_done,
+            commands::fs::change_task,
             commands::fs::save_image,
             commands::fs::add_image,
             commands::config::get_config,
