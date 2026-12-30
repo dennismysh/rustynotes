@@ -243,7 +243,9 @@ fn note(config: &AppConfig) -> Option<PathBuf> {
     if !config.capture_note.is_empty() {
         return Some(PathBuf::from(&config.capture_note));
     }
-    let folder = config.recent_folders.iter().map(Path::new).find(|folder| folder.is_dir())?;
+    let open = config.open_folders();
+    let folders = open.iter().map(|folder| &folder.path).chain(&config.recent_folders);
+    let folder = folders.map(Path::new).find(|folder| folder.is_dir())?;
     // By the name that it has in the list of notes, as a Mac takes `inbox.md`
     // for the same file.
     let names = fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.file_name());
@@ -267,9 +269,10 @@ fn add(path: &Path, text: &str, time: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rustynotes_common::OpenFolder;
 
     #[test]
-    fn saves_to_the_inbox_of_the_last_folder_unless_told_otherwise() {
+    fn saves_to_the_inbox_of_the_first_folder_unless_told_otherwise() {
         let dir = tempfile::tempdir().unwrap();
         let folder = dir.path().to_str().unwrap().to_owned();
         let mut config = AppConfig::default();
@@ -277,6 +280,12 @@ mod tests {
         config.recent_folders = vec![format!("{folder}/gone"), folder];
         assert_eq!(note(&config), Some(dir.path().join("Inbox.md")));
         fs::write(dir.path().join("inbox.md"), "").unwrap();
+        assert_eq!(note(&config), Some(dir.path().join("inbox.md")));
+        // Adding a folder doesn't move the inbox.
+        let other = dir.path().join("other");
+        fs::create_dir(&other).unwrap();
+        config.folders = [dir.path(), &other].map(|path| OpenFolder::new(path.to_str().unwrap())).into();
+        config.recent_folders = vec![other.to_str().unwrap().to_owned()];
         assert_eq!(note(&config), Some(dir.path().join("inbox.md")));
         config.capture_note = "/notes/Ideas.md".into();
         assert_eq!(note(&config), Some(PathBuf::from("/notes/Ideas.md")));

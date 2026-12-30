@@ -55,8 +55,8 @@ pub fn follow(state: &AppState, href: String, is_wikilink: bool) {
             state.place.set(heading_place(&from.unwrap_or_default(), &note, &heading));
             return;
         }
-        let folder = state.current_folder.get_untracked();
-        match tauri_ipc::find_linked_note(from.as_deref(), folder.as_deref(), &target, is_wikilink).await {
+        let folders = untrack(|| state.link_folders());
+        match tauri_ipc::find_linked_note(from.as_deref(), &folders, &target, is_wikilink).await {
             Ok(Some(path)) => {
                 let is_open = from.as_deref() == Some(&path);
                 let note = match () {
@@ -165,6 +165,17 @@ mod tests {
         assert_eq!(names, ["x/Index", "Big plan", "Index", "Plan"]);
         assert_eq!(ranked(names.clone(), "pl"), ["Plan", "Big plan"]);
         assert_eq!(ranked(names, "ind"), ["Index", "x/Index"]);
+    }
+
+    #[test]
+    fn suggests_names_that_tell_folders_apart() {
+        let root = |name: &str| FileNode {
+            name: name.into(),
+            path: format!("/{name}"),
+            is_dir: true,
+            children: Some(vec![FileNode { name: "Index.md".into(), path: format!("/{name}/Index.md"), is_dir: false, children: None }]),
+        };
+        assert_eq!(names(&[root("Work"), root("Home")], None), ["Work/Index", "Home/Index"]);
     }
 
     #[test]

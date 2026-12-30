@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use rustynotes_common::NoteMatches;
+use rustynotes_common::{folders, NoteMatches};
 
 use crate::components::resizer::{Pane, Resizer};
 use crate::save;
@@ -26,14 +26,17 @@ pub fn Backlinks() -> impl IntoView {
     // of files being read again.
     Effect::new(move |before: Option<Option<String>>| {
         state.file_tree.track();
-        let (path, folder) = (state.active_file_path.get(), state.current_folder.get());
+        let (path, folders) = (state.active_file_path.get(), state.link_folders());
         if before.is_some_and(|before| before != path) {
             found.set(Vec::new());
         }
-        if let (Some(note), Some(folder)) = (path.clone(), folder) {
+        if let Some(note) = path.clone().filter(|_| !folders.is_empty()) {
             spawn_local(async move {
-                match tauri_ipc::notes_linking_to(&note, &folder).await {
-                    Ok(notes) if state.active_file_path.get_untracked().as_ref() == Some(&note) => {
+                match tauri_ipc::notes_linking_to(&note, &folders).await {
+                    Ok(mut notes) if state.active_file_path.get_untracked().as_ref() == Some(&note) => {
+                        // Links count as they lead with the hidden folders too, but
+                        // what is in those stays out of sight.
+                        notes.retain(|note| !state.folders.with_untracked(|open| folders::holding(open, &note.path).is_some_and(|f| f.hidden)));
                         if found.try_with_untracked(|old| *old != notes).unwrap_or(false) {
                             found.set(notes);
                         }

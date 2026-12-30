@@ -5,6 +5,7 @@ use super::file_list::{move_cursor, on_note_opened, pick_at, row_at, row_id, Fil
 use super::filter::{empty_message, is_filtering, FilterBox};
 use super::found::{follow_search, open_row, text_search};
 use super::tree::{matching_rows, tree_rows, Query, Row};
+use crate::components::folder_menu::HiddenFolders;
 use crate::state::use_app_state;
 
 #[component]
@@ -15,7 +16,7 @@ pub fn Sidebar() -> impl IntoView {
     let cursor: RwSignal<Option<String>> = RwSignal::new(None);
 
     let filtering = is_filtering(&state);
-    let in_notes = text_search(&state, search_query.into(), state.current_folder.into());
+    let in_notes = text_search(&state, search_query.into(), Signal::derive(move || state.shown_folders()));
     let by_name = Memo::new(move |_| {
         let query = search_query.with(|q| Query::new(q));
         state.file_tree.with(|tree| {
@@ -119,6 +120,7 @@ pub fn Sidebar() -> impl IntoView {
                     <FileList rows cursor item_role="treeitem" activate=Callback::new(activate) />
                 </div>
             </Show>
+            <HiddenFolders />
         </div>
     }
 }

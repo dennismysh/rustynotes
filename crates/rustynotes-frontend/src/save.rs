@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::{context_tray, history, review, tasks};
+use crate::{context_tray, folders, history, review, tasks};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -207,7 +207,7 @@ fn init_external_change_reload(state: &AppState) {
     tauri_ipc::listen_file_changed(move |paths| reload_if_changed(&state, &paths));
     tauri_ipc::listen_note_saved(move |path, content| review::saved_in_other_window(&state, &path, content));
 
-    // Only the open folder is watched, and a file can be from anywhere.
+    // Only the open folders are watched, and a file can be from anywhere.
     let look = Closure::<dyn Fn()>::new(move || {
         if let Some(path) = state.active_file_path.get_untracked() {
             reload_if_changed(&state, &[path]);
@@ -338,7 +338,7 @@ fn init_keyboard_shortcuts(state: &AppState) {
             }
             "f" if !ke.alt_key() && find_bar::open(&state) => ke.prevent_default(),
             // Search: only meaningful with a folder open.
-            "k" if state.current_folder.get_untracked().is_some() => {
+            "k" if untrack(|| state.has_folder()) => {
                 ke.prevent_default();
                 open_file_filter(&state);
             }
@@ -813,7 +813,7 @@ fn load_file(state: &AppState, path: String, to: Load) {
 
 /// Pick up a change another program made to the open file. With unsaved edits
 /// the note stays as it is, and `ReviewBar` offers to go through the changes.
-fn reload_if_changed(state: &AppState, paths: &[String]) {
+pub fn reload_if_changed(state: &AppState, paths: &[String]) {
     let Some(path) = state.active_file_path.get_untracked() else {
         return;
     };
@@ -861,45 +861,16 @@ fn reload_if_changed(state: &AppState, paths: &[String]) {
     });
 }
 
-/// Read the list of notes in the current folder.
-async fn load_tree(state: &AppState) {
-    let Some(folder) = state.current_folder.get_untracked() else { return };
-    let read = state.tree_reads.get_untracked() + 1;
-    state.tree_reads.set(read);
-    let result = tauri_ipc::list_directory(&folder).await;
-    if state.tree_reads.get_untracked() != read {
-        return;
-    }
-    match result {
-        // Most changes on disk leave the list as it is: don't redraw for those.
-        Ok(tree) if state.file_tree.with_untracked(|old| *old == tree) => {}
-        Ok(tree) => state.file_tree.set(tree),
-        Err(e) => {
-            web_sys::console::error_1(&format!("list_directory failed: {e}").into());
-        }
-    }
-    state.tree_loaded.set(true);
-}
-
-/// Keep the list of notes up to date with the disk.
-pub fn init_tree_refresh(state: &AppState) {
-    let state = *state;
-    tauri_ipc::listen_window_event("tree-changed", move || {
-        leptos::task::spawn_local(async move { load_tree(&state).await });
-    });
-}
-
-/// Show the last folder and note as they were when the app was last used.
-/// `open_folder` then brings both up to date.
+/// Show the last folders and note as they were when the app was last used.
+/// `folders::start` then brings both up to date.
 pub fn show_remembered(state: &AppState, start: StartInfo) {
-    let folder = start.config.recent_folders.first().cloned();
-    if let Some(list) = start.list.filter(|list| folder.as_ref() == Some(&list.folder)) {
-        state.current_folder.set(folder.clone());
-        state.file_tree.set(list.notes);
-        state.tree_loaded.set(true);
+    let open = start.config.open_folders();
+    let mut lists = start.lists;
+    lists.retain(|list| open.iter().any(|folder| folder.path == list.folder));
+    if start.note.is_some() || !lists.is_empty() {
+        folders::show_remembered(state, open, lists);
     }
     if let Some(note) = start.note {
-        state.current_folder.set(folder);
         state.tabs.set(Tabs::remembered(note.tabs, &note.path));
         show_document(state, note.path, note.content, note.before);
     }
@@ -918,35 +889,4 @@ pub fn init_remember_note(state: &AppState) {
             });
         }
     });
-}
-
-/// Open a folder: set it as current, load file tree, watch for changes,
-/// and persist it to recent_folders in the config.
-pub async fn open_folder(state: &AppState, folder: String) {
-    if state.current_folder.with_untracked(|f| f.as_ref() != Some(&folder)) {
-        state.tree_loaded.set(false);
-        state.file_tree.set(Vec::new());
-        state.expanded_folders.set(Default::default());
-        state.current_folder.set(Some(folder.clone()));
-    }
-    // Watch first, so that no change can slip in between.
-    if let Err(e) = tauri_ipc::watch_folder(&folder).await {
-        web_sys::console::error_1(&format!("watch_folder failed: {e}").into());
-    }
-    // The open note may have changed before that, on a start.
-    if let Some(note) = state.active_file_path.get_untracked() {
-        reload_if_changed(state, &[note]);
-    }
-    load_tree(state).await;
-    // Persist to recent_folders
-    if let Some(mut config) = state.app_config.get_untracked() {
-        // Nothing to save when it was the last one already, as on every start.
-        if config.recent_folders.first() == Some(&folder) {
-            return;
-        }
-        config.recent_folders.retain(|f| f != &folder);
-        config.recent_folders.insert(0, folder);
-        config.recent_folders.truncate(10);
-        let _ = tauri_ipc::save_config_cmd(config).await;
-    }
 }

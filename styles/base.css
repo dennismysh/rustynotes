@@ -595,7 +595,17 @@ body, #root, main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tasks-note:first-child { padding-top: 2px; }
+.tasks-note:first-child, .tasks-folder + .tasks-note { padding-top: 2px; }
+.tasks-folder {
+  padding: 14px 16px 2px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tasks-folder:first-child { padding-top: 2px; }
 .todo { display: flex; align-items: flex-start; padding: 0 10px 0 calc(12px + var(--depth) * 18px); }
 .todo:hover, .todo:focus-within { background: var(--bg-tertiary); }
 /* The box is small, so there is more to click around it. */
@@ -639,7 +649,7 @@ body, #root, main {
   cursor: pointer;
   opacity: 0;
 }
-.location + .pick { margin-left: 0; }
+.location + .pick, .pick + .pick { margin-left: 0; }
 .pick .icon { width: 14px; height: 14px; }
 .pick:hover { background: var(--surface); }
 :is(.tree-item, .miller-item):is(:hover, .cursor, :focus-visible) .pick, .pick.on { opacity: 1; }
@@ -745,6 +755,7 @@ body, #root, main {
 .tree-item .icon { color: var(--text-muted); }
 .tree-item.active .icon { color: var(--accent); }
 .tree-item.folder.open > .icon { transform: rotate(90deg); }
+:is(.tree-item, .miller-item).root .name { font-weight: 600; }
 .tree-item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-item.found-line { color: var(--text-secondary); font-size: 12px; }
 .tree-item mark {
@@ -777,6 +788,22 @@ body, #root, main {
   font-size: 12px;
   font-weight: 400;
 }
+
+.hidden-folders {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text-muted);
+  font: 12px/1.5 var(--font-body);
+  cursor: pointer;
+}
+.hidden-folders:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.hidden-folders .icon { width: 14px; height: 14px; }
 
 /* ===== Text Column ===== */
 /* One column for Source, Rich, Split and Preview, so that the text stays in
@@ -1837,6 +1864,26 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   background: var(--border);
   margin: 4px 0;
 }
+.folder-menu { right: auto; left: 0; min-width: 240px; max-width: 360px; }
+.folder-row { display: flex; align-items: center; border-radius: 4px; }
+.folder-row:hover { background: var(--surface-hover); }
+.overflow-menu .folder-item { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; }
+.folder-item .folder-check { display: flex; flex: none; width: 14px; }
+.folder-item .icon, .folder-remove .icon { width: 14px; height: 14px; }
+.folder-item .folder-name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.folder-item.off .folder-name { color: var(--text-muted); }
+.folder-remove {
+  display: flex;
+  flex: none;
+  margin-right: 4px;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.folder-remove:hover { background: var(--surface); color: var(--text-primary); }
 .empty-state-actions {
   display: flex;
   gap: 10px;

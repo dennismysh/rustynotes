@@ -3,6 +3,8 @@ use tauri::{
     AppHandle, Emitter, EventTarget, Manager, Runtime, WebviewWindow,
 };
 
+use rustynotes_common::folders;
+
 use crate::commands::config::ConfigState;
 use crate::commands::window_mgmt::push_recent;
 
@@ -118,6 +120,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .accelerator("CmdOrCtrl+Shift+O")
                 .build(app)?,
         )
+        .item(&MenuItemBuilder::with_id("file.add-folder", "Add Folder…").build(app)?)
         .separator()
         // Without its keys, which work in every app.
         .item(&MenuItemBuilder::with_id("file.capture", "Quick Capture").build(app)?)
@@ -273,7 +276,11 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
             if let Some(folder) = folder {
                 if !crate::has_windows(app) {
                     let config_state = app.state::<ConfigState>();
-                    push_recent(&mut config_state.config.lock().unwrap().recent_folders, folder, 10);
+                    {
+                        let mut config = config_state.config.lock().unwrap();
+                        config.folders = folders::open(&config.open_folders(), &folder);
+                        push_recent(&mut config.recent_folders, folder, 10);
+                    }
                     crate::show_main_if_none(app);
                     return;
                 }
@@ -287,7 +294,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
     }
 
     // The app may still be there for quick capture only.
-    if matches!(id, "file.new" | "file.new-tab" | "file.open-folder") && !crate::has_windows(app) {
+    if matches!(id, "file.new" | "file.new-tab" | "file.open-folder" | "file.add-folder") && !crate::has_windows(app) {
         crate::show_main_if_none(app);
         return;
     }
@@ -302,6 +309,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "file.open-folder" => {
             let _ = app.emit("menu:open-folder", ());
+        }
+        "file.add-folder" => {
+            let _ = app.emit("menu:add-folder", ());
         }
         "file.new-tab" => {
             emit_to_focused(app, "menu:new-tab");

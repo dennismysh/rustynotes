@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use leptos::prelude::*;
-use rustynotes_common::{AppConfig, EditorMode, FileNode, NavMode};
+use rustynotes_common::{folders, AppConfig, EditorMode, FileNode, FolderNotes, NavMode, OpenFolder};
 use rustynotes_rich::outline::Heading;
 
 use crate::changes::Known;
@@ -77,11 +77,17 @@ pub struct OnScreen {
 // Every field is a signal handle, so copies refer to the same state.
 #[derive(Clone, Copy)]
 pub struct AppState {
-    pub current_folder: RwSignal<Option<String>>,
-    /// Every note in the current folder. The backend reports changes on disk,
+    /// Change them with `folders`.
+    pub folders: RwSignal<Vec<OpenFolder>>,
+    /// The notes in each folder that is shown.
+    pub folder_lists: RwSignal<Vec<FolderNotes>>,
+    /// Whether the menu with the open folders is there.
+    pub folder_menu: RwSignal<bool>,
+    /// Every note in the folders that are shown. If several are open, each is an
+    /// entry at the top. The backend reports changes on disk,
     /// so this is what to list files from.
     pub file_tree: RwSignal<Vec<FileNode>>,
-    /// Whether `file_tree` has been read for the current folder.
+    /// Whether `file_tree` has been read.
     pub tree_loaded: RwSignal<bool>,
     /// Counts the reads of the tree, so that only the latest one is used.
     pub tree_reads: RwSignal<u32>,
@@ -153,7 +159,9 @@ pub struct AppState {
 impl AppState {
     pub fn new() -> Self {
         Self {
-            current_folder: RwSignal::new(None),
+            folders: RwSignal::new(Vec::new()),
+            folder_lists: RwSignal::new(Vec::new()),
+            folder_menu: RwSignal::new(false),
             file_tree: RwSignal::new(Vec::new()),
             tree_loaded: RwSignal::new(false),
             tree_reads: RwSignal::new(0),
@@ -191,6 +199,43 @@ impl AppState {
             notice: RwSignal::new(None),
             editor: StoredValue::new_local(None),
         }
+    }
+
+    pub fn has_folder(&self) -> bool {
+        self.folders.with(|open| !open.is_empty())
+    }
+
+    /// Hidden ones count too.
+    pub fn has_several_folders(&self) -> bool {
+        self.folders.with(|open| open.len() > 1)
+    }
+
+    /// The paths of all open folders.
+    pub fn folder_paths(&self) -> Vec<String> {
+        self.folders.with(|open| open.iter().map(|folder| folder.path.clone()).collect())
+    }
+
+    /// The paths of the ones that aren't hidden.
+    pub fn shown_folders(&self) -> Vec<String> {
+        self.folders.with(|open| open.iter().filter(|folder| !folder.hidden).map(|folder| folder.path.clone()).collect())
+    }
+
+    /// Where to look for what a link leads to. A hidden folder comes last.
+    pub fn link_folders(&self) -> Vec<String> {
+        let mut paths = self.shown_folders();
+        self.folders.with(|open| paths.extend(open.iter().filter(|folder| folder.hidden).map(|folder| folder.path.clone())));
+        paths
+    }
+
+    /// The path of the open folder that a note is in.
+    pub fn folder_of(&self, path: &str) -> Option<String> {
+        self.folders.with(|open| folders::holding(open, path).map(|folder| folder.path.clone()))
+    }
+
+    /// Whether this is the path of one of several open folders, which have rows
+    /// of their own in the file lists.
+    pub fn is_open_folder(&self, path: &str) -> bool {
+        self.folders.with(|open| open.len() > 1 && open.iter().any(|folder| folder.path == path))
     }
 
     /// The note to mark in file lists: the one being opened, so that a click

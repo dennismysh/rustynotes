@@ -196,11 +196,11 @@ pub fn search(entries: &[FileNode], query: &Query) -> Vec<Row> {
     found.into_iter().map(|(_, row)| row).collect()
 }
 
-/// The steps from the open folder to a file: the name of each, and the folder
+/// The steps from an open folder to a file: the name of each, and the folder
 /// it stands for, which for the file is the one it is in. Only the file itself,
-/// in the open folder, when it is somewhere else.
+/// in the open folder, when it is somewhere else or `root` is empty.
 pub fn path_steps(root: &str, file: &str) -> Vec<(String, String)> {
-    let inside = file.strip_prefix(root).and_then(|rest| rest.strip_prefix('/'));
+    let inside = file.strip_prefix(root).filter(|_| !root.is_empty()).and_then(|rest| rest.strip_prefix('/'));
     let Some(inside) = inside else {
         let name = file.rsplit('/').next().unwrap_or(file);
         return vec![(name.to_string(), root.to_string())];
@@ -307,6 +307,7 @@ mod tests {
             steps("/n/a/b/c.md"),
             [step("a", "/n/a"), step("b", "/n/a/b"), step("c.md", "/n/a/b")]
         );
+        assert_eq!(path_steps("", "/n/a/b.md"), [step("b.md", "")]);
         assert_eq!(steps("/n2/a/b.md"), [step("b.md", "/n")]);
     }
 }

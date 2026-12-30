@@ -1,4 +1,4 @@
-//! The unticked tasks in the notes of a folder, and ticking one.
+//! The unticked tasks in the notes of the open folders, and ticking one.
 
 use std::path::Path;
 
@@ -11,10 +11,10 @@ use crate::history;
 /// Listed in all.
 const MAX_TASKS: usize = 5000;
 
-pub fn list(folder: &Path) -> TaskList {
+pub fn list(folders: &[String]) -> TaskList {
     let mut list = TaskList::default();
     let mut left = MAX_TASKS;
-    for path in fs_ops::notes_in(folder, usize::MAX) {
+    for path in fs_ops::notes_in_all(folders) {
         // A note that can't be read is left out.
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
         let mut tasks = tasks::to_do(&text);
@@ -50,7 +50,7 @@ mod tests {
         write("b.md", "text\n\n- [ ] three\n");
         write("none.md", "- [x] four\n");
         write(".hidden/c.md", "- [ ] five\n");
-        let found = list(dir.path());
+        let found = list(&[dir.path().display().to_string()]);
         let names: Vec<_> = found
             .notes
             .iter()
@@ -60,7 +60,7 @@ mod tests {
         assert_eq!(found.more, 0);
 
         write("0.md", &"- [ ] x\n".repeat(MAX_TASKS - 1));
-        let found = list(dir.path());
+        let found = list(&[dir.path().display().to_string()]);
         assert_eq!((found.notes.len(), found.more), (2, 1));
     }
 }

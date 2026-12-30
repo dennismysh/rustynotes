@@ -85,7 +85,7 @@ pub fn init_drop(state: &AppState) {
     tauri_ipc::listen_images_dropped(move |paths, at| {
         let Some(note) = note_path(&state) else { return };
         spawn_local(async move {
-            let folder = state.current_folder.get_untracked();
+            let folder = untrack(|| state.folder_of(&note));
             let mut added = Vec::new();
             for path in &paths {
                 match tauri_ipc::add_image(&note, folder.as_deref(), path).await {

@@ -51,13 +51,8 @@ pub fn ExportItems(open: RwSignal<bool>) -> impl IntoView {
     }
 }
 
-/// The toolbar button with the menu.
-#[component]
-pub fn ExportButton() -> impl IntoView {
-    let state = use_app_state();
-    let open = RwSignal::new(false);
-    let wrapper = NodeRef::<leptos::html::Div>::new();
-
+/// Close a menu of the toolbar on a click anywhere but in `wrapper`.
+pub fn close_on_click_outside(open: RwSignal<bool>, wrapper: NodeRef<leptos::html::Div>) {
     let on_click = Closure::<dyn Fn(web_sys::Event)>::new(move |ev: web_sys::Event| {
         let target = ev.target().and_then(|target| target.dyn_into::<web_sys::Node>().ok());
         if open.try_get_untracked() == Some(true) && !wrapper.get_untracked().is_some_and(|w| w.contains(target.as_ref())) {
@@ -69,6 +64,16 @@ pub fn ExportButton() -> impl IntoView {
     }
     // Lives as long as the window, like the toolbar.
     on_click.forget();
+}
+
+/// The toolbar button with the menu.
+#[component]
+pub fn ExportButton() -> impl IntoView {
+    let state = use_app_state();
+    let open = RwSignal::new(false);
+    let wrapper = NodeRef::<leptos::html::Div>::new();
+
+    close_on_click_outside(open, wrapper);
 
     let nothing = move || state.active_file_path.get().is_none() && state.active_file_content.with(String::is_empty);
 

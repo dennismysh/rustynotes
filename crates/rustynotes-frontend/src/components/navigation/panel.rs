@@ -35,7 +35,7 @@ pub fn set_hidden(state: &AppState, hidden: bool) {
 
 /// Whether there is a panel to hide or show right now.
 fn has_panel(state: &AppState) -> bool {
-    state.current_folder.with(Option::is_some) && state.nav_mode.get() != NavMode::Breadcrumb
+    state.has_folder() && state.nav_mode.get() != NavMode::Breadcrumb
 }
 
 pub fn toggle(state: &AppState) {

@@ -1,4 +1,4 @@
-//! Searching the text of the notes in a folder.
+//! Searching the text of the notes in the open folders.
 
 use std::borrow::Cow;
 use std::path::Path;
@@ -61,14 +61,14 @@ fn lines_in(note: &str, query: &Query) -> (Vec<LineMatch>, usize) {
     (found, more)
 }
 
-/// The notes under `folder` with a line that matches `query`. The ones that have
+/// The notes under `folders` with a line that matches `query`. The ones that have
 /// its words next to each other come first, then the ones closest to the top.
 /// `open` is the path of a note with unsaved edits and its text.
-pub fn search(folder: &Path, query: &str, open: Option<(&Path, &str)>) -> SearchResults {
+pub fn search(folders: &[String], query: &str, open: Option<(&Path, &str)>) -> SearchResults {
     let Some(query) = Query::new(query) else { return SearchResults::default() };
     let mut exact = Vec::new();
     let mut others = Vec::new();
-    for path in fs_ops::notes_in(folder, usize::MAX) {
+    for path in fs_ops::notes_in_all(folders) {
         let bytes;
         let note = match open {
             Some((open, note)) if open == path => Cow::Borrowed(note),
@@ -116,9 +116,13 @@ mod tests {
         dir
     }
 
+    fn folders(dir: &tempfile::TempDir) -> [String; 1] {
+        [dir.path().display().to_string()]
+    }
+
     /// The matches as `name:line`.
     fn find(dir: &tempfile::TempDir, query: &str) -> Vec<String> {
-        let found = search(dir.path(), query, None);
+        let found = search(&folders(dir), query, None);
         let name = |path: &str| Path::new(path).strip_prefix(dir.path()).unwrap().display().to_string();
         let note = |n: &NoteMatches| n.lines.iter().map(|l| format!("{}:{}", name(&n.path), l.line)).collect::<Vec<_>>();
         found.notes.iter().flat_map(note).collect()
@@ -162,24 +166,24 @@ mod tests {
     fn searches_unsaved_edits() {
         let dir = folder(&[("a.md", "old text")]);
         let path = dir.path().join("a.md");
-        let count = |query| search(dir.path(), query, Some((&path, "new text"))).notes.len();
+        let count = |query| search(&folders(&dir), query, Some((&path, "new text"))).notes.len();
         assert_eq!((count("new"), count("old")), (1, 0));
     }
 
     #[test]
     fn says_what_it_does_not_list() {
         let dir = folder(&[("a.md", &"word\n".repeat(MAX_LINES + 3))]);
-        let found = search(dir.path(), "word", None);
+        let found = search(&folders(&dir), "word", None);
         assert_eq!((found.notes[0].lines.len(), found.notes[0].more, found.more), (MAX_LINES, 3, false));
 
         let names: Vec<String> = (0..MAX_NOTES + 5).map(|n| format!("{n}.md")).collect();
         let dir = folder(&names.iter().map(|name| (name.as_str(), "word")).collect::<Vec<_>>());
-        let found = search(dir.path(), "word", None);
+        let found = search(&folders(&dir), "word", None);
         assert_eq!((found.notes.len(), found.more), (MAX_NOTES, true));
 
         let long = "word\n".repeat(MAX_LINES);
         let dir = folder(&names[..20].iter().map(|name| (name.as_str(), long.as_str())).collect::<Vec<_>>());
-        let last = search(dir.path(), "word", None).notes.pop().unwrap();
+        let last = search(&folders(&dir), "word", None).notes.pop().unwrap();
         assert_eq!((last.lines.len(), last.more), (MIN_LINES, MAX_LINES - MIN_LINES));
     }
 }

@@ -5,6 +5,7 @@ use std::cell::Cell;
 
 use gloo_timers::callback::Timeout;
 use leptos::prelude::*;
+use rustynotes_common::folders::place;
 use rustynotes_common::SearchResults;
 use wasm_bindgen::prelude::*;
 use web_sys::KeyboardEvent;
@@ -97,10 +98,12 @@ fn row(name: String, path: String, depth: usize, location: String, found: Found)
 
 /// `results` as rows. They can be from before the last change to `query`, so
 /// lines that no longer match are left out.
-fn rows_of(results: &SearchResults, folder: &str, query: &str) -> Vec<Row> {
+///
+/// `folders` are what to say where a note is by.
+fn rows_of(results: &SearchResults, folders: &[String], query: &str) -> Vec<Row> {
     let mut rows = Vec::new();
     for note in &results.notes {
-        let place = |line: &rustynotes_common::LineMatch| Place {
+        let to_place = |line: &rustynotes_common::LineMatch| Place {
             path: note.path.clone(),
             line: line.line,
             text: line.text.clone(),
@@ -108,10 +111,10 @@ fn rows_of(results: &SearchResults, folder: &str, query: &str) -> Vec<Row> {
             heading: None,
         };
         let lines: Vec<Place> =
-            note.lines.iter().filter(|l| !marks(&l.text, query).is_empty()).map(place).collect();
+            note.lines.iter().filter(|l| !marks(&l.text, query).is_empty()).map(to_place).collect();
         let Some(first) = lines.first() else { continue };
-        let inside = note.path.strip_prefix(folder).unwrap_or(&note.path).trim_start_matches('/');
-        let (location, name) = inside.rsplit_once('/').unwrap_or(("", inside));
+        let inside = place(folders, &note.path).unwrap_or_else(|| note.path.clone());
+        let (location, name) = inside.rsplit_once('/').unwrap_or(("", &inside));
         // Each row needs a path of its own.
         let key = |end: &str| format!("{}#{end}", note.path);
         rows.push(row(name.into(), key("note"), 0, location.into(), Found::Note(first.clone())));
@@ -134,7 +137,7 @@ fn rows_of(results: &SearchResults, folder: &str, query: &str) -> Vec<Row> {
     rows
 }
 
-/// A search inside the notes of a folder.
+/// A search inside the notes of folders.
 #[derive(Clone, Copy)]
 pub struct TextSearch {
     pub rows: Memo<Vec<Row>>,
@@ -142,8 +145,8 @@ pub struct TextSearch {
     pub busy: RwSignal<bool>,
 }
 
-/// Search the notes in `folder` whenever `query` changes.
-pub fn text_search(state: &AppState, query: Signal<String>, folder: Signal<Option<String>>) -> TextSearch {
+/// Search the notes in `folders` whenever `query` changes.
+pub fn text_search(state: &AppState, query: Signal<String>, folders: Signal<Vec<String>>) -> TextSearch {
     let state = *state;
     let results = RwSignal::new(SearchResults::default());
     let busy = RwSignal::new(false);
@@ -155,25 +158,26 @@ pub fn text_search(state: &AppState, query: Signal<String>, folder: Signal<Optio
         let query = query.with(|q| q.split_whitespace().collect::<Vec<_>>().join(" "));
         // One letter is in every note. One character can be a word in Chinese.
         let enough = query.chars().count() > 1 || !query.is_ascii();
-        folder.get().filter(|_| enough).map(|folder| (folder, query))
+        let folders = folders.get();
+        (enough && !folders.is_empty()).then_some((folders, query))
     });
-    let searched_folder: StoredValue<Option<String>> = StoredValue::new(None);
+    let searched: StoredValue<Vec<String>> = StoredValue::new(Vec::new());
     Effect::new(move || {
         let wanted = wanted.get();
         latest.update_value(|n| *n += 1);
         let own = latest.get_value();
-        let folder = wanted.as_ref().map(|(folder, _)| folder.clone());
-        if folder.is_none() || folder != searched_folder.get_value() {
+        let folders = wanted.as_ref().map(|(folders, _)| folders.clone()).unwrap_or_default();
+        if folders.is_empty() || folders != searched.get_value() {
             results.set(SearchResults::default());
         }
-        searched_folder.set_value(folder);
+        searched.set_value(folders);
         busy.set(wanted.is_some());
-        let search = wanted.map(|(folder, query)| {
+        let search = wanted.map(|(folders, query)| {
             Timeout::new(TYPING_MS, move || {
                 leptos::task::spawn_local(async move {
                     let path = state.active_file_path.get_untracked().filter(|_| state.is_dirty.get_untracked());
                     let open = path.map(|path| (path, state.active_file_content.get_untracked()));
-                    let found = tauri_ipc::search_notes(&folder, &query, open).await;
+                    let found = tauri_ipc::search_notes(&folders, &query, open).await;
                     // The list can be gone by now.
                     if latest.try_get_value() != Some(own) {
                         return;
@@ -191,7 +195,12 @@ pub fn text_search(state: &AppState, query: Signal<String>, folder: Signal<Optio
     });
 
     let rows = Memo::new(move |_| match wanted.get() {
-        Some((folder, query)) => results.with(|results| rows_of(results, &folder, &query)),
+        Some((folders, query)) => {
+            // Several are all the ones that are shown. A hidden one can have the
+            // same name.
+            let folders = if folders.len() > 1 { state.folder_paths() } else { folders };
+            results.with(|results| rows_of(results, &folders, &query))
+        }
         None => Vec::new(),
     });
     TextSearch { rows, busy }
@@ -384,12 +393,12 @@ mod tests {
         let line = |line, text: &str| LineMatch { line, text: text.into() };
         let note = NoteMatches { path: "/n/a/b.md".into(), lines: vec![line(2, " one two"), line(4, "one")], more: 1 };
         let results = SearchResults { notes: vec![note], more: false };
-        let names = |query| rows_of(&results, "/n", query).into_iter().map(|r| r.name).collect::<Vec<_>>();
+        let names = |query| rows_of(&results, &["/n".to_owned()], query).into_iter().map(|r| r.name).collect::<Vec<_>>();
         assert_eq!(names("one"), ["In notes", "b.md", "one two", "one", "1 more line"]);
         // Typed since the search.
         assert_eq!(names("one t"), ["In notes", "b.md", "one two", "1 more line"]);
         assert!(names("three").is_empty());
-        let rows = rows_of(&results, "/n", "one");
+        let rows = rows_of(&results, &["/n".to_owned()], "one");
         assert_eq!(rows[1].location, "a");
         let paths: std::collections::HashSet<_> = rows.iter().map(|r| &r.path).collect();
         assert_eq!(paths.len(), rows.len());

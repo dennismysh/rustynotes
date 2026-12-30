@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use rustynotes_common::{
-    AppConfig, CaptureInfo, EditorMode, FileNode, NavMode, NoteMatches, OpenedNote, RememberedList, SearchResults, TaskList, StartNote, Version, WriteOutcome,
+    AppConfig, CaptureInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskList, StartNote, Version, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -144,19 +144,20 @@ pub async fn cancel_exit() -> Result<(), String> {
     Ok(())
 }
 
-pub async fn list_directory(path: &str) -> Result<Vec<FileNode>, String> {
+/// The notes in each of these folders.
+pub async fn list_folders(paths: &[String]) -> Result<Vec<FolderNotes>, String> {
     #[derive(Serialize)]
     struct Args<'a> {
-        path: &'a str,
+        paths: &'a [String],
     }
-    let val = tauri_invoke("list_directory", &Args { path }).await?;
-    serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_directory deser: {e}"))
+    let val = tauri_invoke("list_folders", &Args { paths }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_folders deser: {e}"))
 }
 
 /// The note that a link in the note at `note_path` leads to.
 pub async fn find_linked_note(
     note_path: Option<&str>,
-    folder: Option<&str>,
+    folders: &[String],
     target: &str,
     is_wikilink: bool,
 ) -> Result<Option<String>, String> {
@@ -164,23 +165,23 @@ pub async fn find_linked_note(
     #[serde(rename_all = "camelCase")]
     struct Args<'a> {
         note_path: Option<&'a str>,
-        folder: Option<&'a str>,
+        folders: &'a [String],
         target: &'a str,
         is_wikilink: bool,
     }
-    let val = tauri_invoke("find_linked_note", &Args { note_path, folder, target, is_wikilink }).await?;
+    let val = tauri_invoke("find_linked_note", &Args { note_path, folders, target, is_wikilink }).await?;
     Ok(val.as_string())
 }
 
-/// The notes under `folder` that link to the one at `note_path`.
-pub async fn notes_linking_to(note_path: &str, folder: &str) -> Result<Vec<NoteMatches>, String> {
+/// The notes under `folders` that link to the one at `note_path`.
+pub async fn notes_linking_to(note_path: &str, folders: &[String]) -> Result<Vec<NoteMatches>, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Args<'a> {
         note_path: &'a str,
-        folder: &'a str,
+        folders: &'a [String],
     }
-    let val = tauri_invoke("notes_linking_to", &Args { note_path, folder }).await?;
+    let val = tauri_invoke("notes_linking_to", &Args { note_path, folders }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("notes_linking_to deser: {e}"))
 }
 
@@ -213,27 +214,27 @@ pub async fn add_image(note_path: &str, folder: Option<&str>, path: &str) -> Res
 }
 
 /// `open` is the path and the text of a note with unsaved edits.
-pub async fn search_notes(folder: &str, query: &str, open: Option<(String, String)>) -> Result<SearchResults, String> {
+pub async fn search_notes(folders: &[String], query: &str, open: Option<(String, String)>) -> Result<SearchResults, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Args<'a> {
-        folder: &'a str,
+        folders: &'a [String],
         query: &'a str,
         open_path: Option<String>,
         open_note: Option<String>,
     }
     let (open_path, open_note) = open.unzip();
-    let val = tauri_invoke("search_notes", &Args { folder, query, open_path, open_note }).await?;
+    let val = tauri_invoke("search_notes", &Args { folders, query, open_path, open_note }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("search_notes deser: {e}"))
 }
 
-/// The unticked tasks in the notes under `folder`, as they are on disk.
-pub async fn list_tasks(folder: &str) -> Result<TaskList, String> {
+/// The unticked tasks in the notes under `folders`, as they are on disk.
+pub async fn list_tasks(folders: &[String]) -> Result<TaskList, String> {
     #[derive(Serialize)]
     struct Args<'a> {
-        folder: &'a str,
+        folders: &'a [String],
     }
-    let val = tauri_invoke("list_tasks", &Args { folder }).await?;
+    let val = tauri_invoke("list_tasks", &Args { folders }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_tasks deser: {e}"))
 }
 
@@ -251,13 +252,23 @@ pub async fn set_task_done(path: &str, line: usize, source: &str, done: bool) ->
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("set_task_done deser: {e}"))
 }
 
-pub async fn watch_folder(path: &str) -> Result<(), String> {
+/// Watch these folders, and no others.
+pub async fn watch_folders(paths: &[String]) -> Result<(), String> {
     #[derive(Serialize)]
     struct Args<'a> {
-        path: &'a str,
+        paths: &'a [String],
     }
-    tauri_invoke("watch_folder", &Args { path }).await?;
-    Ok(())
+    tauri_invoke("watch_folders", &Args { paths }).await.map(|_| ())
+}
+
+/// Keep which folders are open. `opened` is the one that was opened just now.
+pub async fn set_folders(folders: &[OpenFolder], opened: Option<&str>) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        folders: &'a [OpenFolder],
+        opened: Option<&'a str>,
+    }
+    tauri_invoke("set_folders", &Args { folders, opened }).await.map(|_| ())
 }
 
 // ---------------------------------------------------------------------------
@@ -267,9 +278,9 @@ pub async fn watch_folder(path: &str) -> Result<(), String> {
 /// What the backend left for the page before it started.
 pub struct StartInfo {
     pub config: AppConfig,
-    /// The notes that were in the last folder when it was last read.
-    pub list: Option<RememberedList>,
-    /// The note that was open last, if it is still in the last folder.
+    /// The notes that were in the last folders when they were last read.
+    pub lists: Vec<FolderNotes>,
+    /// The note that was open last, if it is still in one of them.
     pub note: Option<StartNote>,
 }
 
@@ -277,9 +288,9 @@ pub fn start_info() -> Option<StartInfo> {
     let start = reflect_get(&web_sys::window()?.into(), "__RUSTYNOTES_START__").ok()?;
     let text = |key| reflect_get(&start, key).ok()?.as_string();
     let config = serde_json::from_str(&text("config")?).ok()?;
-    let list = text("list").and_then(|list| serde_json::from_str(&list).ok());
+    let lists = text("lists").and_then(|lists| serde_json::from_str(&lists).ok()).unwrap_or_default();
     let note = text("note").and_then(|note| serde_json::from_str(&note).ok());
-    Some(StartInfo { config, list, note })
+    Some(StartInfo { config, lists, note })
 }
 
 /// Have the main window open with this note next time.
@@ -472,16 +483,16 @@ pub async fn copy_markdown(markdown: &str) -> Result<Copied, String> {
 pub async fn copy_with_linked_notes(
     markdown: &str,
     note_path: Option<&str>,
-    folder: Option<&str>,
+    folders: &[String],
 ) -> Result<Copied, String> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Args<'a> {
         markdown: &'a str,
         note_path: Option<&'a str>,
-        folder: Option<&'a str>,
+        folders: &'a [String],
     }
-    let val = tauri_invoke("copy_with_linked_notes", &Args { markdown, note_path, folder }).await?;
+    let val = tauri_invoke("copy_with_linked_notes", &Args { markdown, note_path, folders }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("copy_with_linked_notes deser: {e}"))
 }
 
@@ -496,7 +507,7 @@ pub struct PickedNote {
 #[derive(Serialize)]
 struct ContextArgs<'a> {
     notes: &'a [PickedNote],
-    folder: Option<&'a str>,
+    folders: &'a [String],
 }
 
 /// How many tokens there are in the notes of the AI context tray.
@@ -508,18 +519,18 @@ pub struct ContextSizes {
     pub images: usize,
 }
 
-pub async fn context_sizes(notes: &[PickedNote], folder: Option<&str>) -> Result<ContextSizes, String> {
-    let val = tauri_invoke("context_sizes", &ContextArgs { notes, folder }).await?;
+pub async fn context_sizes(notes: &[PickedNote], folders: &[String]) -> Result<ContextSizes, String> {
+    let val = tauri_invoke("context_sizes", &ContextArgs { notes, folders }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("context_sizes deser: {e}"))
 }
 
-pub async fn copy_context(notes: &[PickedNote], folder: Option<&str>) -> Result<Copied, String> {
-    let val = tauri_invoke("copy_context", &ContextArgs { notes, folder }).await?;
+pub async fn copy_context(notes: &[PickedNote], folders: &[String]) -> Result<Copied, String> {
+    let val = tauri_invoke("copy_context", &ContextArgs { notes, folders }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("copy_context deser: {e}"))
 }
 
-pub async fn context_links(notes: &[PickedNote], folder: &str) -> Result<Vec<String>, String> {
-    let val = tauri_invoke("context_links", &ContextArgs { notes, folder: Some(folder) }).await?;
+pub async fn context_links(notes: &[PickedNote], folders: &[String]) -> Result<Vec<String>, String> {
+    let val = tauri_invoke("context_links", &ContextArgs { notes, folders }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("context_links deser: {e}"))
 }
 
@@ -621,18 +632,20 @@ async fn dialog_call(method: &str, options: &JsValue) -> Result<JsValue, String>
         .map_err(|e| format!("dialog.{method} rejected: {e:?}"))
 }
 
-pub async fn open_folder_dialog() -> Result<Option<String>, String> {
+pub async fn open_folder_dialog(several: bool) -> Result<Vec<String>, String> {
     let opts = js_sys::Object::new();
     js_sys::Reflect::set(&opts, &"directory".into(), &JsValue::TRUE)
         .map_err(|e| format!("set directory: {e:?}"))?;
-    js_sys::Reflect::set(&opts, &"multiple".into(), &JsValue::FALSE)
+    js_sys::Reflect::set(&opts, &"multiple".into(), &several.into())
         .map_err(|e| format!("set multiple: {e:?}"))?;
 
     let val = dialog_call("open", &opts.into()).await?;
     if val.is_null() || val.is_undefined() {
-        Ok(None)
+        Ok(Vec::new())
+    } else if several {
+        serde_wasm_bindgen::from_value(val).map_err(|e| format!("open_folder_dialog deser: {e}"))
     } else {
-        Ok(val.as_string())
+        Ok(val.as_string().into_iter().collect())
     }
 }
 

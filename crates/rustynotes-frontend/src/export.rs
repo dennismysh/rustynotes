@@ -60,8 +60,8 @@ pub fn run(state: &AppState, action: Action) {
                 copied.map(|copied| Some(about(if part { "Copied the selection" } else { "Copied the note" }, &copied)))
             }
             Action::CopyLinked => {
-                let folder = state.current_folder.get_untracked();
-                let copied = tauri_ipc::copy_with_linked_notes(&note, path, folder.as_deref()).await;
+                let folders = untrack(|| state.link_folders());
+                let copied = tauri_ipc::copy_with_linked_notes(&note, path, &folders).await;
                 copied.map(|copied| Some(about_linked(&copied)))
             }
             Action::CopyFormatted => {

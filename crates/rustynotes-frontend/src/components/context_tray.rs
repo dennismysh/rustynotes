@@ -28,7 +28,7 @@ pub fn ContextToggle() -> impl IntoView {
         <button
             class="toolbar-icon-btn"
             class:active=shown
-            prop:disabled=move || state.current_folder.with(Option::is_none)
+            prop:disabled=move || !state.has_folder()
             on:click=move |_| tray::toggle(&state)
             title=move || format!("{} ({})", label(), tray::shortcut())
             aria-label=label
@@ -88,12 +88,12 @@ pub fn ContextTray() -> impl IntoView {
     Effect::new(move |before: Option<()>| {
         (state.context_changes.track(), state.file_tree.track(), state.disk_content.track());
         let picked = tray::picked(&state);
-        let folder = state.current_folder.get();
+        let folders = state.folder_paths();
         latest.update_value(|latest| *latest += 1);
         let own = latest.get_value();
         let read = move || {
             spawn_local(async move {
-                let read = tauri_ipc::context_sizes(&picked, folder.as_deref()).await;
+                let read = tauri_ipc::context_sizes(&picked, &folders).await;
                 // The tray can be gone by now.
                 if latest.try_get_value() != Some(own) {
                     return;

@@ -1,4 +1,4 @@
-//! The unticked tasks in all the notes of the open folder. A tick goes straight
+//! The unticked tasks in all the notes of the folders that are shown. A tick goes straight
 //! into the note it is in.
 
 use std::collections::BTreeMap;
@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use gloo_timers::callback::Timeout;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use rustynotes_common::folders::{is_inside, place};
 use rustynotes_common::{NoteTasks, Task};
 use rustynotes_rich::tasks::{set_done, to_do};
 
@@ -91,10 +92,10 @@ fn same(a: &Task, b: &Task) -> bool {
 }
 
 /// `disk` with the notes in `now` as they are there, and the tasks that were
-/// ticked. The notes closest to the top of the folder come first.
-fn merged(disk: &[NoteTasks], now: Vec<NoteTasks>, done: &[Done]) -> Vec<NoteTasks> {
-    // As the backend sorts them.
-    let key = |path: &str| (path.matches('/').count(), path.to_owned());
+/// ticked. They come folder by folder, the notes closest to the top first.
+fn merged(folders: &[String], disk: &[NoteTasks], now: Vec<NoteTasks>, done: &[Done]) -> Vec<NoteTasks> {
+    let folder = |path: &str| folders.iter().position(|folder| is_inside(path, folder));
+    let key = |path: &str| (folder(path), path.matches('/').count(), path.to_owned());
     let mut notes: BTreeMap<_, Vec<Task>> = disk.iter().map(|note| (key(&note.path), note.tasks.clone())).collect();
     notes.extend(now.into_iter().map(|note| (key(&note.path), note.tasks)));
     for Done { row, .. } in done {
@@ -104,7 +105,7 @@ fn merged(disk: &[NoteTasks], now: Vec<NoteTasks>, done: &[Done]) -> Vec<NoteTas
             tasks.insert(at, row.task.clone());
         }
     }
-    notes.into_iter().filter(|(_, tasks)| !tasks.is_empty()).map(|((_, path), tasks)| NoteTasks { path, tasks }).collect()
+    notes.into_iter().filter(|(_, tasks)| !tasks.is_empty()).map(|((_, _, path), tasks)| NoteTasks { path, tasks }).collect()
 }
 
 /// The tasks in the open note, and in tabs with unsaved edits, as they are in
@@ -139,8 +140,9 @@ impl List {
         let disk = RwSignal::new(None);
         let done = RwSignal::new(Vec::new());
         let own = Memo::new(move |_| in_app(&state));
-        let to_do = Memo::new(move |_| disk.with(|disk| merged(disk.as_deref().unwrap_or_default(), own.get(), &[])));
-        let notes = Memo::new(move |_| to_do.with(|to_do| done.with(|done| merged(to_do, Vec::new(), done))));
+        let folders = Memo::new(move |_| state.shown_folders());
+        let to_do = Memo::new(move |_| disk.with(|disk| folders.with(|folders| merged(folders, disk.as_deref().unwrap_or_default(), own.get(), &[]))));
+        let notes = Memo::new(move |_| to_do.with(|to_do| done.with(|done| folders.with(|folders| merged(folders, to_do, Vec::new(), done)))));
         // Unticked in its note, or by dropping the edits it was ticked in.
         Effect::new(move || {
             to_do.track();
@@ -159,16 +161,19 @@ impl List {
     fn follow(self, state: &AppState) {
         let state = *state;
         let timer: StoredValue<Option<Timeout>, LocalStorage> = StoredValue::new_local(None);
-        Effect::new(move |before: Option<Option<String>>| {
+        Effect::new(move |before: Option<Vec<String>>| {
             (state.file_tree.track(), state.task_changes.track());
-            let folder = state.current_folder.get();
+            let folders = state.shown_folders();
             self.skip_reads();
             let own = self.latest.get_value();
-            if before.as_ref().is_some_and(|before| *before != folder) {
+            if before.as_ref().is_some_and(|before| *before != folders) {
                 self.disk.set(None);
                 self.done.set(Vec::new());
             }
-            let Some(wanted) = folder.clone() else { return folder };
+            if folders.is_empty() {
+                return folders;
+            }
+            let wanted = folders.clone();
             let read = move || {
                 spawn_local(async move {
                     let read = tauri_ipc::list_tasks(&wanted).await;
@@ -190,7 +195,7 @@ impl List {
             } else {
                 timer.set_value(Some(Timeout::new(PAUSE_MS, read)));
             }
-            folder
+            folders
         });
     }
 
@@ -322,11 +327,11 @@ async fn change(state: &AppState, row: &Row, source: &str, done: bool) -> Result
 }
 
 /// The tasks in `notes` that have every word of `query` in what they say or in
-/// the path of their note, which `folder` is left out of.
-pub fn search(notes: &[NoteTasks], query: &str, folder: &str) -> Vec<NoteTasks> {
+/// the path of their note from its folder on.
+pub fn search(notes: &[NoteTasks], query: &str, folders: &[String]) -> Vec<NoteTasks> {
     let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
     let fitting = |note: &NoteTasks| {
-        let path = note.path.strip_prefix(folder).unwrap_or(&note.path).to_lowercase();
+        let path = place(folders, &note.path).unwrap_or_default().to_lowercase();
         let left: Vec<&String> = words.iter().filter(|word| !path.contains(word.as_str())).collect();
         let fits = |task: &&Task| {
             let label = if left.is_empty() { String::new() } else { task.label.to_lowercase() };
@@ -341,6 +346,8 @@ pub fn search(notes: &[NoteTasks], query: &str, folder: &str) -> Vec<NoteTasks> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const FOLDERS: [String; 0] = [];
 
     fn task(line: usize, label: &str) -> Task {
         Task { line, source: format!("- [ ] {label}"), label: label.into(), depth: 0 }
@@ -358,7 +365,7 @@ mod tests {
     fn unsaved_notes_replace_the_files() {
         let disk = [note("/n/b.md", &[(0, "old")]), note("/n/x/a.md", &[(1, "a")])];
         let now = vec![note("/n/b.md", &[]), note("/n/c.md", &[(0, "new")])];
-        assert_eq!(merged(&disk, now, &[]), [note("/n/c.md", &[(0, "new")]), note("/n/x/a.md", &[(1, "a")])]);
+        assert_eq!(merged(&FOLDERS, &disk, now, &[]), [note("/n/c.md", &[(0, "new")]), note("/n/x/a.md", &[(1, "a")])]);
     }
 
     #[test]
@@ -366,17 +373,27 @@ mod tests {
         let disk = [note("/n/b.md", &[(0, "one"), (4, "three")])];
         let done = [ticked("/n/b.md", 2, "two"), ticked("/n/a.md", 0, "last")];
         let expected = [note("/n/a.md", &[(0, "last")]), note("/n/b.md", &[(0, "one"), (2, "two"), (4, "three")])];
-        assert_eq!(merged(&disk, Vec::new(), &done), expected);
+        assert_eq!(merged(&FOLDERS, &disk, Vec::new(), &done), expected);
         // Unticked in the note since.
-        assert_eq!(merged(&expected, Vec::new(), &done), expected);
+        assert_eq!(merged(&FOLDERS, &expected, Vec::new(), &done), expected);
+    }
+
+    #[test]
+    fn folders_stay_together() {
+        let folders = ["/w".to_owned(), "/h".to_owned()];
+        let disk = [note("/h/a.md", &[(0, "a")]), note("/w/x/b.md", &[(0, "b")])];
+        let merged = merged(&folders, &disk, Vec::new(), &[]);
+        assert_eq!(merged.iter().map(|note| note.path.as_str()).collect::<Vec<_>>(), ["/w/x/b.md", "/h/a.md"]);
+        assert_eq!(search(&disk, "w", &folders).len(), 1, "the name of the folder counts");
     }
 
     #[test]
     fn searches_what_tasks_say_and_where_they_are() {
         let notes = [note("/me/Trip.md", &[(0, "Book train"), (1, "Pack")]), note("/me/Work.md", &[(0, "Train new hire")])];
-        assert_eq!(search(&notes, "TRAIN", "/me").len(), 2);
-        assert_eq!(search(&notes, "trip book", "/me"), [note("/me/Trip.md", &[(0, "Book train")])]);
-        assert!(search(&notes, "me", "/me").is_empty());
-        assert_eq!(search(&notes, " ", "/me"), notes);
+        let me = ["/me".to_owned()];
+        assert_eq!(search(&notes, "TRAIN", &me).len(), 2);
+        assert_eq!(search(&notes, "trip book", &me), [note("/me/Trip.md", &[(0, "Book train")])]);
+        assert!(search(&notes, "me", &me).is_empty());
+        assert_eq!(search(&notes, " ", &me), notes);
     }
 }

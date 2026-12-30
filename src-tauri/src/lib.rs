@@ -68,15 +68,15 @@ struct WatcherState {
 }
 
 #[tauri::command]
-fn watch_folder(
-    path: String,
+fn watch_folders(
+    paths: Vec<String>,
     app_handle: tauri::AppHandle,
     state: tauri::State<WatcherState>,
 ) -> Result<(), String> {
-    let watcher = watcher::start_watcher(app_handle, std::path::Path::new(&path))
+    let watcher = watcher::start_watcher(app_handle, &paths)
         .map_err(|e| e.to_string())?;
     *state._watcher.lock().unwrap() = Some(watcher);
-    history::folder_opened(std::path::Path::new(&path));
+    history::folders_opened(&paths);
     Ok(())
 }
 
@@ -148,7 +148,7 @@ pub fn run() {
             commands::fs::set_unreviewed,
             commands::fs::note_versions,
             commands::fs::read_version,
-            commands::fs::list_directory,
+            commands::fs::list_folders,
             commands::fs::remember_note,
             commands::fs::find_linked_note,
             commands::fs::notes_linking_to,
@@ -160,6 +160,7 @@ pub fn run() {
             commands::config::get_config,
             commands::config::save_config_cmd,
             commands::config::save_view,
+            commands::config::set_folders,
             commands::config::open_settings,
             commands::config::open_shortcuts,
             commands::config::open_capture_settings,
@@ -182,7 +183,7 @@ pub fn run() {
             commands::markdown::parse_markdown,
             commands::markdown::highlight_code,
             commands::markdown::draw_pieces,
-            watch_folder,
+            watch_folders,
             commands::unsaved::set_window_dirty,
             commands::unsaved::cancel_exit,
             commands::update::check_for_update,

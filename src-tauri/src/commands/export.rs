@@ -49,29 +49,28 @@ pub fn copy_markdown(markdown: String) -> Result<Copied, String> {
     Ok(Copied::new(&markdown, Vec::new(), markdown_parser::references(&markdown).images))
 }
 
-/// Copy the note and the notes in `folder` that it links to.
+/// Copy the note and the notes in `folders` that it links to.
 #[tauri::command(async)]
 pub fn copy_with_linked_notes(
     markdown: String,
     note_path: Option<String>,
-    folder: Option<String>,
+    folders: Vec<String>,
 ) -> Result<Copied, String> {
-    let (text, copied) =
-        links::with_linked_notes(&markdown, note_path.as_deref().map(Path::new), folder.as_deref().map(Path::new));
+    let (text, copied) = links::with_linked_notes(&markdown, note_path.as_deref().map(Path::new), &folders);
     set_text(&text)?;
     Ok(copied)
 }
 
 #[tauri::command(async)]
-pub fn context_sizes(notes: Vec<Picked>, folder: Option<String>) -> Sizes {
-    links::together(&notes, folder.as_deref().map(Path::new)).2
+pub fn context_sizes(notes: Vec<Picked>, folders: Vec<String>) -> Sizes {
+    links::together(&notes, &folders).2
 }
 
 /// Copy the notes in the context tray. If none can be read, the clipboard stays
 /// as it is.
 #[tauri::command(async)]
-pub fn copy_context(notes: Vec<Picked>, folder: Option<String>) -> Result<Copied, String> {
-    let (text, copied, _) = links::together(&notes, folder.as_deref().map(Path::new));
+pub fn copy_context(notes: Vec<Picked>, folders: Vec<String>) -> Result<Copied, String> {
+    let (text, copied, _) = links::together(&notes, &folders);
     if !copied.notes.is_empty() {
         set_text(&text)?;
     }
@@ -80,8 +79,8 @@ pub fn copy_context(notes: Vec<Picked>, folder: Option<String>) -> Result<Copied
 
 /// The paths of the notes that `notes` link to.
 #[tauri::command(async)]
-pub fn context_links(notes: Vec<Picked>, folder: String) -> Vec<String> {
-    let found = links::linked_from(&notes, Path::new(&folder));
+pub fn context_links(notes: Vec<Picked>, folders: Vec<String>) -> Vec<String> {
+    let found = links::linked_from(&notes, &folders);
     found.iter().map(|path| path.to_string_lossy().into_owned()).collect()
 }
 

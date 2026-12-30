@@ -6,24 +6,62 @@ use rustynotes_common::{LineMatch, NoteMatches};
 
 use crate::{fs_ops, markdown_parser::{self, Link}};
 
-/// The note that `[[link]]` in the note at `from` means: next to it if there is
-/// one, or else the one closest to the top of the folder.
-fn named<'a>(notes: &'a [PathBuf], from: Option<&Path>, link: &str) -> Option<&'a PathBuf> {
-    let link = link.split('#').next()?.trim().replace('\\', "/");
-    let link = link.trim_start_matches("./").trim_end_matches('/').to_lowercase();
-    if link.is_empty() {
-        return None;
+/// The notes that a link can lead to.
+pub struct Notes {
+    /// By folder, the ones closest to the top first.
+    folders: Vec<(PathBuf, Vec<PathBuf>)>,
+}
+
+impl Notes {
+    pub fn in_folders(folders: &[String]) -> Self {
+        let read = |folder: &String| (PathBuf::from(folder), fs_ops::notes_in(Path::new(folder), usize::MAX));
+        Self { folders: folders.iter().map(read).collect() }
     }
-    let file = if link.ends_with(".md") { link } else { format!("{link}.md") };
-    let fits = |path: &&PathBuf| {
-        let path = path.to_string_lossy().to_lowercase();
-        path.strip_suffix(&file).is_some_and(|before| before.ends_with('/'))
-    };
-    let beside = from.and_then(Path::parent).map(|folder| folder.join(&file).to_string_lossy().to_lowercase());
-    notes
-        .iter()
-        .find(|path| Some(path.to_string_lossy().to_lowercase()) == beside)
-        .or_else(|| notes.iter().find(fits))
+
+    /// The ones in `folders`, or only next to the note at `note` if that is
+    /// somewhere else.
+    pub fn around(note: Option<&Path>, folders: &[String]) -> Self {
+        match note.and_then(Path::parent) {
+            Some(parent) if !folders.iter().any(|folder| parent.starts_with(folder)) => {
+                Self { folders: vec![(parent.to_owned(), fs_ops::notes_in(parent, 1))] }
+            }
+            _ => Self::in_folders(folders),
+        }
+    }
+
+    fn all(&self) -> impl Iterator<Item = &PathBuf> {
+        self.folders.iter().flat_map(|(_, notes)| notes)
+    }
+
+    /// The note that `[[link]]` in the note at `from` means: next to it if there
+    /// is one, or else the one closest to the top of its folder, or else of
+    /// another.
+    fn named(&self, from: Option<&Path>, link: &str) -> Option<&PathBuf> {
+        let link = link.split('#').next()?.trim().replace('\\', "/");
+        let link = link.trim_start_matches("./").trim_end_matches('/').to_lowercase();
+        if link.is_empty() {
+            return None;
+        }
+        let file = if link.ends_with(".md") { link } else { format!("{link}.md") };
+        let fits = |path: &&PathBuf| {
+            let path = path.to_string_lossy().to_lowercase();
+            path.strip_suffix(&file).is_some_and(|before| before.ends_with('/'))
+        };
+        let beside = from.and_then(Path::parent).map(|folder| folder.join(&file).to_string_lossy().to_lowercase());
+        let is_own = |folder: &Path| from.is_some_and(|from| from.starts_with(folder));
+        let own = self.folders.iter().filter(|(folder, _)| is_own(folder)).flat_map(|(_, notes)| notes);
+        self.all()
+            .find(|path| Some(path.to_string_lossy().to_lowercase()) == beside)
+            .or_else(|| own.chain(self.all()).find(fits))
+    }
+
+    /// Which of them a link in the note at `from` leads to.
+    pub fn target(&self, from: &Path, link: &Link) -> Option<PathBuf> {
+        if link.is_wikilink {
+            return self.named(Some(from), &link.target).cloned();
+        }
+        beside(from, &link.target).filter(|path| self.all().any(|note| note == path))
+    }
 }
 
 /// The file that a link in the note at `from` leads to, by its path. It need
@@ -48,44 +86,25 @@ fn normal(path: &Path) -> PathBuf {
     out
 }
 
-/// Which of `notes` a link in the note at `from` leads to.
-pub fn target(notes: &[PathBuf], from: &Path, link: &Link) -> Option<PathBuf> {
-    if link.is_wikilink {
-        return named(notes, Some(from), &link.target).cloned();
-    }
-    beside(from, &link.target).filter(|path| notes.contains(path))
-}
-
-/// The folder to look for notes in, and how deep: the open folder, or only next
-/// to the note at `note` if that is somewhere else.
-pub fn around<'a>(note: Option<&'a Path>, folder: Option<&'a Path>) -> (Option<&'a Path>, usize) {
-    match (folder, note.and_then(Path::parent)) {
-        (Some(folder), Some(parent)) if parent.starts_with(folder) => (Some(folder), usize::MAX),
-        (Some(folder), None) => (Some(folder), usize::MAX),
-        (_, parent) => (parent, 1),
-    }
-}
-
 /// The note to open for a link that was clicked in the note at `from`. An
-/// ordinary link can lead out of the folder, but only to a note.
-pub fn follow(from: Option<&Path>, folder: Option<&Path>, link: &Link) -> Option<PathBuf> {
+/// ordinary link can lead out of the folders, but only to a note.
+pub fn follow(from: Option<&Path>, folders: &[String], link: &Link) -> Option<PathBuf> {
     if !link.is_wikilink {
         let is_note = |path: &PathBuf| {
             path.extension().is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown")) && path.is_file()
         };
         return beside(from?, &link.target).filter(is_note);
     }
-    let (folder, depth) = around(from, folder);
-    named(&fs_ops::notes_in(folder?, depth), from, &link.target).cloned()
+    Notes::around(from, folders).named(from, &link.target).cloned()
 }
 
-/// The notes under `folder` that link to the one at `note`, with the lines that
+/// The notes under `folders` that link to the one at `note`, with the lines that
 /// do.
-pub fn linking_to(note: &Path, folder: &Path) -> Vec<NoteMatches> {
+pub fn linking_to(note: &Path, folders: &[String]) -> Vec<NoteMatches> {
     let Some(name) = note.file_stem().map(|name| name.to_string_lossy().to_lowercase()) else { return Vec::new() };
-    let notes = fs_ops::notes_in(folder, usize::MAX);
+    let notes = Notes::in_folders(folders);
     let mut found = Vec::new();
-    for path in notes.iter().filter(|path| *path != note) {
+    for path in notes.all().filter(|path| *path != note) {
         // A note that can't be read is left out.
         let Ok(text) = std::fs::read_to_string(path) else { continue };
         // Most notes don't have the name at all. It can have codes like `%20`.
@@ -96,7 +115,7 @@ pub fn linking_to(note: &Path, folder: &Path) -> Vec<NoteMatches> {
         let mut lines: Vec<usize> = links
             .iter()
             .filter(|link| link.target.to_lowercase().contains(&name))
-            .filter(|link| target(&notes, path, link).as_deref() == Some(note))
+            .filter(|link| notes.target(path, link).as_deref() == Some(note))
             .map(|link| link.line)
             .collect();
         lines.sort_unstable();
@@ -124,13 +143,38 @@ mod tests {
         dir
     }
 
+    fn paths(folders: &[&Path]) -> Vec<String> {
+        folders.iter().map(|folder| folder.display().to_string()).collect()
+    }
+
+    #[test]
+    fn links_reach_the_other_folders() {
+        let dir = folder(&[
+            ("Work/deep/Plan.md", ""), ("Work/a.md", "[[Plan]] [[Home/Plan]] [[Recipe]]"), ("Home/Plan.md", ""), ("Home/Recipe.md", ""),
+            ("Home/b.md", "[[Plan]]"),
+        ]);
+        let folders = paths(&[&dir.path().join("Work"), &dir.path().join("Home")]);
+        let go = |from: &str, target: &str| {
+            let link = Link { target: target.into(), is_wikilink: true, line: 0 };
+            let found = follow(Some(&dir.path().join(from)), &folders, &link)?;
+            Some(found.strip_prefix(dir.path()).unwrap().display().to_string())
+        };
+        assert_eq!(go("Work/a.md", "Recipe").as_deref(), Some("Home/Recipe.md"));
+        assert_eq!(go("Work/a.md", "Plan").as_deref(), Some("Work/deep/Plan.md"), "its own folder comes first");
+        assert_eq!(go("Work/a.md", "Home/Plan").as_deref(), Some("Home/Plan.md"));
+        assert_eq!(go("Home/b.md", "Plan").as_deref(), Some("Home/Plan.md"));
+
+        let to = |note: &str| linking_to(&dir.path().join(note), &folders).len();
+        assert_eq!((to("Home/Plan.md"), to("Work/deep/Plan.md"), to("Home/Recipe.md")), (2, 1, 1));
+    }
+
     #[test]
     fn finds_the_note_of_a_link() {
         let dir = folder(&[("a.md", ""), ("My Note.md", ""), ("x/b.md", ""), ("x/y/c.md", ""), ("x/pic.png", "")]);
         let (root, inner) = (dir.path().join("x"), dir.path().join("x/b.md"));
         let go = |from: &str, target: &str, is_wikilink: bool| {
             let link = Link { target: target.into(), is_wikilink, line: 0 };
-            let found = follow(Some(&dir.path().join(from)), Some(dir.path()), &link)?;
+            let found = follow(Some(&dir.path().join(from)), &paths(&[dir.path()]), &link)?;
             Some(found.strip_prefix(dir.path()).unwrap().display().to_string())
         };
         assert_eq!(go("a.md", "my note#Part", true).as_deref(), Some("My Note.md"));
@@ -142,9 +186,9 @@ mod tests {
         }
         // Out of the folder that is open.
         let link = Link { target: "../a.md".into(), is_wikilink: false, line: 0 };
-        assert_eq!(follow(Some(&inner), Some(&root), &link), Some(dir.path().join("a.md")));
+        assert_eq!(follow(Some(&inner), &paths(&[&root]), &link), Some(dir.path().join("a.md")));
         let link = Link { target: "a".into(), is_wikilink: true, line: 0 };
-        assert_eq!(follow(Some(&inner), Some(&root), &link), None);
+        assert_eq!(follow(Some(&inner), &paths(&[&root]), &link), None);
     }
 
     #[test]
@@ -157,7 +201,7 @@ mod tests {
             ("x/My Note.md", ""),
             ("x/d.md", "[[My Note]]"),
         ]);
-        let found = linking_to(&dir.path().join("My Note.md"), dir.path());
+        let found = linking_to(&dir.path().join("My Note.md"), &paths(&[dir.path()]));
         let found: Vec<_> = found
             .iter()
             .map(|note| (note.path.rsplit('/').next().unwrap(), note.lines.iter().map(|line| line.line).collect::<Vec<_>>()))

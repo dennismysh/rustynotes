@@ -5,8 +5,10 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::note_links::{around, target};
-use crate::{fs_ops, markdown_parser};
+use rustynotes_common::folders;
+
+use crate::markdown_parser;
+use crate::note_links::Notes;
 
 /// What was copied, to tell the user.
 #[derive(Debug, Serialize, PartialEq)]
@@ -64,8 +66,15 @@ pub struct Sizes {
     pub images: usize,
 }
 
+/// What to call a note in what is copied. Not the whole path of one from
+/// elsewhere, which can have the user's name in it.
+fn name(path: &Path, folders: &[String]) -> String {
+    let name = || path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    folders::place(folders, &path.to_string_lossy()).unwrap_or_else(name)
+}
+
 /// `notes` as one text. The ones that can't be read are left out.
-pub fn together(notes: &[Picked], folder: Option<&Path>) -> (String, Copied, Sizes) {
+pub fn together(notes: &[Picked], folders: &[String]) -> (String, Copied, Sizes) {
     let mut sizes = Vec::new();
     let mut images = 0;
     let mut documents = Vec::new();
@@ -74,11 +83,7 @@ pub fn together(notes: &[Picked], folder: Option<&Path>) -> (String, Copied, Siz
         sizes.push(text.as_deref().map(tokens));
         if let Some(text) = text {
             images += markdown_parser::references(&text).images;
-            // Not the whole path of a note from elsewhere, which can have the
-            // user's name in it.
-            let inside = folder.and_then(|folder| note.path.strip_prefix(folder).ok());
-            let name = inside.map(Path::as_os_str).or(note.path.file_name()).unwrap_or_default();
-            documents.push((name.to_string_lossy().into_owned(), text));
+            documents.push((name(&note.path, folders), text));
         }
     }
     let names = documents.iter().map(|(name, _)| name.clone()).collect();
@@ -95,14 +100,14 @@ pub fn together(notes: &[Picked], folder: Option<&Path>) -> (String, Copied, Siz
 }
 
 /// Which of `all` the links in the note at `note` lead to, `[[links]]` first.
-fn linked(links: &[markdown_parser::Link], note: &Path, all: &[PathBuf]) -> Vec<PathBuf> {
+fn linked(links: &[markdown_parser::Link], note: &Path, all: &Notes) -> Vec<PathBuf> {
     let (wiki, plain): (Vec<_>, Vec<_>) = links.iter().partition(|link| link.is_wikilink);
-    wiki.into_iter().chain(plain).filter_map(|link| target(all, note, link)).collect()
+    wiki.into_iter().chain(plain).filter_map(|link| all.target(note, link)).collect()
 }
 
-/// The notes in `folder` that `notes` link to and that aren't among them.
-pub fn linked_from(notes: &[Picked], folder: &Path) -> Vec<PathBuf> {
-    let all = fs_ops::notes_in(folder, usize::MAX);
+/// The notes in `folders` that `notes` link to and that aren't among them.
+pub fn linked_from(notes: &[Picked], folders: &[String]) -> Vec<PathBuf> {
+    let all = Notes::in_folders(folders);
     let mut found: Vec<PathBuf> = Vec::new();
     for note in notes {
         let links = note.read().map(|text| markdown_parser::references(&text).links).unwrap_or_default();
@@ -116,19 +121,15 @@ pub fn linked_from(notes: &[Picked], folder: &Path) -> Vec<PathBuf> {
 }
 
 /// The note at `note`, which now says `markdown`, and the notes it links to.
-/// They have to be in `folder`, or next to the note if no folder is open.
-pub fn with_linked_notes(markdown: &str, note: Option<&Path>, folder: Option<&Path>) -> (String, Copied) {
+/// They have to be in `folders`, or next to the note if that is somewhere else.
+pub fn with_linked_notes(markdown: &str, note: Option<&Path>, folders: &[String]) -> (String, Copied) {
     let found = markdown_parser::references(markdown);
     let mut images = found.images;
-    let (folder, depth) = around(note, folder);
-    let name = |path: &Path| {
-        let path = folder.and_then(|folder| path.strip_prefix(folder).ok()).unwrap_or(path);
-        path.to_string_lossy().into_owned()
-    };
+    let name = |path: &Path| name(path, folders);
 
     let mut documents = vec![(note.map_or_else(|| "Untitled.md".to_owned(), name), markdown.to_owned())];
-    if let (Some(folder), Some(note)) = (folder, note) {
-        let notes = if found.links.is_empty() { Vec::new() } else { fs_ops::notes_in(folder, depth) };
+    if let Some(note) = note.filter(|_| !found.links.is_empty()) {
+        let notes = Notes::around(Some(note), folders);
         let mut taken = vec![note.to_path_buf()];
         for path in linked(&found.links, note, &notes) {
             if taken.contains(&path) {
@@ -177,8 +178,12 @@ mod tests {
         dir
     }
 
+    fn paths(folder: &Path) -> [String; 1] {
+        [folder.display().to_string()]
+    }
+
     fn copied(dir: &tempfile::TempDir, note: &str, markdown: &str) -> (String, Copied) {
-        with_linked_notes(markdown, Some(&dir.path().join(note)), Some(dir.path()))
+        with_linked_notes(markdown, Some(&dir.path().join(note)), &paths(dir.path()))
     }
 
     #[test]
@@ -203,7 +208,7 @@ mod tests {
         let dir = folder(&[("in/a.md", ""), ("secret.md", "S"), ("in/.git/hidden.md", "H"), ("in/node_modules/dep.md", "D")]);
         let root = dir.path().join("in");
         let markdown = "[[secret]] [s](../secret.md) [[hidden]] [h](.git/hidden.md) [[dep]]";
-        let (_, copied) = with_linked_notes(markdown, Some(&root.join("a.md")), Some(&root));
+        let (_, copied) = with_linked_notes(markdown, Some(&root.join("a.md")), &paths(&root));
         assert_eq!(copied.notes, ["a.md"]);
     }
 
@@ -216,7 +221,7 @@ mod tests {
     #[test]
     fn without_a_folder_looks_only_beside_the_note() {
         let dir = folder(&[("a.md", ""), ("b.md", "B"), ("sub/c.md", "C")]);
-        let (_, copied) = with_linked_notes("[[b]] [[c]]", Some(&dir.path().join("a.md")), None);
+        let (_, copied) = with_linked_notes("[[b]] [[c]]", Some(&dir.path().join("a.md")), &[]);
         assert_eq!(copied.notes, ["a.md", "b.md"]);
     }
 
@@ -236,21 +241,21 @@ mod tests {
         let root = dir.path().join("in");
         let mut notes = picked(&dir, &["in/b/c.md", "in/gone.md", "out.md", "in/a.md"]);
         notes[0].text = Some("new text".into());
-        let (text, copied, sizes) = together(&notes, Some(&root));
+        let (text, copied, sizes) = together(&notes, &paths(&root));
         assert_eq!(copied.notes, ["b/c.md", "out.md", "a.md"]);
         assert_eq!(sizes.notes, [Some(2), None, Some(1), Some(5)]);
         assert_eq!((sizes.tokens, sizes.images), (tokens(&text), 1));
         assert!(text.contains("<source>b/c.md</source>\n<document_content>\nnew text\n"));
         assert!(!text.contains("old") && !text.contains("gone"));
 
-        assert_eq!(together(&notes[2..3], Some(&root)).0, "Out\n");
-        assert_eq!(together(&notes[1..2], Some(&root)).0, "");
+        assert_eq!(together(&notes[2..3], &paths(&root)).0, "Out\n");
+        assert_eq!(together(&notes[1..2], &paths(&root)).0, "");
     }
 
     #[test]
     fn finds_what_the_picked_notes_link_to() {
         let dir = folder(&[("a.md", "[[c]] [b](b.md) [[d]]"), ("b.md", "[[d]] [[a]] [[e]]"), ("c.md", "[[f]]"), ("d.md", ""), ("e.md", ""), ("f.md", "")]);
-        let found = linked_from(&picked(&dir, &["a.md", "b.md"]), dir.path());
+        let found = linked_from(&picked(&dir, &["a.md", "b.md"]), &paths(dir.path()));
         assert_eq!(found, ["c.md", "d.md", "e.md"].map(|name| dir.path().join(name)));
     }
 }

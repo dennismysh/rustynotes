@@ -33,12 +33,13 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::window_frame::{self, SLIM_BAR_HEIGHT, TOOLBAR_HEIGHT};
+use rustynotes_common::folders;
 use uuid::Uuid;
 
 use crate::commands::config::ConfigState;
 use crate::config as config_io;
 
-const RECENT_FILES_CAP: usize = 10;
+pub const RECENT_CAP: usize = 10;
 
 pub struct FileWindows {
     map: Mutex<HashMap<PathBuf, String>>,
@@ -122,7 +123,7 @@ pub fn open_file_in_new_window_inner(
     file_windows.insert(canonical, label);
 
     let mut config = config_state.config.lock().unwrap();
-    if push_recent(&mut config.recent_files, canonical_str, RECENT_FILES_CAP) {
+    if push_recent(&mut config.recent_files, canonical_str, RECENT_CAP) {
         config_io::save_config(&config).map_err(|e| e.to_string())?;
         let _ = app.emit("config-changed", config.clone());
     }
@@ -177,13 +178,13 @@ pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String>
         return Ok(());
     }
 
-    // No main window: create one, which opens with the last folder and note.
+    // No main window: create one, which opens with the last folders and note.
     {
         let config_state = app.state::<ConfigState>();
         let mut config = config_state.config.lock().unwrap();
-        if push_recent(&mut config.recent_folders, parent, RECENT_FILES_CAP) {
-            let _ = config_io::save_config(&config);
-        }
+        config.folders = folders::open_for_note(&config.open_folders(), &parent);
+        push_recent(&mut config.recent_folders, parent, RECENT_CAP);
+        let _ = config_io::save_config(&config);
     }
     crate::remembered::open_note_next(canonical.to_string_lossy().into_owned());
     create_main_window(&app).map_err(|e| e.to_string())?;

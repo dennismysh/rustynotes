@@ -71,7 +71,7 @@ pub fn set_side(state: &AppState, side: Option<Side>) {
 }
 
 pub fn toggle_side(state: &AppState, side: Side) {
-    if state.current_folder.with_untracked(Option::is_some) {
+    if untrack(|| state.has_folder()) {
         let is_shown = untrack(|| is_shown(state, side));
         set_side(state, (!is_shown).then_some(side));
     }

@@ -10,6 +10,7 @@ use wasm_bindgen::prelude::*;
 use super::found::{snippet, Found};
 use super::tree::Row;
 use crate::components::context_tray::PickButton;
+use crate::components::folder_menu::HideButton;
 use crate::components::icon::{Icon, IconName};
 use crate::context_tray;
 use crate::state::{use_app_state, AppState};
@@ -179,12 +180,15 @@ pub fn FileList(
         let is_cursor = move || cursor.with(|c| path.with_value(|p| c.as_ref() == Some(p)));
         // Capped, so that a deep tree can't push the names out of view.
         let indent = format!("{}px", 12 + depth.min(6) * 14);
+        let is_root = is_dir && untrack(|| state.is_open_folder(&row.path));
+        let hide = is_root.then(|| row.path.clone());
         let is_tree = item_role == "treeitem";
         view! {
             <div
                 id=row_id(&row.path)
                 class="tree-item"
                 class:folder=is_dir
+                class:root=is_root
                 class:found-line=is_line
                 class:open=open
                 class:active=is_current
@@ -211,6 +215,7 @@ pub fn FileList(
                 </span>
                 {(!location.is_empty())
                     .then(|| view! { <span class="location" title=location.clone()>{location.clone()}</span> })}
+                {hide.map(|path| view! { <HideButton path /> })}
                 {pick.map(|path| view! { <PickButton path is_dir /> })}
             </div>
         }

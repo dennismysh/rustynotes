@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use gloo_storage::{LocalStorage, Storage};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use rustynotes_common::folders::is_inside;
 
 use crate::components::navigation::notes_at;
 use crate::components::note_panel::{self, Side};
@@ -13,7 +14,7 @@ use crate::export::{count, notice, size};
 use crate::state::AppState;
 use crate::tauri_ipc::{self, is_mac, Copied, PickedNote};
 
-/// The paths in the tray of each folder. Not in the config, because the
+/// The paths in the tray, by the folders that are open. Not in the config, because the
 /// settings window saves its own copy of that.
 const NOTES_KEY: &str = "context-tray";
 
@@ -37,13 +38,17 @@ pub fn copy_shortcut() -> &'static str {
 /// for the window with the file list.
 pub fn init(state: &AppState) {
     let state = *state;
-    Effect::new(move |before: Option<Option<String>>| {
-        let folder = state.current_folder.get();
-        if before.as_ref() != Some(&folder) {
-            let notes = folder.as_ref().and_then(|folder| stored().remove(folder));
-            state.context_tray.set(notes.unwrap_or_default());
+    Effect::new(move |before: Option<Vec<String>>| {
+        let folders = state.folder_paths();
+        let before = before.unwrap_or_default();
+        if before.iter().any(|folder| folders.contains(folder)) {
+            if before != folders {
+                set(&state, carried(state.context_tray.get_untracked(), &before, &folders));
+            }
+        } else if before != folders {
+            state.context_tray.set(stored().remove(&key(&folders)).unwrap_or_default());
         }
-        folder
+        folders
     });
     tauri_ipc::listen_file_changed(move |paths| {
         if state.context_tray.with_untracked(|tray| paths.iter().any(|path| tray.contains(path))) {
@@ -54,18 +59,30 @@ pub fn init(state: &AppState) {
     tauri_ipc::listen_window_event("menu:copy-context", move || copy(&state));
 }
 
+fn key(folders: &[String]) -> String {
+    folders.join("\n")
+}
+
+/// What is left of `tray` after `before` became `folders`: all but the notes in
+/// a folder that was removed.
+fn carried(tray: Vec<String>, before: &[String], folders: &[String]) -> Vec<String> {
+    let is_in = |note: &String, folders: &[String]| folders.iter().any(|folder| is_inside(note, folder));
+    tray.into_iter().filter(|note| is_in(note, folders) || !is_in(note, before)).collect()
+}
+
 fn stored() -> HashMap<String, Vec<String>> {
     LocalStorage::get(NOTES_KEY).unwrap_or_default()
 }
 
 /// Change what is in the tray.
 pub fn set(state: &AppState, notes: Vec<String>) {
-    if let Some(folder) = state.current_folder.get_untracked() {
+    let folders = untrack(|| state.folder_paths());
+    if !folders.is_empty() {
         let mut all = stored();
         if notes.is_empty() {
-            all.remove(&folder);
+            all.remove(&key(&folders));
         } else {
-            all.insert(folder, notes.clone());
+            all.insert(key(&folders), notes.clone());
         }
         if let Err(e) = LocalStorage::set(NOTES_KEY, all) {
             web_sys::console::error_1(&format!("remember context tray: {e}").into());
@@ -147,11 +164,11 @@ pub fn picked(state: &AppState) -> Vec<PickedNote> {
 /// Add the notes that the ones in the tray link to.
 pub fn add_linked(state: &AppState) {
     let state = *state;
-    let Some(folder) = state.current_folder.get_untracked() else { return };
+    let folders = untrack(|| state.link_folders());
     let notes = untrack(|| picked(&state));
     spawn_local(async move {
-        let found = tauri_ipc::context_links(&notes, &folder).await;
-        if state.current_folder.with_untracked(|open| open.as_ref() != Some(&folder)) {
+        let found = tauri_ipc::context_links(&notes, &folders).await;
+        if untrack(|| state.link_folders()) != folders {
             return;
         }
         match found {
@@ -179,9 +196,9 @@ pub fn copy(state: &AppState) {
         note_panel::set_side(&state, Some(Side::Context));
         return;
     }
-    let folder = state.current_folder.get_untracked();
+    let folders = untrack(|| state.folder_paths());
     spawn_local(async move {
-        let message = match tauri_ipc::copy_context(&notes, folder.as_deref()).await {
+        let message = match tauri_ipc::copy_context(&notes, &folders).await {
             Ok(copied) => about(&copied, notes.len()),
             Err(e) => notice("Could not copy", &e),
         };
@@ -242,6 +259,14 @@ mod tests {
         let tray = toggled(&tray, &list(&["/a", "/c"]));
         assert_eq!(tray, ["/b", "/a", "/c"], "one was missing, so none go");
         assert_eq!(toggled(&tray, &list(&["/a", "/b"])), ["/c"]);
+    }
+
+    #[test]
+    fn keeps_the_notes_when_folders_come_and_go() {
+        let (one, two) = (list(&["/w"]), list(&["/w", "/h"]));
+        let tray = list(&["/h/a", "/w/a", "/x/a"]);
+        assert_eq!(carried(tray.clone(), &one, &two), tray);
+        assert_eq!(carried(tray, &two, &one), ["/w/a", "/x/a"]);
     }
 
     #[test]

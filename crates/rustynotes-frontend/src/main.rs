@@ -6,6 +6,7 @@ mod color;
 mod components;
 mod context_tray;
 mod export;
+mod folders;
 mod history;
 mod note_links;
 mod review;
