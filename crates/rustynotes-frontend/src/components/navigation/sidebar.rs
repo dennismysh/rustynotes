@@ -3,7 +3,7 @@ use web_sys::KeyboardEvent;
 
 use super::file_list::{move_cursor, on_note_opened, pick_at, row_at, row_id, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
-use super::found::{follow_search, open_row, text_search};
+use super::found::{command_rows, follow_search, open_row, text_search, Found};
 use super::tree::{matching_rows, tree_rows, Query, Row};
 use crate::components::folder_menu::HiddenFolders;
 use crate::state::use_app_state;
@@ -28,8 +28,10 @@ pub fn Sidebar() -> impl IntoView {
         })
     });
 
+    let commands = command_rows(&state, search_query.into());
     let rows = Memo::new(move |_| {
         let mut rows = by_name.get();
+        commands.with(|commands| rows.extend_from_slice(commands));
         in_notes.rows.with(|found| rows.extend_from_slice(found));
         rows
     });
@@ -54,6 +56,11 @@ pub fn Sidebar() -> impl IntoView {
         });
     };
     let activate = move |row: Row| {
+        if let Some(Found::Command(_)) = row.found {
+            open_row(&state, row);
+            cursor.set(state.active_file_path.get_untracked());
+            return;
+        }
         if !row.is_dir {
             open_row(&state, row.clone());
         } else if !filtering.get_untracked() {
@@ -107,7 +114,7 @@ pub fn Sidebar() -> impl IntoView {
             <FilterBox rows cursor activate=Callback::new(activate) />
             <Show
                 when=move || rows.with(|r| !r.is_empty())
-                fallback=move || view! { <div class="file-list-empty">{move || empty_message(&state, filtering.get(), in_notes.busy.get())}</div> }
+                fallback=move || view! { <div class="file-list-empty">{move || search_query.with(|query| empty_message(&state, query, in_notes.busy.get()))}</div> }
             >
                 <div
                     class="file-tree"

@@ -40,12 +40,8 @@ pub fn SettingsWindow() -> impl IntoView {
         tauri_ipc::listen_window_event(event, move || active_category.set(category.to_string()));
     }
 
-    // Draw the panel again when the main window switched views: it holds a copy
-    // of the config, which would switch them back.
-    tauri_ipc::listen_window_event("view-changed", move || active_category.update(|_| {}));
-
     // Load config on mount so the settings window matches the main window theme.
-    Effect::new(move |_| {
+    let match_theme = || {
         leptos::task::spawn_local(async move {
             match tauri_ipc::get_config().await {
                 Ok(config) => {
@@ -56,6 +52,14 @@ pub fn SettingsWindow() -> impl IntoView {
                 }
             }
         });
+    };
+    Effect::new(move |_| match_theme());
+
+    // Draw the panel again when the main window switched views or the theme: it
+    // holds a copy of the config, which would switch them back.
+    tauri_ipc::listen_window_event("view-changed", move || {
+        active_category.update(|_| {});
+        match_theme();
     });
 
     let active_id_signal = Signal::derive(move || active_category.get());

@@ -7,6 +7,7 @@ use rustynotes_common::TaskChange;
 use rustynotes_rich::outline::Heading;
 use web_sys::HtmlElement;
 
+use crate::shortcuts::Press;
 use crate::state::{use_app_state, AppState, OnScreen, Place};
 
 /// An editor on screen. Dropping it takes it off the page.
@@ -40,6 +41,17 @@ pub trait NoteView: Sized + 'static {
 
     /// Put the cursor at the end of the note, in view, for text of its own.
     fn write_at_end(&self);
+
+    /// Take the keyboard, with the cursor or selection where it was.
+    fn focus(&self);
+
+    /// Do what these keys do.
+    fn press(&self, keys: &Press);
+
+    /// Whether the cursor is in a table that can be changed as one.
+    fn in_table(&self) -> bool {
+        false
+    }
 
     /// The top and bottom of the paragraph with the cursor, in the window.
     fn paragraph(&self) -> Option<(f64, f64)>;
@@ -83,6 +95,13 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
         write_at_end: Box::new(move || {
             editor.try_with_value(|editor| editor.as_ref().map(V::write_at_end));
         }),
+        focus: Box::new(move || {
+            editor.try_with_value(|editor| editor.as_ref().map(V::focus));
+        }),
+        press: Box::new(move |keys| {
+            editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.press(keys)));
+        }),
+        in_table: Box::new(move || editor.try_with_value(|editor| editor.as_ref().is_some_and(V::in_table)).unwrap_or(false)),
     });
     state.editor.set_value(Some(on_screen.clone()));
 

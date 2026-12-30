@@ -92,6 +92,21 @@ pub fn save_view(
     Ok(())
 }
 
+/// Switch to another theme from the main window.
+#[tauri::command]
+pub fn set_theme(app: AppHandle, active: String, state: tauri::State<ConfigState>) -> Result<(), String> {
+    let config = {
+        let mut config = state.config.lock().unwrap();
+        config.theme.active = active;
+        config::save_config(&config)?;
+        config.clone()
+    };
+    let _ = app.emit("config-changed", config);
+    // As in `save_view`.
+    let _ = app.emit_to(EventTarget::webview_window("settings"), "view-changed", ());
+    Ok(())
+}
+
 #[tauri::command]
 pub fn open_settings(app: AppHandle) -> Result<(), String> {
     open_settings_at(&app, "/settings")

@@ -74,7 +74,7 @@ pub const GROUPS: &[Group] = &[
             s("Hide or show the tasks in all notes", &["⌥⌘T"]),
             s("Hide or show the tasks that are due", &["⌥⇧⌘T"]),
             s("Open or close the inbox", &["⌥⌘I"]),
-            s("Search notes", &["⌘K"]),
+            s("Search notes, or run a command by its name", &["⌘K"]),
             s("Next match in your notes", &["⌘G"]),
             s("Previous match in your notes", &["⇧⌘G"]),
             s("Settings", &["⌘,"]),
@@ -150,6 +150,7 @@ pub const GROUPS: &[Group] = &[
             s("Add to the AI context, or take out", &["⌥↩"]),
             s("Go into folder", &["→"]),
             s("Go back out", &["←"]),
+            s("List only commands", &["⌘K, then >"]),
             s("Close the search", &["Esc"]),
         ],
     },
@@ -292,6 +293,38 @@ pub const GROUPS: &[Group] = &[
     },
 ];
 
+/// Keys as in the list above, taken apart for the editors.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Press {
+    pub command: bool,
+    pub control: bool,
+    pub option: bool,
+    pub shift: bool,
+    /// As in `KeyboardEvent::key`, with letters in lowercase.
+    pub key: String,
+}
+
+impl Press {
+    pub fn parse(keys: &str) -> Self {
+        let mut press = Self::default();
+        for c in keys.chars() {
+            match c {
+                '⌘' => press.command = true,
+                '⌃' => press.control = true,
+                '⌥' => press.option = true,
+                '⇧' => press.shift = true,
+                '↑' => press.key = "ArrowUp".into(),
+                '↓' => press.key = "ArrowDown".into(),
+                '←' => press.key = "ArrowLeft".into(),
+                '→' => press.key = "ArrowRight".into(),
+                '⌫' => press.key = "Backspace".into(),
+                c => press.key.extend(c.to_lowercase()),
+            }
+        }
+        press
+    }
+}
+
 /// Whether every word of `query` is in what the shortcut does, where it works
 /// or its keys, which can be spelled out, as in "cmd shift".
 pub fn matches(title: &str, action: &str, keys: &[&str], query: &str) -> bool {
@@ -332,14 +365,23 @@ mod tests {
         all.filter(|(g, s)| matches(g.title, s.action, s.keys, query)).map(|(_, s)| s.action).collect()
     }
 
+    const SEARCH: &str = "Search notes, or run a command by its name";
+
     #[test]
     fn finds_by_action_and_by_keys() {
-        assert_eq!(found("search NOTES"), ["Search notes"]);
-        assert_eq!(found("⌘K"), ["Search notes", "Delete line"]);
+        assert_eq!(found("search NOTES"), [SEARCH]);
+        assert_eq!(found("⌘K"), [SEARCH, "List only commands", "Delete line"]);
         assert_eq!(found("cmd shift k"), ["Delete line"]);
         assert_eq!(found("rich quote"), ["Quote", "Quote"]);
         assert!(found("zzz").is_empty());
         assert_eq!(found(" ").len(), GROUPS.iter().map(|g| g.shortcuts.len()).sum::<usize>());
+    }
+
+    #[test]
+    fn takes_keys_apart() {
+        let row = Press { command: true, option: true, key: "ArrowUp".into(), ..Press::default() };
+        assert_eq!(Press::parse("⌥⌘↑"), row);
+        assert_eq!(Press::parse("⇧⌘K"), Press { command: true, shift: true, key: "k".into(), ..Press::default() });
     }
 
     #[test]

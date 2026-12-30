@@ -337,6 +337,26 @@ pub async fn save_view(editor_mode: EditorMode, nav_mode: NavMode) -> Result<(),
     Ok(())
 }
 
+/// Switch to the theme `active`: "light", "dark" or "auto".
+pub async fn set_theme(active: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        active: &'a str,
+    }
+    tauri_invoke("set_theme", &Args { active }).await?;
+    Ok(())
+}
+
+/// Do what the item of the menu bar with this id does.
+pub async fn press_menu_item(id: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        id: &'a str,
+    }
+    tauri_invoke("press_menu_item", &Args { id }).await?;
+    Ok(())
+}
+
 pub async fn open_settings() -> Result<(), String> {
     tauri_invoke_no_args("open_settings").await?;
     Ok(())

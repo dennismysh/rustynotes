@@ -19,7 +19,7 @@ pub fn NoFileHint() -> impl IntoView {
                 <p>"No file open"</p>
                 <div class="shortcut-row">
                     <kbd>{format!("{modifier}K")}</kbd>
-                    <span>"Find a file"</span>
+                    <span>"Find a note or command"</span>
                 </div>
                 <div class="shortcut-row">
                     <kbd>{format!("{modifier}N")}</kbd>

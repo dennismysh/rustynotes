@@ -30,7 +30,7 @@ impl Row {
         match &self.found {
             None => Some(&self.path),
             Some(Found::Note(place) | Found::Line(place)) => Some(&place.path),
-            Some(Found::Label) => None,
+            Some(Found::Label | Found::Command(_)) => None,
         }
     }
 

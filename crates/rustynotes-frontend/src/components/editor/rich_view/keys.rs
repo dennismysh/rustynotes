@@ -7,6 +7,17 @@ use web_sys::KeyboardEvent;
 
 use super::View;
 
+/// The key that is pressed with Cmd.
+fn command_key(event: &KeyboardEvent) -> String {
+    // Alt and Shift change what a key types, so go by its place then.
+    let code = event.code();
+    match code.strip_prefix("Digit").filter(|_| event.alt_key() || event.shift_key()) {
+        Some(digit) => digit.to_owned(),
+        None if event.alt_key() => code.strip_prefix("Key").unwrap_or(&code).to_lowercase(),
+        None => event.key().to_lowercase(),
+    }
+}
+
 impl View {
     pub(super) fn key(self: &Rc<Self>, event: &KeyboardEvent) {
         // 229 is a key that an input method is handling.
@@ -22,7 +33,7 @@ impl View {
         let handled = if !command && !event.alt_key() && !event.shift_key() && self.popup_key(&event.key()) {
             true
         } else if command {
-            self.command(event)
+            self.command(&command_key(event), event.alt_key(), event.shift_key())
         } else if event.alt_key() {
             false
         } else {
@@ -35,17 +46,10 @@ impl View {
         }
     }
 
-    fn command(self: &Rc<Self>, event: &KeyboardEvent) -> bool {
-        let (alt, shift) = (event.alt_key(), event.shift_key());
-        // Alt and Shift change what a key types, so go by its place then.
-        let code = event.code();
-        let key = match code.strip_prefix("Digit").filter(|_| alt || shift) {
-            Some(digit) => digit.to_owned(),
-            None if alt => code.strip_prefix("Key").unwrap_or(&code).to_lowercase(),
-            None => event.key().to_lowercase(),
-        };
+    /// `key` is in lowercase.
+    pub(super) fn command(self: &Rc<Self>, key: &str, alt: bool, shift: bool) -> bool {
         let in_table = self.state.borrow().rich.in_table();
-        match (key.as_str(), alt, shift) {
+        match (key, alt, shift) {
             ("z", false, false) => self.edit(|rich| rich.undo()),
             ("z", false, true) => self.edit(|rich| rich.redo()),
             ("y", false, false) if !self.mac => self.edit(|rich| rich.redo()),

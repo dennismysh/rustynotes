@@ -4,7 +4,7 @@ use leptos::prelude::*;
 use web_sys::MouseEvent;
 
 use super::icon::{Icon, IconName};
-use crate::state::{use_app_state, PendingAction};
+use crate::state::{use_app_state, AppState, PendingAction};
 use crate::tabs::Tabs;
 use crate::{save, tauri_ipc};
 
@@ -96,12 +96,15 @@ pub fn TabBar() -> impl IntoView {
 pub fn init_menu() {
     let state = use_app_state();
     tauri_ipc::listen_window_event("menu:new-tab", move || save::new_tab(&state));
-    tauri_ipc::listen_window_event("menu:close-tab", move || {
-        let id = state.tabs.with_untracked(Tabs::current);
-        if state.tabs.with_untracked(|tabs| tabs.list.len() > 1) {
-            save::close_tab(&state, id);
-        } else {
-            save::guard(&state, PendingAction::CloseWindow);
-        }
-    });
+    tauri_ipc::listen_window_event("menu:close-tab", move || close_current(&state));
+}
+
+/// Close the tab on screen, or the window with the last one.
+pub fn close_current(state: &AppState) {
+    let id = state.tabs.with_untracked(Tabs::current);
+    if state.tabs.with_untracked(|tabs| tabs.list.len() > 1) {
+        save::close_tab(state, id);
+    } else {
+        save::guard(state, PendingAction::CloseWindow);
+    }
 }

@@ -3,6 +3,7 @@ mod app;
 mod capture;
 mod changes;
 mod color;
+mod commands;
 mod components;
 mod context_tray;
 mod daily;

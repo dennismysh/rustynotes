@@ -7,6 +7,8 @@ use rustynotes_editor::{Editor, Selection};
 use web_sys::KeyboardEvent;
 
 use super::panel::Kind;
+use crate::shortcuts::Press;
+
 use super::{Scroll, State, View};
 
 /// `Mod` is Cmd on a Mac and Ctrl elsewhere. Shift is left out, because it
@@ -60,6 +62,16 @@ impl View {
                 self.announce(&format!("{now} cursors"));
             }
         }
+    }
+
+    pub(super) fn press(self: &Rc<Self>, keys: &Press) {
+        let mut name = String::new();
+        for (is_held, modifier) in [(keys.command, "Mod+"), (keys.control, "Ctrl+"), (keys.option, "Alt+")] {
+            if is_held {
+                name.push_str(modifier);
+            }
+        }
+        self.run(&(name + &keys.key), keys.shift);
     }
 
     fn run(self: &Rc<Self>, name: &str, shift: bool) -> bool {

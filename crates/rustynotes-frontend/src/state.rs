@@ -10,6 +10,7 @@ use crate::components::navigation::panel;
 use crate::components::note_panel::{self, Side};
 use crate::{history, inbox};
 use crate::review::Session;
+use crate::shortcuts::Press;
 use crate::tabs::Tabs;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -73,6 +74,9 @@ pub struct OnScreen {
     pub change_task: Box<dyn Fn(usize, &str, &TaskChange) -> bool>,
     pub paragraph: Box<dyn Fn() -> Option<(f64, f64)>>,
     pub write_at_end: Box<dyn Fn()>,
+    pub focus: Box<dyn Fn()>,
+    pub press: Box<dyn Fn(&Press)>,
+    pub in_table: Box<dyn Fn() -> bool>,
 }
 
 // Every field is a signal handle, so copies refer to the same state.
@@ -141,6 +145,8 @@ pub struct AppState {
     pub focus_mode: RwSignal<bool>,
     pub search_query: RwSignal<String>,
     pub show_search: RwSignal<bool>,
+    /// The sidebar or Miller columns were hidden until the search was opened.
+    pub search_showed_panel: RwSignal<bool>,
     // Save-related state
     pub save_status: RwSignal<SaveStatus>,
     pub save_in_flight: RwSignal<bool>,
@@ -200,6 +206,7 @@ impl AppState {
             focus_mode: RwSignal::new(false),
             search_query: RwSignal::new(String::new()),
             show_search: RwSignal::new(false),
+            search_showed_panel: RwSignal::new(false),
             save_status: RwSignal::new(SaveStatus::Idle),
             save_in_flight: RwSignal::new(false),
             disk_content: RwSignal::new(None),
