@@ -8,7 +8,7 @@ use rustynotes_rich::outline::Heading;
 use crate::changes::Known;
 use crate::components::navigation::panel;
 use crate::components::note_panel::{self, Side};
-use crate::{history, inbox, phone};
+use crate::{history, inbox, phone, share};
 use crate::review::Session;
 use crate::shortcuts::Press;
 use crate::tabs::Tabs;
@@ -168,6 +168,8 @@ pub struct AppState {
     pub inbox: inbox::State,
     /// Which of these a phone shows. Change it with `phone::go`.
     pub phone: phone::Phone,
+    /// What another app shared with the one on a phone.
+    pub share: share::State,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
     /// The editor on screen. Preview has none.
@@ -219,6 +221,7 @@ impl AppState {
             history: RwSignal::new(None),
             inbox: inbox::State::new(),
             phone: phone::Phone::new(),
+            share: share::State::new(),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
             editor: StoredValue::new_local(None),

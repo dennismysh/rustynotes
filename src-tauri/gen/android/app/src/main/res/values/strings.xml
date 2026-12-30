@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">RustyNotes</string>
     <string name="main_activity_title">RustyNotes</string>
+    <string name="share_failed">Could not take what was shared</string>
 </resources>

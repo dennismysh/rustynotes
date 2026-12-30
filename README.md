@@ -146,7 +146,7 @@ The production build is written to `target/release/bundle/`.
 
 ### Android
 
-An early version runs on Android 7 and later. It keeps its notes in a folder of its own on the phone and doesn't sync them. With the Android SDK and NDK installed, and `NDK_HOME` pointing at the NDK:
+An early version runs on Android 7 and later. It keeps its notes in a folder of its own on the phone and doesn't sync them. Other apps can share text, links and pictures to its inbox. With the Android SDK and NDK installed, and `NDK_HOME` pointing at the NDK:
 
 ```bash
 rustup target add aarch64-linux-android

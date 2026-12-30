@@ -52,6 +52,23 @@ pub struct OpenedNote {
     pub before: Option<String>,
 }
 
+/// A note that has another name now.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Renamed {
+    pub path: String,
+    pub note: OpenedNote,
+    /// How many notes link to it, but could not be changed to the new name.
+    pub missed: usize,
+}
+
+/// A note that was deleted, and can be put back for a while.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct DeletedNote {
+    /// In milliseconds since 1970. No two of them have the same.
+    pub time: u64,
+    pub name: String,
+}
+
 /// An earlier copy of a note, or the current one.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Version {

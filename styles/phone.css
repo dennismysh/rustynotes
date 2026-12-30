@@ -92,6 +92,42 @@
 .phone .review-bar-text .review-hint { margin-left: 0; font-size: 13px; }
 .phone [aria-label="Earlier copy"] .review-button:last-child { display: none; }
 
+/* ===== The Inbox ===== */
+
+/* Its count and what can be undone; the bar at the top has the rest. */
+.phone .inbox .review-bar-text { font-size: 13px; }
+.phone .inbox .review-bar .review-button:last-child { display: none; }
+.phone .inbox .review-bar .review-button { min-width: 48px; min-height: 44px; }
+.phone .inbox-page { padding-top: 20px; }
+.phone .inbox-count { top: 6px; right: 4px; }
+.phone .inbox-foot { padding: 12px; }
+.phone .inbox-choices { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+.phone .inbox-choices .review-button { justify-content: center; min-height: 48px; padding: 0 8px; }
+.phone .inbox-picker input { height: 48px; font-size: 16px; }
+.phone .inbox-row { align-items: center; height: 48px; border-radius: 10px; font-size: 16px; line-height: 48px; }
+.phone .inbox-row-place { font-size: 13px; }
+.phone .inbox-keys { display: none; }
+
+/* ===== Over the Rest, Under the Bar ===== */
+
+.phone .share-view, .deleted-notes { position: fixed; z-index: 20; inset: 56px 0 0; height: auto; background: var(--bg-primary); }
+.share-page { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
+.phone .share-view .capture-text { flex: 1 0 120px; padding: 18px; font-size: 16px; }
+.phone .share-view .capture-clips { max-height: none; margin: 0 18px 12px; }
+.phone .share-view .capture-clip { font-size: 15px; }
+.phone .share-view .capture-clip-picture { width: 72px; height: 72px; border-radius: 8px; }
+.phone .share-view .capture-clip-remove { padding: 14px; }
+.phone .share-view .capture-error { padding: 0 18px; }
+.phone .share-view .modal-actions { flex-wrap: nowrap; margin: 0; padding: 12px 18px; border-top: 1px solid var(--border); }
+.phone .share-view .modal-btn { flex: 1; min-height: 48px; }
+.deleted-notes { padding: 14px 18px 40px; overflow-y: auto; }
+.deleted-notes .review-hint { margin: 0 0 8px; font-size: 14px; }
+.deleted-notes ul { list-style: none; }
+.deleted-note { display: flex; align-items: center; gap: 12px; min-height: 64px; border-bottom: 1px solid var(--border); }
+.deleted-note > div { flex: 1; min-width: 0; }
+.deleted-note-name { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.deleted-note-time { color: var(--text-muted); font-size: 13px; }
+
 /* ===== Dialogs ===== */
 
 .phone .modal-overlay { align-items: flex-start; padding: 12vh 16px 16px; }

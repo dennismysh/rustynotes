@@ -8,12 +8,13 @@ use rustynotes_common::EditorMode;
 use super::export_menu::close_on_click_outside;
 use super::find_bar;
 use super::icon::{Icon, IconName};
+use super::inbox_view::InboxCount;
 use super::save_indicator::SaveIndicator;
 use super::toolbar::forget_saved;
 use crate::export::{self, Action};
 use crate::phone::{self, Screen};
 use crate::state::{use_app_state, AppState};
-use crate::{daily, save};
+use crate::{daily, inbox, note_files, save, share, tauri_ipc};
 
 #[component]
 fn BarButton(label: &'static str, icon: IconName, on_press: impl Fn() + 'static) -> impl IntoView {
@@ -27,11 +28,14 @@ fn BarButton(label: &'static str, icon: IconName, on_press: impl Fn() + 'static)
 fn title(screen: Screen) -> &'static str {
     match screen {
         Screen::List | Screen::Naming => "Notes",
-        Screen::Note => "",
+        Screen::Note | Screen::Renaming => "",
         Screen::Outline => "Outline",
         Screen::Versions => "Earlier versions",
         Screen::Tasks => "Tasks",
         Screen::Settings => "Settings",
+        Screen::Inbox => "Inbox",
+        Screen::Deleted => "Recently deleted",
+        Screen::Share => "Save to RustyNotes",
     }
 }
 
@@ -47,19 +51,36 @@ pub fn PhoneBar() -> impl IntoView {
             save::open_file_filter(&state);
         }
     };
+    let has_captures = Memo::new(move |_| state.inbox.count() > 0);
+    let drop_share = move || {
+        if !share::back(&state) {
+            tauri_ipc::leave_app("");
+        }
+    };
     let bar = move || match screen.get() {
         Screen::List | Screen::Naming => view! {
             <h1 class="phone-title">{title(Screen::List)}</h1>
+            <Show when=move || has_captures.get()>
+                <button class="toolbar-icon-btn inbox-toggle" aria-label="Inbox" on:click=move |_| phone::go(&state, Screen::Inbox)>
+                    <Icon name=IconName::Inbox />
+                    <InboxCount />
+                </button>
+            </Show>
             <BarButton label="Search notes" icon=IconName::Search on_press=toggle_search />
             <BarButton label="Today's note" icon=IconName::Calendar on_press=move || daily::open(&state) />
             <BarButton label="New note" icon=IconName::Plus on_press=move || phone::go(&state, Screen::Naming) />
             <ListMenu />
         }
         .into_any(),
-        Screen::Note => view! {
+        Screen::Note | Screen::Renaming => view! {
             <BarButton label="Back" icon=IconName::ChevronLeft on_press=move || { phone::back(&state); } />
             <SaveIndicator />
             <NoteMenu />
+        }
+        .into_any(),
+        Screen::Share => view! {
+            <BarButton label="Don't save" icon=IconName::Close on_press=drop_share />
+            <h1 class="phone-title">{title(Screen::Share)}</h1>
         }
         .into_any(),
         other => view! {
@@ -123,7 +144,9 @@ fn ListMenu() -> impl IntoView {
     view! {
         <Menu open>
             <Item open label="Tasks" on_press=|state| phone::go(state, Screen::Tasks) />
+            <Item open label="Inbox" on_press=|state| phone::go(state, Screen::Inbox) />
             <Item open label="New from template" on_press=daily::pick_template />
+            <Item open label="Recently deleted" on_press=|state| phone::go(state, Screen::Deleted) />
             <div class="overflow-sep" />
             <Item open label="Settings" on_press=|state| phone::go(state, Screen::Settings) />
         </Menu>
@@ -151,6 +174,9 @@ fn NoteMenu() -> impl IntoView {
             <Item open label="Outline" on_press=|state| phone::go(state, Screen::Outline) />
             <Item open label="Earlier versions" on_press=|state| phone::go(state, Screen::Versions) />
             <Item open label="Copy as Markdown" on_press=|state| export::run(state, Action::CopyMarkdown) />
+            <div class="overflow-sep" />
+            <Item open label="Rename" on_press=|state| phone::go(state, Screen::Renaming) />
+            <Item open label="Delete" on_press=note_files::delete />
         </Menu>
     }
 }
@@ -159,7 +185,28 @@ fn NoteMenu() -> impl IntoView {
 #[component]
 pub fn NewNote() -> impl IntoView {
     let state = use_app_state();
-    let name = RwSignal::new(String::new());
+    let run = move |name: String| async move { phone::new_note(&state, &name).await };
+    view! { <NameDialog title="New note" action="Create" old=String::new() run /> }
+}
+
+/// Asks for another name for the open note.
+#[component]
+pub fn RenameNote() -> impl IntoView {
+    let state = use_app_state();
+    let old = state.active_file_path.with_untracked(|path| path.as_deref().map(inbox::note_name)).unwrap_or_default();
+    let run = move |name: String| async move { note_files::rename(&state, &name).await };
+    view! { <NameDialog title="Rename note" action="Rename" old run /> }
+}
+
+/// Asks for a name, and does `run` with it, which goes to another screen if it
+/// works. `old` is the name so far.
+#[component]
+fn NameDialog<F>(title: &'static str, action: &'static str, old: String, run: impl Fn(String) -> F + Copy + 'static) -> impl IntoView
+where
+    F: std::future::Future<Output = Result<(), String>> + 'static,
+{
+    let state = use_app_state();
+    let name = RwSignal::new(old.clone());
     let error = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
     let input = NodeRef::<html::Input>::new();
@@ -167,6 +214,7 @@ pub fn NewNote() -> impl IntoView {
         if let Some(input) = input.get() {
             request_animation_frame(move || {
                 let _ = input.focus();
+                input.select();
             });
         }
     });
@@ -176,7 +224,7 @@ pub fn NewNote() -> impl IntoView {
         }
         busy.set(true);
         leptos::task::spawn_local(async move {
-            if let Err(e) = phone::new_note(&state, &name.get_untracked()).await {
+            if let Err(e) = run(name.get_untracked()).await {
                 error.try_set(e);
             }
             // It is gone if that worked.
@@ -189,7 +237,7 @@ pub fn NewNote() -> impl IntoView {
                 class="modal-dialog"
                 role="dialog"
                 aria-modal="true"
-                aria-label="New note"
+                aria-label=title
                 on:click=|event| event.stop_propagation()
                 on:submit=move |event| {
                     event.prevent_default();
@@ -201,6 +249,7 @@ pub fn NewNote() -> impl IntoView {
                     <input
                         node_ref=input
                         type="text"
+                        value=old
                         placeholder="Untitled"
                         autocomplete="off"
                         autocapitalize="sentences"
@@ -211,7 +260,7 @@ pub fn NewNote() -> impl IntoView {
                 <p class="capture-error" role="alert">{error}</p>
                 <div class="modal-actions">
                     <button type="button" class="modal-btn" on:click=move |_| { phone::back(&state); }>"Cancel"</button>
-                    <button type="submit" class="modal-btn primary">"Create"</button>
+                    <button type="submit" class="modal-btn primary">{action}</button>
                 </div>
             </form>
         </div>

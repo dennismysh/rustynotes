@@ -146,6 +146,42 @@ pub fn references(markdown: &str) -> References {
 /// `markdown` with other addresses for its images. `new` gets each address and
 /// can return another one, for which only what markdown needs is escaped.
 pub fn with_images_at(markdown: &str, mut new: impl FnMut(&str) -> Option<String>) -> String {
+    with_changes(markdown, |node, source| {
+        let NodeValue::Image(image) = node else { return None };
+        // Images by reference have their address elsewhere.
+        let end = source.strip_suffix(')').filter(|source| source.starts_with("!["))?.len();
+        Some((source.rfind("](")? + 2..end, new(&image.url)?))
+    })
+}
+
+/// `markdown` with other addresses for its links to files. `new` gets each
+/// link and can return what to write in its place, which has to be escaped.
+/// Links by reference stay as they are.
+pub fn with_links_at(markdown: &str, mut new: impl FnMut(&Link) -> Option<String>) -> String {
+    let link = |url: &str, is_wikilink| {
+        let target = urlencoding::decode(url).map_or_else(|_| url.to_owned(), |url| url.into_owned());
+        Link { target, is_wikilink, line: 0 }
+    };
+    with_changes(markdown, |node, source| match node {
+        NodeValue::WikiLink(found) => {
+            // In a table the line before the text is escaped, and the source can
+            // be a little short.
+            let inner = source.strip_prefix("[[")?;
+            let end = inner[..inner.find(['|', ']'])?].trim_end_matches('\\').len();
+            Some((2..2 + end, new(&link(&found.url, true))?))
+        }
+        NodeValue::Link(found) if crate::images::is_local(&found.url) => {
+            let end = source.strip_suffix(')').filter(|source| source.starts_with('['))?.len();
+            let title = if found.title.is_empty() { String::new() } else { format!(" \"{}\"", found.title.replace('"', "\\\"")) };
+            Some((source.rfind("](")? + 2..end, new(&link(&found.url, false))? + &title))
+        }
+        _ => None,
+    })
+}
+
+/// `markdown` after `change`, which gets each node and its source, and can
+/// return a part of that and what to write there.
+fn with_changes(markdown: &str, mut change: impl FnMut(&NodeValue, &str) -> Option<(std::ops::Range<usize>, String)>) -> String {
     let arena = Arena::new();
     let root = parse_document(&arena, markdown, &MarkdownParser::default_options());
     let starts: Vec<usize> = std::iter::once(0).chain(markdown.match_indices('\n').map(|(at, _)| at + 1)).collect();
@@ -153,15 +189,11 @@ pub fn with_images_at(markdown: &str, mut new: impl FnMut(&str) -> Option<String
     let mut changes = Vec::new();
     for node in root.descendants() {
         let node = node.data.borrow();
-        let NodeValue::Image(image) = &node.value else { continue };
         let (from, to) = (node.sourcepos.start, node.sourcepos.end);
-        let range = at(from.line, from.column).zip(at(to.line, to.column + 1));
-        // Images by reference have their address elsewhere.
-        let source = range.and_then(|(from, to)| Some((from, to, markdown.get(from..to)?)));
-        let Some((from, to, source)) = source.filter(|(_, _, source)| source.starts_with("![") && source.ends_with(')')) else { continue };
-        let Some(open) = source.rfind("](") else { continue };
-        if let Some(address) = new(&image.url) {
-            changes.push((from + open + 2..to - 1, address));
+        let Some((from, to)) = at(from.line, from.column).zip(at(to.line, to.column + 1)) else { continue };
+        let Some(source) = markdown.get(from..to) else { continue };
+        if let Some((range, text)) = change(&node.value, source) {
+            changes.push((from + range.start..from + range.end, text));
         }
     }
     let mut markdown = markdown.to_owned();

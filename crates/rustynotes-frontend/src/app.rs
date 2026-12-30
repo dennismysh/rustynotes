@@ -14,7 +14,9 @@ use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
 use crate::components::note_panel::{self, NotePanel};
 use crate::components::notice::Notice;
 use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
-use crate::components::phone_bar::{NewNote, PhoneBar};
+use crate::components::deleted_notes::DeletedNotes;
+use crate::components::phone_bar::{NewNote, PhoneBar, RenameNote};
+use crate::components::share_view::ShareView;
 use crate::components::preview::preview::Preview;
 use crate::components::review_bar::ReviewBar;
 use crate::components::review_view::ReviewView;
@@ -236,6 +238,15 @@ fn MainView() -> impl IntoView {
             </Show>
             <Show when=move || screen.get() == Screen::Naming>
                 <NewNote />
+            </Show>
+            <Show when=move || screen.get() == Screen::Renaming>
+                <RenameNote />
+            </Show>
+            <Show when=move || screen.get() == Screen::Deleted>
+                <DeletedNotes />
+            </Show>
+            <Show when=move || screen.get() == Screen::Share>
+                <ShareView />
             </Show>
             <CopyCode />
             <Show when=move || state.picking_template.get()>

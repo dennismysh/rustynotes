@@ -43,7 +43,9 @@ pub fn find(folder: Option<&Path>, src: &str) -> Option<PathBuf> {
 /// The address by which the app's own pages can show `path`, once the asset
 /// scope allows it.
 pub fn asset_url(path: &Path) -> String {
-    format!("asset://localhost/{}", urlencoding::encode(&path.to_string_lossy()))
+    // Android has web addresses only.
+    let start = if cfg!(target_os = "android") { "http://asset.localhost/" } else { "asset://localhost/" };
+    format!("{start}{}", urlencoding::encode(&path.to_string_lossy()))
 }
 
 /// The whole image as an address, for a page that has to work anywhere.
@@ -158,7 +160,7 @@ pub fn markdown(text: &str, address: &str) -> String {
     format!("![{text}]({})", escaped(address))
 }
 
-fn escaped(address: &str) -> String {
+pub fn escaped(address: &str) -> String {
     // Only what would end the address or mean something in it, to keep it
     // readable.
     let mut escaped = String::new();

@@ -6,9 +6,10 @@
 
 use std::collections::HashMap;
 
-use rustynotes_common::clip::{Clip, Grabbed, Picture};
+use rustynotes_common::clip::{Clip, Grabbed, Picture, Shared};
 use rustynotes_common::inbox::{Capture, Filed, Inbox, Target, Unfiled};
 use rustynotes_common::template::{DailyInfo, Templates};
+use rustynotes_common::{DeletedNote, Renamed};
 use rustynotes_common::{
     Access,
     AppConfig, CaptureInfo, ClaudeInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskChange, TaskList, StartNote, Version, WriteOutcome,
@@ -97,6 +98,44 @@ pub async fn note_versions(path: &str) -> Result<Vec<Version>, String> {
     }
     let val = tauri_invoke("note_versions", &Args { path }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("note_versions deser: {e}"))
+}
+
+/// Give a note another name, and change the links to it under `folders`.
+pub async fn rename_note(path: &str, name: &str, folders: &[String]) -> Result<Renamed, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+        name: &'a str,
+        folders: &'a [String],
+    }
+    let val = tauri_invoke("rename_note", &Args { path, name, folders }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("rename_note deser: {e}"))
+}
+
+pub async fn delete_note(path: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+    }
+    tauri_invoke("delete_note", &Args { path }).await?;
+    Ok(())
+}
+
+/// The ones that can still be put back, the newest first.
+pub async fn deleted_notes() -> Result<Vec<DeletedNote>, String> {
+    let val = tauri_invoke_no_args("deleted_notes").await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("deleted_notes deser: {e}"))
+}
+
+/// Returns the path that it has now.
+pub async fn put_back_note(time: u64, folders: &[String]) -> Result<String, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        time: u64,
+        folders: &'a [String],
+    }
+    let val = tauri_invoke("put_back_note", &Args { time, folders }).await?;
+    val.as_string().ok_or_else(|| "put_back_note: expected string result".to_string())
 }
 
 /// Make a note in `folder`. Returns its path. A blank name becomes one that isn't
@@ -413,6 +452,37 @@ pub async fn add_capture_picture(extension: &str, data: &str) -> Result<Picture,
     }
     let val = tauri_invoke("add_capture_picture", &Args { extension, data }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("add_capture_picture deser: {e}"))
+}
+
+/// Take what other apps shared. `kept` are the pictures that are still needed.
+pub async fn take_shared(kept: Option<Vec<String>>) -> Result<Shared, String> {
+    #[derive(Serialize)]
+    struct Args {
+        kept: Option<Vec<String>>,
+    }
+    let val = tauri_invoke("take_shared", &Args { kept }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("take_shared deser: {e}"))
+}
+
+/// Go back to the app that was there before.
+pub fn leave_app(message: &str) {
+    #[derive(Serialize)]
+    struct Args {
+        message: String,
+    }
+    let message = message.to_owned();
+    leptos::task::spawn_local(async move {
+        if let Err(e) = tauri_invoke("leave_app", &Args { message }).await {
+            web_sys::console::error_1(&format!("leave_app: {e}").into());
+        }
+    });
+}
+
+/// Where the page can load a file from, if the app allows that. As
+/// `images::asset_url` in the backend.
+pub fn asset_url(path: &str) -> String {
+    let start = if crate::phone::is_phone() { "http://asset.localhost/" } else { "asset://localhost/" };
+    format!("{start}{}", js_sys::encode_uri_component(path))
 }
 
 pub fn forget_capture_picture(path: String) {

@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 
 use crate::components::note_panel::Side;
 use crate::state::AppState;
-use crate::{history, save, tauri_ipc};
+use crate::{history, inbox, save, share, tauri_ipc};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Screen {
@@ -17,8 +17,15 @@ pub enum Screen {
     Note,
     Outline,
     Versions,
+    /// The note, asking for another name for it.
+    Renaming,
     Tasks,
+    Inbox,
+    /// Notes that can be put back.
+    Deleted,
     Settings,
+    /// What another app shared.
+    Share,
 }
 
 /// The screens that lead to the one that is shown, which is the last.
@@ -95,6 +102,8 @@ fn back_button(state: &AppState) -> bool {
         close.click();
     } else if state.show_search.get_untracked() && state.phone.screen_now() == Screen::List {
         state.show_search.set(false);
+    } else if state.phone.screen_now() == Screen::Share {
+        return share::back(state);
     } else {
         return back(state);
     }
@@ -133,12 +142,24 @@ pub fn init(state: &AppState) {
             Screen::Versions => {}
             _ => history::close(&state),
         }
+        match now {
+            Screen::Inbox if !inbox::is_open(&state) => inbox::toggle(&state),
+            Screen::Inbox => {}
+            _ => inbox::close(&state),
+        }
         if before.is_some_and(|before| before != now) {
             hide_keyboard();
         }
         now
     });
-    // This can also end by itself.
+    // These can also end by themselves.
+    Effect::new(move |was_open: Option<bool>| {
+        let is_open = state.inbox.is_open.get();
+        if was_open == Some(true) && !is_open && screen.get_untracked() == Screen::Inbox {
+            back(&state);
+        }
+        is_open
+    });
     Effect::new(move |_| {
         let is_open = state.history.with(Option::is_some);
         if !is_open && screen.get_untracked() == Screen::Versions {
@@ -150,6 +171,7 @@ pub fn init(state: &AppState) {
         go(&state, Screen::Note);
     }
     save_when_left(&state);
+    share::init(&state);
 }
 
 fn hide_keyboard() {
@@ -197,5 +219,7 @@ mod tests {
         assert_eq!(after(&[List, Note], List), [List]);
         assert_eq!(after(&[List, Naming], Note), [List, Note]);
         assert_eq!(after(&[List], List), [List]);
+        assert_eq!(after(&[List, Note, Renaming], Note), [List, Note]);
+        assert_eq!(after(&[List, Note], Share), [List, Note, Share]);
     }
 }

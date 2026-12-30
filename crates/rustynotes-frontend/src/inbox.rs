@@ -205,18 +205,7 @@ pub fn edit(state: &AppState) {
     save::open_at(state, Place { path, line: capture.line, text, query: String::new(), heading: None });
 }
 
-/// Run `f`, which changes notes on disk, while nothing else is saved.
-async fn alone<T>(state: &AppState, f: impl std::future::Future<Output = T>) -> T {
-    while state.save_in_flight.get_untracked() {
-        gloo_timers::future::TimeoutFuture::new(20).await;
-    }
-    state.save_in_flight.set(true);
-    let result = f.await;
-    state.save_in_flight.set(false);
-    result
-}
-
-fn note_name(path: &str) -> String {
+pub fn note_name(path: &str) -> String {
     let name = path.rsplit('/').next().unwrap_or(path);
     name.strip_suffix(".md").unwrap_or(name).to_owned()
 }
@@ -241,7 +230,7 @@ pub fn file(state: &AppState, capture: Capture, to: Target) {
     }
     inbox.busy.set(true);
     spawn_local(async move {
-        let result = alone(&state, async {
+        let result = save::alone(&state, async {
             let filed = tauri_ipc::file_capture(&path, &capture, &to).await;
             if let Ok(Some(filed)) = &filed {
                 if let Some(FiledIn { note, entry, is_new: false }) = &filed.to {
@@ -282,7 +271,7 @@ pub fn undo(state: &AppState) {
     let Some((filed, text)) = inbox.done.try_update(Vec::pop).flatten() else { return };
     inbox.busy.set(true);
     spawn_local(async move {
-        let result = alone(&state, async {
+        let result = save::alone(&state, async {
             let unfiled = tauri_ipc::unfile_capture(&filed).await;
             if let Ok(unfiled) = &unfiled {
                 adopt(&state, &unfiled.inbox, |note| Some(put_back(note, &filed.capture, filed.index)));
