@@ -180,6 +180,24 @@ pub fn read_selection(root: &HtmlElement, leaves: &[HtmlElement], rich: &Rich) -
     Some(Selection { anchor, head })
 }
 
+/// Whether both ends of what is selected in the page are in leaves. When the
+/// block with the cursor is removed, the browser leaves the cursor between
+/// blocks. That stands for the right position, but Safari draws the cursor at
+/// the top of the note.
+pub fn is_selection_in_text(rich: &Rich) -> bool {
+    let Some(page) = web_sys::window().and_then(|window| window.get_selection().ok()?) else { return false };
+    let is_in_text = |node: Option<Node>, pos: Pos| {
+        // A line has no text to be in.
+        rich.leaf(pos.leaf).kind == Kind::Rule
+            || node.is_some_and(|node| {
+                let element = node.dyn_ref::<Element>().cloned().or_else(|| node.parent_element());
+                element.is_some_and(|element| element.closest("[data-leaf]").ok().flatten().is_some())
+            })
+    };
+    let selection = rich.selection();
+    is_in_text(page.anchor_node(), selection.anchor) && is_in_text(page.focus_node(), selection.head)
+}
+
 /// Select in the page what is selected in the note.
 pub fn write_selection(leaves: &[HtmlElement], rich: &Rich) {
     let selection = rich.selection();
