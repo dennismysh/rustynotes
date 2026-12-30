@@ -1,6 +1,7 @@
 pub mod advanced;
 pub mod appearance;
 pub mod capture;
+pub mod daily;
 pub mod editor;
 pub mod preview;
 pub mod saving;
@@ -10,6 +11,7 @@ pub mod update;
 pub use advanced::AdvancedSettings;
 pub use appearance::AppearanceSettings;
 pub use capture::CaptureSettings;
+pub use daily::DailySettings;
 pub use editor::EditorSettings;
 pub use preview::PreviewSettings;
 pub use saving::SavingSettings;

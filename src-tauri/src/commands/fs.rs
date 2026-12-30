@@ -51,8 +51,9 @@ pub fn tell_other_windows(window: &tauri::WebviewWindow, path: &str, content: &s
 
 /// The unticked tasks in the notes under `folders`.
 #[tauri::command(async)]
-pub fn list_tasks(folders: Vec<String>) -> TaskList {
-    tasks::list(&folders)
+pub fn list_tasks(folders: Vec<String>, state: tauri::State<super::config::ConfigState>) -> TaskList {
+    let config = state.config.lock().unwrap().clone();
+    tasks::list(&folders, crate::daily::templates_folder(&config).as_deref())
 }
 
 /// Tick the task that is on `line` of a note, where it says `source`, or untick

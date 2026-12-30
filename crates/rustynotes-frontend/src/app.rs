@@ -22,6 +22,7 @@ use crate::components::settings::SettingsWindow;
 use crate::components::single_file::SingleFileView;
 use crate::components::tab_bar::{self, TabBar};
 use crate::components::titlebar::TitleBar;
+use crate::components::template_picker::TemplatePicker;
 use crate::components::toolbar::Toolbar;
 use crate::components::unsaved_prompt::UnsavedPrompt;
 use crate::{folders, save};
@@ -106,6 +107,7 @@ fn MainView() -> impl IntoView {
     crate::context_tray::init(&state);
     crate::tasks::init(&state);
     crate::inbox::init(&state);
+    crate::daily::init(&state);
 
     // The first frame already has the theme, and the folder and note of last time.
     if let Some(start) = tauri_ipc::start_info() {
@@ -216,6 +218,9 @@ fn MainView() -> impl IntoView {
                 <WelcomeEmptyState />
             </Show>
             <CopyCode />
+            <Show when=move || state.picking_template.get()>
+                <TemplatePicker />
+            </Show>
             <UnsavedPrompt />
             <Notice />
         </div>

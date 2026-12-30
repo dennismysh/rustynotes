@@ -40,14 +40,14 @@ fn with_first(mut choices: Vec<Choice>, likely: &[String]) -> Vec<Choice> {
 
 fn notes(state: &AppState, likely: &[String], typed: &str) -> Vec<Choice> {
     let inbox = state.inbox.found.with(|inbox| inbox.path.clone());
-    state.file_tree.with(|tree| find_notes(tree, &state.folder_paths(), inbox.as_deref(), likely, typed))
+    state.file_tree.with(|tree| find_notes(tree, &state.folder_paths(), &inbox.iter().map(String::as_str).collect::<Vec<_>>(), likely, typed))
 }
 
-/// The notes in `tree` that fit what was typed, but not the inbox. `folders`
+/// The notes in `tree` that fit what was typed, but not `without`. `folders`
 /// are all the open ones.
-pub fn find_notes(tree: &[FileNode], folders: &[String], inbox: Option<&str>, likely: &[String], typed: &str) -> Vec<Choice> {
+pub fn find_notes(tree: &[FileNode], folders: &[String], without: &[&str], likely: &[String], typed: &str) -> Vec<Choice> {
     let query = Query::new(typed);
-    let found = search_notes(tree, &query).into_iter().map(|row| row.path).filter(|path| Some(path.as_str()) != inbox);
+    let found = search_notes(tree, &query).into_iter().map(|row| row.path).filter(|path| !without.contains(&path.as_str()));
     let choices = found.map(|path| Choice::new(path.clone(), &place(folders, &path).unwrap_or_else(|| path.clone()))).collect();
     let mut choices = if query.is_empty() { with_first(choices, likely) } else { choices };
     choices.truncate(MAX_ROWS);

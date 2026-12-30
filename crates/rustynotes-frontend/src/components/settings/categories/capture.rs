@@ -6,7 +6,7 @@ use rustynotes_common::{default_capture_shortcut, Access, AppConfig, CaptureInfo
 use web_sys::KeyboardEvent;
 
 use crate::capture::{short_path, shortcut, symbols, Modifiers};
-use crate::components::settings::shared::{SettingRow, SettingToggle};
+use crate::components::settings::shared::{SettingRow, SettingSelect, SettingToggle};
 use crate::tauri_ipc;
 
 #[component]
@@ -23,7 +23,7 @@ pub fn CaptureSettings() -> impl IntoView {
                 Ok(c) => config.set(Some(c)),
                 Err(e) => error.set(e),
             }
-            if let Ok(now) = tauri_ipc::capture_info().await {
+            if let Ok(now) = tauri_ipc::capture_info(&crate::daily::now()).await {
                 info.set(now);
             }
             if let Ok(now) = tauri_ipc::open_at_login().await {
@@ -47,6 +47,15 @@ pub fn CaptureSettings() -> impl IntoView {
     let use_note = move |note: String| {
         let Some(mut c) = config.get_untracked() else { return };
         c.capture_note = note;
+        leptos::task::spawn_local(async move {
+            error.set(tauri_ipc::save_config_cmd(c).await.err().unwrap_or_default());
+            load();
+        });
+    };
+
+    let use_today = move |on: bool| {
+        let Some(mut c) = config.get_untracked() else { return };
+        c.capture_to_daily = on;
         leptos::task::spawn_local(async move {
             error.set(tauri_ipc::save_config_cmd(c).await.err().unwrap_or_default());
             load();
@@ -148,7 +157,15 @@ pub fn CaptureSettings() -> impl IntoView {
                 </SettingRow>
             </Show>
 
-            <SettingRow label="Save to" description="What you capture goes at the end of this note. \u{2318}\u{21a9} picks another one as you save">
+            <SettingRow label="Save to" description="\u{2318}\u{21a9} picks another place as you save">
+                <SettingSelect
+                    value=Signal::derive(move || if info.with(|info| info.to_today) { "today" } else { "inbox" }.to_owned())
+                    options=vec![("inbox".into(), "Inbox".into()), ("today".into(), "Today's note".into())]
+                    on_change=move |value| use_today(value == "today")
+                />
+            </SettingRow>
+
+            <SettingRow label="Inbox" description="The note that keeps thoughts until you file them">
                 <span class="setting-value capture-note" title=move || info.with(|info| info.note.clone())>
                     {move || info.with(|info| info.note.as_deref().map(short_path)).unwrap_or_else(|| "No folder opened yet".into())}
                 </span>

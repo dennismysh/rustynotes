@@ -25,6 +25,7 @@ pub mod settings;
 pub mod single_file;
 pub mod tab_bar;
 pub mod task_list;
+pub mod template_picker;
 pub mod titlebar;
 pub mod toolbar;
 pub mod unsaved_prompt;

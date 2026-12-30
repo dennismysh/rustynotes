@@ -11,10 +11,15 @@ use crate::history;
 /// Listed in all.
 const MAX_TASKS: usize = 5000;
 
-pub fn list(folders: &[String]) -> TaskList {
+/// Those in the folder of `templates` are for other notes.
+pub fn list(folders: &[String], templates: Option<&Path>) -> TaskList {
+    let templates = templates.filter(|templates| !folders.iter().any(|folder| Path::new(folder).starts_with(templates)));
     let mut list = TaskList::default();
     let mut left = MAX_TASKS;
     for path in fs_ops::notes_in_all(folders) {
+        if templates.is_some_and(|templates| path.starts_with(templates)) {
+            continue;
+        }
         // A note that can't be read is left out.
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
         let mut tasks = tasks::to_do(&text);
@@ -50,7 +55,10 @@ mod tests {
         write("b.md", "text\n\n- [ ] three\n");
         write("none.md", "- [x] four\n");
         write(".hidden/c.md", "- [ ] five\n");
-        let found = list(&[dir.path().display().to_string()]);
+        write("Templates/d.md", "- [ ] six\n");
+        let folders = [dir.path().display().to_string()];
+        let templates = dir.path().join("Templates");
+        let found = list(&folders, Some(&templates));
         let names: Vec<_> = found
             .notes
             .iter()
@@ -60,7 +68,9 @@ mod tests {
         assert_eq!(found.more, 0);
 
         write("0.md", &"- [ ] x\n".repeat(MAX_TASKS - 1));
-        let found = list(&[dir.path().display().to_string()]);
+        let found = list(&folders, Some(&templates));
         assert_eq!((found.notes.len(), found.more), (2, 1));
+        // The folder with all the notes doesn't count.
+        assert_eq!(list(&folders, Some(dir.path())).more, 2);
     }
 }

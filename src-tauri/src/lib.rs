@@ -4,6 +4,7 @@ mod capture_files;
 mod capture_panel;
 mod commands;
 mod config;
+mod daily;
 mod diagrams;
 mod export;
 mod fs_ops;
@@ -185,6 +186,12 @@ pub fn run() {
             login::open_at_login,
             login::set_open_at_login,
             login::show_login_items,
+            daily::open_daily_note,
+            daily::daily_info,
+            daily::list_templates,
+            daily::make_template,
+            daily::fill_template,
+            daily::new_from_template,
             inbox::read_inbox,
             inbox::file_capture,
             inbox::unfile_capture,

@@ -287,6 +287,11 @@ impl NoteView for SourceView {
         })
     }
 
+    fn write_at_end(&self) {
+        self.view.focus();
+        self.view.act(Scroll::ToCursor, |state| state.editor.move_to_note_edge(true, false));
+    }
+
     fn insert(&self, markdown: &str, at: Option<(f64, f64)>) {
         self.view.focus();
         self.view.act(Scroll::ToCursor, |state| {

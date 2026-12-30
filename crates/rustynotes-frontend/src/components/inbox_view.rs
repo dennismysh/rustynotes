@@ -16,7 +16,7 @@ use super::preview::preview::follow_link;
 use crate::capture::symbols;
 use crate::inbox::{self, Picking};
 use crate::state::use_app_state;
-use crate::{tauri_ipc, theme};
+use crate::{daily, tauri_ipc, theme};
 
 #[component]
 pub fn InboxToggle() -> impl IntoView {
@@ -160,10 +160,11 @@ pub fn InboxView() -> impl IntoView {
             // On a button or a link it presses that.
             "enter" if closest(&event, "button, a").is_some() => return,
             // Held down, they would go through all of them unseen.
-            "a" | "n" | "t" | "backspace" | "delete" | "enter" if event.repeat() => {}
+            "a" | "n" | "t" | "d" | "backspace" | "delete" | "enter" if event.repeat() => {}
             "a" => pick(Picking::Note),
             "n" => pick(Picking::New),
             "t" => file(Target::Tasks),
+            "d" => file(Target::Daily(daily::now())),
             "backspace" | "delete" => file(Target::Nowhere),
             "enter" => inbox::edit(&state),
             _ => return,
@@ -181,8 +182,10 @@ pub fn InboxView() -> impl IntoView {
     let is_last = move || own.at.get() + 1 >= count.get();
     let last = Memo::new(move |_| own.last());
     let empty_hint = move || {
-        let keys = state.app_config.with(|config| config.as_ref().map(|config| config.capture_shortcut.clone()));
-        match keys.unwrap_or_default().as_str() {
+        let capture = state.app_config.with(|config| config.as_ref().map(|config| (config.capture_shortcut.clone(), config.capture_to_daily)));
+        let (keys, is_daily) = capture.unwrap_or_default();
+        match keys.as_str() {
+            _ if is_daily => "Quick capture saves to today's note. Pick the inbox in Settings to go through your thoughts here.".to_owned(),
             "" => "Quick capture is off. Turn it on in Settings to save a thought here from any app.".to_owned(),
             keys => format!("Press {} in any app to save a thought here.", symbols(keys)),
         }
@@ -244,6 +247,7 @@ pub fn InboxView() -> impl IntoView {
                                 {choice("A", "Add to a note", "Add it to the end of a note", Callback::new(move |()| pick(Picking::Note)))}
                                 {choice("N", "New note", "Make it a note of its own", Callback::new(move |()| pick(Picking::New)))}
                                 {choice("T", "Task", "Add it to Tasks as a task", Callback::new(move |()| file(Target::Tasks)))}
+                                {choice("D", "Today's note", "Add it to the end of today's note", Callback::new(move |()| file(Target::Daily(daily::now()))))}
                                 {choice("\u{232b}", "Delete", "Delete it", Callback::new(move |()| file(Target::Nowhere)))}
                                 {choice("\u{21a9}", "Edit", "Open the inbox note here", Callback::new(move |()| inbox::edit(&state)))}
                             </div>

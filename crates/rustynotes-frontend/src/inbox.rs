@@ -225,7 +225,7 @@ fn describe(to: &Target, filed: &Filed) -> String {
     let name = filed.to.as_ref().map(|to| note_name(&to.note.path)).unwrap_or_default();
     match to {
         Target::Nowhere => "Deleted".into(),
-        Target::Note(_) => format!("Added to {name}"),
+        Target::Note(_) | Target::Daily(_) | Target::Inbox => format!("Added to {name}"),
         Target::TaskIn(_) | Target::Tasks => format!("Task added to {name}"),
         Target::New(_) => format!("New note {name}"),
     }
@@ -370,7 +370,7 @@ pub fn remember_target(to: &Target) {
     match to {
         Target::Note(path) | Target::TaskIn(path) => remember(RECENT_NOTES, path),
         Target::New(path) => remember(RECENT_FOLDERS, path.rsplit_once('/').map_or("", |(folder, _)| folder)),
-        Target::Tasks | Target::Nowhere => {}
+        Target::Tasks | Target::Daily(_) | Target::Inbox | Target::Nowhere => {}
     }
 }
 

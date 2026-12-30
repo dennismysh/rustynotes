@@ -408,3 +408,4 @@
   color: var(--text-secondary);
   font-family: var(--font-mono);
 }
+.template-words { white-space: pre-wrap; user-select: text; }

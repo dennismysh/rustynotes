@@ -163,7 +163,7 @@ impl View {
             "Alt+l" if !mac => edit(&Editor::select_lines),
             "Mod+i" => edit(&Editor::select_parent),
             "Mod+\\" if shift => edit(&Editor::move_to_bracket),
-            "Mod+d" => edit(&Editor::select_next_occurrence),
+            "Mod+d" if !shift => edit(&Editor::select_next_occurrence),
             "Mod+l" if shift => edit(&Editor::select_all_occurrences),
             "Mod+Alt+ArrowUp" => moved(&|s| s.add_cursor(self, false)),
             "Mod+Alt+ArrowDown" => moved(&|s| s.add_cursor(self, true)),

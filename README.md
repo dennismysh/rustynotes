@@ -35,7 +35,9 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Quick capture:** press Ctrl+Option+Cmd+N in any app, type a thought and press Enter. It goes at the end of `Inbox.md`, or another note you choose, with the date and time. You can change the keys in Settings
 - **Capture text, links and pictures:** what you have selected in the other app comes along: text with a link to its web page, a picture, or a picture file. macOS asks you to allow this once under Accessibility. Without it, use Services > Capture in RustyNotes in the other app's menu, or paste. Cmd+Enter saves to another note, a new one or your tasks instead of the inbox, and RustyNotes can open at login so the shortcut always works
-- **Inbox:** Cmd+Option+I goes through what you captured, one at a time, with a key to file each: A adds it to a note, N makes it a new note, T turns it into a task and Delete deletes it. Cmd+Z puts it back
+- **Inbox:** Cmd+Option+I goes through what you captured, one at a time, with a key to file each: A adds it to a note, N makes it a new note, T turns it into a task, D adds it to today's note and Delete deletes it. Cmd+Z puts it back
+- **Daily notes:** Cmd+Shift+D opens today's note, named after the date in a `Daily` folder, and makes it if it isn't there. Quick capture can save there instead of the inbox, under the time
+- **Templates:** every note in the `Templates` folder is one. Cmd+Shift+N starts a new note from it, or inserts it in the open one, with `{{title}}`, `{{date}}`, `{{time}}`, `{{yesterday}}` and `{{tomorrow}}` filled in. `{{date:dddd, MMMM D}}` sets how a date is written, and `Templates/Daily.md` is what daily notes start with
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Reviewing AI edits:** when Claude Code or any other app changes a note, also while RustyNotes is closed, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
 - **Version history:** go back to an earlier copy of any note, or bring back just one part of it. Copies are made as notes change, also by other apps, and stay on your Mac
@@ -64,6 +66,8 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+Option+Shift+C | Copy the notes in the AI context |
 | Cmd+Option+T | Hide / show the tasks in all your notes |
 | Cmd+Option+I | Open / close the inbox |
+| Cmd+Shift+D | Open today's note |
+| Cmd+Shift+N | New note from a template, or insert one |
 | Cmd+Shift+H | Open / close the version history |
 | Cmd+F | Find in the note |
 | Cmd+Shift+F | Enter / leave focus mode |
@@ -159,6 +163,7 @@ src-tauri/              Tauri backend (Rust)
     print.rs            Print dialog
     fs_ops.rs           File I/O, directory listing, search
     history.rs          Earlier copies of notes, and what is left to review
+    daily.rs            Daily notes and templates
     capture.rs          Quick capture: its shortcut, window and note
     capture_panel.rs    The Mac panel that shows it over other apps
     capture_files.rs    Pictures that it hasn't saved yet
@@ -183,6 +188,7 @@ crates/
       changes.rs        Comparing and merging notes, accepting and rejecting changes
       review.rs         Reviewing what another app changed in the open note
       history.rs        Going back to an earlier copy of the open note
+      daily.rs          Opening today's note, notes from templates
       context_tray.rs   The notes picked for an AI chat
       export.rs         Copying, exporting and printing the open note
       tauri_ipc.rs      Tauri IPC bindings
@@ -190,6 +196,7 @@ crates/
       components/
         capture_window.rs  The window of quick capture
         capture_picker.rs  Picks another note to save it to
+        template_picker.rs Picks a template and names the new note
         place.rs        Scrolling to a search match in Rich and Preview
         find_bar.rs     Find bar of Rich and Preview
         focus.rs        Focus mode

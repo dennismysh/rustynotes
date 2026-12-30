@@ -2,7 +2,7 @@
 //! them. The keys are written as on a Mac, the only place the app ships. No DOM.
 //!
 //! Nothing here handles a key. That is done in `src-tauri/src/menu.rs`,
-//! `src-tauri/src/capture.rs`, `save.rs`, `toolbar.rs`, `components/review_view.rs`, `components/history_view.rs`, `components/task_list.rs`, `components/inbox_view.rs`, `components/inbox_picker.rs`, `components/capture_window.rs`, `components/navigation/` and the `keys.rs` of each
+//! `src-tauri/src/capture.rs`, `save.rs`, `toolbar.rs`, `components/review_view.rs`, `components/history_view.rs`, `components/task_list.rs`, `components/inbox_view.rs`, `components/inbox_picker.rs`, `components/capture_window.rs`, `components/template_picker.rs`, `components/navigation/` and the `keys.rs` of each
 //! editor, so change this list along with them.
 
 pub struct Group {
@@ -63,6 +63,8 @@ pub const GROUPS: &[Group] = &[
         title: "Folder window",
         note: "Not in a window that shows a single file.",
         shortcuts: &[
+            s("Open today's note", &["⇧⌘D"]),
+            s("New note from a template, or insert one", &["⇧⌘N"]),
             s("New tab", &["⌘T"]),
             s("Close tab, or the window with the last one", &["⌘W"]),
             s("Next or previous tab", &["⌃⇥", "⌃⇧⇥"]),
@@ -119,11 +121,21 @@ pub const GROUPS: &[Group] = &[
             s("Add to a note as a task", &["A, then ⇧↩"]),
             s("Make it a new note", &["N"]),
             s("Turn into a task", &["T"]),
+            s("Add to today's note", &["D"]),
             s("Delete", &["⌫"]),
             s("Edit in the inbox note", &["↩"]),
             s("Previous or next, without filing", &["↑", "↓"]),
             s("Undo filing", &["⌘Z"]),
             s("Back to the note", &["Esc"]),
+        ],
+    },
+    Group {
+        title: "Templates",
+        note: "While you pick one.",
+        shortcuts: &[
+            s("New note from the template", &["↩"]),
+            s("Insert the template in the open note", &["⇧↩"]),
+            s("Go back, or close", &["Esc"]),
         ],
     },
     Group {

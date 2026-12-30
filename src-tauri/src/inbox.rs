@@ -13,7 +13,7 @@ use crate::commands::config::ConfigState;
 use crate::commands::fs::tell_other_windows;
 use crate::fs_ops::FsError;
 use crate::markdown_parser::with_images_at;
-use crate::{capture, capture_files, history, images};
+use crate::{capture, capture_files, daily, history, images};
 
 const TASKS_NAME: &str = "Tasks.md";
 /// If that is the inbox itself.
@@ -49,19 +49,18 @@ fn message(e: FsError) -> String {
 }
 
 /// Take `capture` out of the inbox and add it where it goes. `None` if it isn't
-/// in the inbox any more. `tasks` is the note for tasks, and `folders` are the
-/// open ones.
-fn file(inbox: &Path, capture: Capture, to: &Target, tasks: Option<PathBuf>, folders: &[OpenFolder]) -> Result<Option<Filed>, String> {
+/// in the inbox any more.
+fn file(inbox: &Path, capture: Capture, to: &Target, config: &AppConfig) -> Result<Option<Filed>, String> {
     let note = fs::read_to_string(inbox).ok();
     let Some((rest, _)) = note.and_then(|note| inbox::take(&note, &capture)) else { return Ok(None) };
-    let place = Place::new(to, tasks)?;
+    let place = Place::new(to, config)?;
     if place.as_ref().is_some_and(|place| is_same(&place.path, inbox)) {
         return Err("It is in this note already".into());
     }
     // It is in both notes for a moment, so that it can't get lost.
     let mut pictures = Vec::new();
     let mut run = || -> Result<_, String> {
-        let text = bring_pictures(inbox, &capture, place.as_ref().map(|place| place.path.as_path()), folders, &rest, &mut pictures)?;
+        let text = bring_pictures(inbox, &capture, place.as_ref().map(|place| place.path.as_path()), &config.open_folders(), &rest, &mut pictures)?;
         let to = place.as_ref().map(|place| add(place, &text, &capture.time)).transpose()?;
         let taken = history::edit(inbox, |note| inbox::take(note, &capture)).map_err(message);
         if !matches!(taken, Ok(Some(_))) {
@@ -139,27 +138,34 @@ fn bring_pictures(
 pub struct Place {
     pub path: PathBuf,
     is_task: bool,
-    is_new: bool,
+    /// What the note starts with if it isn't there yet.
+    start: Option<String>,
 }
 
 impl Place {
-    /// `None` if it is to be deleted. `tasks` is the note for tasks.
-    pub fn new(to: &Target, tasks: Option<PathBuf>) -> Result<Option<Self>, String> {
-        let (path, is_task, is_new) = match to {
-            Target::Note(path) => (PathBuf::from(path), false, false),
-            Target::New(path) => (PathBuf::from(path), false, true),
-            Target::TaskIn(path) => (PathBuf::from(path), true, false),
+    /// `None` if it is to be deleted.
+    pub fn new(to: &Target, config: &AppConfig) -> Result<Option<Self>, String> {
+        let inbox = capture::note(config);
+        let (path, is_task, start) = match to {
+            Target::Note(path) => (PathBuf::from(path), false, None),
+            Target::New(path) => (PathBuf::from(path), false, Some(String::new())),
+            Target::TaskIn(path) => (PathBuf::from(path), true, None),
             Target::Tasks => {
-                let path = tasks.ok_or("There is no folder for the tasks")?;
-                let is_new = !path.exists();
-                (path, true, is_new)
+                let path = tasks_note(config, inbox.as_deref().unwrap_or(Path::new(""))).ok_or("There is no folder for the tasks")?;
+                let start = (!path.exists()).then(|| format!("# {}\n", title(&path)));
+                (path, true, start)
             }
+            Target::Daily(time) => {
+                let (path, start) = daily::prepare(config, time)?;
+                (path, false, start)
+            }
+            Target::Inbox => (inbox.ok_or("There is no inbox")?, false, None),
             Target::Nowhere => return Ok(None),
         };
         if matches!(to, Target::New(_)) && path.exists() {
             return Err(taken(&path));
         }
-        Ok(Some(Self { path, is_task, is_new }))
+        Ok(Some(Self { path, is_task, start }))
     }
 }
 
@@ -172,10 +178,10 @@ fn taken(path: &Path) -> String {
 }
 
 /// Add `text`, which was written at `time`.
-pub fn add(Place { path, is_task, is_new }: &Place, text: &str, time: &str) -> Result<FiledIn, String> {
+pub fn add(Place { path, is_task, start }: &Place, text: &str, time: &str) -> Result<FiledIn, String> {
     let entry = if *is_task { inbox::as_task(text, time) } else { format!("{text}\n") };
-    let content = if *is_new {
-        let content = if *is_task { append_entry(&format!("# {}\n", title(path)), &entry) } else { entry.clone() };
+    let content = if let Some(start) = start {
+        let content = append_entry(start, &entry);
         let exists = |e: &std::io::Error| e.kind() == std::io::ErrorKind::AlreadyExists;
         history::create(path, &content).map_err(|e| if exists(&e) { taken(path) } else { format!("Could not save: {e}") })?;
         content
@@ -183,7 +189,7 @@ pub fn add(Place { path, is_task, is_new }: &Place, text: &str, time: &str) -> R
         let added = history::edit(path, |note| Some((append_entry(note, &entry), ()))).map_err(message)?;
         added.map(|(content, ())| content).unwrap_or_default()
     };
-    Ok(FiledIn { note: written(path, content), entry, is_new: *is_new })
+    Ok(FiledIn { note: written(path, content), entry, is_new: start.is_some() })
 }
 
 /// Take what was added out of its note again. A note that was made for it, and
@@ -237,7 +243,7 @@ pub fn read_inbox(app: AppHandle) -> Inbox {
 pub fn file_capture(window: WebviewWindow, inbox: String, capture: Capture, to: Target) -> Result<Option<Filed>, String> {
     let inbox = Path::new(&inbox);
     let config = config(window.app_handle());
-    let filed = file(inbox, capture, &to, tasks_note(&config, inbox), &config.open_folders())?;
+    let filed = file(inbox, capture, &to, &config)?;
     if let Some(filed) = &filed {
         tell(&window, filed.to.as_ref().map(|to| &to.note).into_iter().chain([&filed.inbox]));
     }
@@ -283,7 +289,11 @@ mod tests {
         /// File the first capture.
         fn file(&self, to: Target) -> Result<Option<Filed>, String> {
             let first = inbox::captures(INBOX).remove(0);
-            file(&self.path("Inbox.md"), first, &to, Some(self.path("Tasks.md")), &[OpenFolder::new(self.string(""))])
+            file(&self.path("Inbox.md"), first, &to, &self.config())
+        }
+
+        fn config(&self) -> AppConfig {
+            AppConfig { folders: vec![OpenFolder::new(self.0.path().display().to_string())], ..Default::default() }
         }
 
         fn string(&self, name: &str) -> String {
@@ -300,6 +310,7 @@ mod tests {
             (Target::TaskIn(notes.string("Trip.md")), "Trip.md", "Trip\n\n- [ ] Call Ann\n"),
             (Target::Tasks, "Tasks.md", "# Tasks\n\n- [ ] Call Ann\n"),
             (Target::New(notes.string("Ann.md")), "Ann.md", "Call Ann\n"),
+            (Target::Daily("2026-12-30 10:00".into()), "Daily/2026-12-30.md", "# Wednesday, December 30, 2026\n\nCall Ann\n"),
             (Target::Nowhere, "Trip.md", "Trip\n"),
         ];
         for (to, name, expected) in cases {
@@ -323,8 +334,7 @@ mod tests {
         let inbox = format!("## 2026-12-28 09:00\n\n![a]({own}) ![](cat.png) ![](gone.png)\n");
         fs::write(notes.path("Inbox.md"), &inbox).unwrap();
         let run = |to| {
-            let folders = [OpenFolder::new(notes.0.path().display().to_string())];
-            file(&notes.path("Inbox.md"), inbox::captures(&inbox).remove(0), &to, None, &folders).unwrap().unwrap()
+            file(&notes.path("Inbox.md"), inbox::captures(&inbox).remove(0), &to, &notes.config()).unwrap().unwrap()
         };
         let filed = run(Target::Note(notes.string("sub/Trip.md")));
         assert_eq!(notes.read("sub/Trip.md").unwrap(), "Trip\n\n![a](Trip-2.png) ![](../cat.png) ![](gone.png)\n");
@@ -346,7 +356,7 @@ mod tests {
     #[test]
     fn nothing_is_lost_when_it_cannot_be_filed() {
         let notes = Notes::new();
-        for to in [Target::New(notes.string("Trip.md")), Target::Note(notes.string("Gone.md")), Target::Note(notes.string("Inbox.md"))] {
+        for to in [Target::New(notes.string("Trip.md")), Target::Note(notes.string("Gone.md")), Target::Note(notes.string("Inbox.md")), Target::Inbox] {
             assert!(notes.file(to).is_err());
         }
         assert_eq!((notes.read("Inbox.md").as_deref(), notes.read("Trip.md").as_deref()), (Some(INBOX), Some("Trip\n")));

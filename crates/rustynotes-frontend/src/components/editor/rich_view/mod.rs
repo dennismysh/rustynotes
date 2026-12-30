@@ -23,7 +23,7 @@ use std::rc::Rc;
 use leptos::prelude::{Effect, GetUntracked, Memo, Track, With};
 use rustynotes_rich::html::Look;
 use rustynotes_rich::outline::Heading;
-use rustynotes_rich::{Node, Rich, Selection, Slice};
+use rustynotes_rich::{Kind, Node, Pos, Rich, Selection, Slice};
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 
@@ -180,6 +180,23 @@ impl NoteView for RichView {
             self.view.report();
         }
         is_set
+    }
+
+    fn write_at_end(&self) {
+        let _ = self.view.root.focus();
+        let splits = {
+            let rich = &mut self.view.state.borrow_mut().rich;
+            let last = rich.root().leaf_count().saturating_sub(1);
+            let leaf = rich.leaf(last);
+            let (at, is_heading) = (leaf.text.len(), matches!(leaf.kind, Kind::Heading(_)) && !leaf.is_blank());
+            rich.select(Selection::cursor(Pos::new(last, at)));
+            is_heading
+        };
+        // What is typed shouldn't become part of the heading.
+        if !splits || !self.view.edit(|rich| rich.split()) {
+            self.view.draw();
+            self.view.scroll_to_cursor();
+        }
     }
 
     fn paragraph(&self) -> Option<(f64, f64)> {
