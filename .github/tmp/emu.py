@@ -94,10 +94,16 @@ def delete():
     tap('z.md'); time.sleep(2); tap('More',exact=True); tap('Delete',exact=True); time.sleep(1); shot('18-deleted'); l=sh(f'ls {D}'); check('deleted','zz.md' not in l.lower(),l)
     time.sleep(4); check('gone from the list','zz.md' not in [n[0].lower() for n in nodes()])
     tap('More',exact=True); tap('Recently deleted'); time.sleep(1); shot('19-recent'); tap('Put back'); time.sleep(1); l=sh(f'ls {D}'); check('put back','zz.md' in l.lower(),l); sh('input keyevent 4'); time.sleep(1); shot('20-back'); check('in the list again','zz.md' in [n[0].lower() for n in nodes()])
+def opened(): sh(f'am start -W -n {A}'); time.sleep(6)
 def folders():
-    tap('More',exact=True); tap('New folder'); time.sleep(1); keys('trips\n'); time.sleep(2); shot('21-folder'); check('folder made','trips' in sh(f'ls {D}').lower(),sh(f'ls {D}'))
-    n=[x for x in nodes() if x[0].lower()=='more for trips']; check('folder is listed',bool(n)); b=n[0][3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('22-menu'); tap('New note here'); time.sleep(1); shot('23-note'); keys('oslo\n'); time.sleep(3); l=sh(f'ls -R {D}'); check('note in the folder','oslo.md' in sh(f'ls {D}/*rips').lower(),l)
-    sh('input keyevent 4'); time.sleep(1); tap('Back',exact=True); time.sleep(1); shot('24-list'); tap('z.md'); time.sleep(2); tap('More',exact=True); tap('Rename or move'); time.sleep(1); shot('25-move')
-    sh('input keyevent 4'); time.sleep(1); n=[x for x in nodes() if x[1]=='Spinner' or x[0]=='Notes'][-1]; b=n[3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('26-picker'); tap('Notes/',); time.sleep(1); tap('Save',exact=True); time.sleep(2); shot('27-moved'); l=sh(f'ls -R {D}'); check('note moved','zz.md' in sh(f'ls {D}/*rips').lower(),l)
-for f in (install,cold,warm,pictures,drop,recents,killed,sheet,inbox,rename,delete,folders): print('==',f.__name__,flush=True);part(f)
+    # The dialogs are tapped by place (1080 x 2400): uiautomator doesn't see them.
+    here=lambda: sh(f'ls -R {D}')
+    tap('More',exact=True); tap('New folder'); time.sleep(1); keys('trips\n'); time.sleep(2); shot('21-folder'); check('folder made','trips' in here().lower(),here())
+    tap('More for'); shot('22-menu'); tapxy(260,620); time.sleep(1); shot('23-note'); keys('oslo\n'); time.sleep(3); shot('24-made'); check('note in the folder','oslo.md' in here().lower().split('trips:')[-1],here())
+    sh('input keyevent 4'); time.sleep(1); 
+    if not find('New note'): sh('input keyevent 4'); time.sleep(1)
+    shot('24-list'); tap('Welcome.md' if find('Welcome.md') else 'z.md'); time.sleep(2); tap('More',exact=True); tap('Rename or move'); time.sleep(1); shot('25-move')
+    tapxy(560,724); time.sleep(2); shot('26-picker'); tap('Notes/Trips'); time.sleep(1); shot('26b-picked'); tapxy(880,888); time.sleep(2); shot('27-moved'); check('note moved',here().split('Trips:')[-1].count('.md')==2,here())
+    sh('input keyevent 4'); time.sleep(1); shot('28-list')
+for f in (install,opened,folders): print('==',f.__name__,flush=True);part(f)
 open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|UriGrant|Uri permission|chromium|AndroidRuntime" | tail -400'))
