@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::{context_tray, folders, history, review, tasks};
+use crate::{context_tray, folders, history, inbox, review, tasks};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -312,6 +312,12 @@ fn init_keyboard_shortcuts(state: &AppState) {
             return;
         }
 
+        if ke.alt_key() && ke.code() == "KeyI" {
+            ke.prevent_default();
+            inbox::toggle(&state);
+            return;
+        }
+
         // Alt is part of typing a backslash on some keyboards, so not with Alt.
         if !ke.alt_key() && (ke.key() == "\\" || ke.code() == "Backslash") {
             ke.prevent_default();
@@ -465,6 +471,7 @@ pub fn open_at(state: &AppState, place: Place) {
 /// click with Cmd opens a new tab. Nothing happens if it is already open.
 pub fn guard_file_switch(state: &AppState, path: String) {
     state.place.set(None);
+    inbox::close(state);
     if state.active_file_path.with_untracked(|p| p.as_ref() == Some(&path)) {
         state.opening_file.set(None);
         return;
@@ -564,6 +571,7 @@ fn scroll_back(state: &AppState) {
 
 /// Show an open tab.
 pub fn show_tab(state: &AppState, id: u32) {
+    inbox::close(state);
     if state.tabs.with_untracked(Tabs::current) != id {
         leave_then(state, move |state| go_to_tab(state, id, false));
     }
@@ -719,6 +727,7 @@ pub fn show_document(state: &AppState, path: String, content: String, before: Op
 
 fn show_empty(state: &AppState) {
     review::leave(state);
+    inbox::close(state);
     state.opening_file.set(None);
     show(state, None, None, String::new());
     state.rendered_html.set(String::new());

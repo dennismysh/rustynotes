@@ -14,7 +14,7 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -58,7 +58,9 @@ struct Store {
 }
 
 fn store() -> Option<Store> {
-    Some(Store { root: dirs::data_dir()?.join("rustynotes/history") })
+    // The tests of other modules have no place among the person's own notes.
+    let data = if cfg!(test) { std::env::temp_dir().join("rustynotes-tests") } else { dirs::data_dir()? };
+    Some(Store { root: data.join("rustynotes/history") })
 }
 
 fn millis(time: SystemTime) -> u64 {
@@ -347,6 +349,16 @@ pub fn append(path: &Path, entry: &str, new: &str) -> Result<String, FsError> {
         }
     }
     Ok(content)
+}
+
+/// Write a note that isn't there yet.
+pub fn create(path: &Path, content: &str) -> io::Result<()> {
+    let _lock = lock();
+    fs::File::create_new(path)?.write_all(content.as_bytes())?;
+    if let Some(store) = store() {
+        report(store.add(&real(path), content, ChangedBy::Here, now()));
+    }
+    Ok(())
 }
 
 /// Save a note as `change` makes it. It gets what the note says, and nothing

@@ -10,6 +10,7 @@ use crate::components::export_menu::ExportButton;
 use crate::components::folder_menu::FolderButton;
 use crate::components::history_view::HistoryToggle;
 use crate::components::icon::{Icon, IconName};
+use crate::components::inbox_view::InboxToggle;
 use crate::components::navigation::panel::PanelToggle;
 use crate::components::note_panel::NotePanelToggle;
 use crate::components::task_list::TasksToggle;
@@ -266,6 +267,7 @@ pub fn Toolbar() -> impl IntoView {
                 <HistoryToggle />
                 <NotePanelToggle />
                 <TasksToggle />
+                <InboxToggle />
                 <ContextToggle />
                 <ExportButton />
                 <button

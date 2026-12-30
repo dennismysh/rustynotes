@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use rustynotes_common::inbox::without_empty_lines;
 use rustynotes_common::{AppConfig, CaptureInfo};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
@@ -239,29 +240,29 @@ pub fn save_capture(app: AppHandle, text: String, time: String) -> Result<(), St
     Ok(())
 }
 
-fn note(config: &AppConfig) -> Option<PathBuf> {
+pub fn note(config: &AppConfig) -> Option<PathBuf> {
     if !config.capture_note.is_empty() {
         return Some(PathBuf::from(&config.capture_note));
     }
     let open = config.open_folders();
     let folders = open.iter().map(|folder| &folder.path).chain(&config.recent_folders);
-    let folder = folders.map(Path::new).find(|folder| folder.is_dir())?;
-    // By the name that it has in the list of notes, as a Mac takes `inbox.md`
-    // for the same file.
+    Some(note_named(folders.map(Path::new).find(|folder| folder.is_dir())?, NOTE_NAME))
+}
+
+/// The note with this name in `folder`, by the name that it has in the list of
+/// notes, as a Mac takes `inbox.md` for the same file.
+pub fn note_named(folder: &Path, wanted: &str) -> PathBuf {
     let names = fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.file_name());
-    let names: Vec<_> = names.filter(|name| name.eq_ignore_ascii_case(NOTE_NAME)).collect();
-    let name = names.iter().find(|name| *name == NOTE_NAME).or(names.first());
-    Some(folder.join(name.map_or(NOTE_NAME.as_ref(), |name| name.as_os_str())))
+    let names: Vec<_> = names.filter(|name| name.eq_ignore_ascii_case(wanted)).collect();
+    let name = names.iter().find(|name| *name == wanted).or(names.first());
+    folder.join(name.map_or(wanted.as_ref(), |name| name.as_os_str()))
 }
 
 fn add(path: &Path, text: &str, time: &str) -> Result<String, String> {
     if !path.parent().is_some_and(Path::is_dir) {
         return Err(format!("The folder of {} isn't there", path.display()));
     }
-    // Without the empty lines around it, but with any indent of the first line.
-    let start = text.len() - text.trim_start().len();
-    let start = text[..start].rfind('\n').map_or(0, |at| at + 1);
-    let entry = format!("## {time}\n\n{}\n", text[start..].trim_end());
+    let entry = format!("## {time}\n\n{}\n", without_empty_lines(text));
     let title = path.file_stem().unwrap_or_default().to_string_lossy();
     history::append(path, &entry, &format!("# {title}\n")).map_err(|e| format!("Could not save: {e}"))
 }

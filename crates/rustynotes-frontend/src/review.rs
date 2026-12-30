@@ -9,7 +9,7 @@ use rustynotes_common::append_entry;
 
 use crate::changes::{lines, merge, Known, Review};
 use crate::state::{AppState, Notice, Place, SaveStatus};
-use crate::{save, tauri_ipc};
+use crate::{inbox, save, tauri_ipc};
 
 /// A review on screen.
 #[derive(Clone, Debug, PartialEq)]
@@ -117,6 +117,7 @@ pub fn open(state: &AppState) {
     let Some(path) = path_of(state) else { return };
     state.place.set(None);
     state.history.set(None);
+    inbox::close(state);
     if state.disk_conflict.get_untracked() {
         let state = *state;
         leptos::task::spawn_local(async move {

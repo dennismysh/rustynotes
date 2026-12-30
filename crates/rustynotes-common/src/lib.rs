@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 pub mod folders;
+pub mod inbox;
 
 pub use folders::OpenFolder;
 
@@ -274,10 +275,12 @@ pub struct CaptureInfo {
     pub problem: Option<String>,
 }
 
-/// `note` with `entry` at its end, after an empty line.
+/// `note` with `entry` at its end, after an empty line unless it goes on with a
+/// list there.
 pub fn append_entry(note: &str, entry: &str) -> String {
     let gap = match note {
         "" => "",
+        _ if inbox::continues_list(note, entry) => if note.ends_with('\n') { "" } else { "\n" },
         _ if note.ends_with("\n\n") => "",
         _ if note.ends_with('\n') => "\n",
         _ => "\n\n",

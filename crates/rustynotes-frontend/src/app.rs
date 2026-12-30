@@ -9,6 +9,7 @@ use crate::components::find_bar::FindBar;
 use crate::components::focus::FocusShades;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::history_view::HistoryView;
+use crate::components::inbox_view::InboxView;
 use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
 use crate::components::note_panel::{self, NotePanel};
 use crate::components::notice::Notice;
@@ -104,6 +105,7 @@ fn MainView() -> impl IntoView {
     note_panel::restore_side(&state);
     crate::context_tray::init(&state);
     crate::tasks::init(&state);
+    crate::inbox::init(&state);
 
     // The first frame already has the theme, and the folder and note of last time.
     if let Some(start) = tauri_ipc::start_info() {
@@ -172,6 +174,7 @@ fn MainView() -> impl IntoView {
     let has_folder = Memo::new(move |_| state.has_folder());
     let nav_mode = state.nav_mode;
     let editor_mode = state.editor_mode;
+    let in_inbox = Memo::new(move |_| state.inbox.is_open.get());
     let in_history = Memo::new(move |_| state.history.with(Option::is_some));
     let reviewing = Memo::new(move |_| state.review.with(Option::is_some));
 
@@ -193,8 +196,8 @@ fn MainView() -> impl IntoView {
                 <div class="note-column">
                 <TabBar />
                 <div class="content-area">
-                    // Before the mode, so that picking one can end the review or the history.
-                    {move || if in_history.get() { view! { <HistoryView /> }.into_any() } else if reviewing.get() { view! { <ReviewView /> }.into_any() } else { match editor_mode.get() {
+                    // Before the mode, so that picking one can end the others.
+                    {move || if in_inbox.get() { view! { <InboxView /> }.into_any() } else if in_history.get() { view! { <HistoryView /> }.into_any() } else if reviewing.get() { view! { <ReviewView /> }.into_any() } else { match editor_mode.get() {
                         EditorMode::Source => view! { <SourceEditor /> }.into_any(),
                         EditorMode::Wysiwyg => view! { <WysiwygEditor /> }.into_any(),
                         EditorMode::Split => view! { <SplitPane /> }.into_any(),
