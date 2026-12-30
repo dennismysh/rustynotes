@@ -1,16 +1,24 @@
+INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+INFO         |   androidboot.qemu.skin=1080x2400
+INFO         |   androidboot.qemu.virtiowifi=1
+INFO         |   androidboot.qemu.vsync=60
+INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+INFO         |   androidboot.vbmeta.digest=7466b5c28e6a3e1427b22ed2c317c6c7066294bde838d4d5243cce5d37992bd5
+INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6848
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7fa9c7601000 as it is in the protected range from 0x7fa8c7600000 to 0x7fa9c7800000
+WARNING: cannnot unmap ptr 0x7f3c2da01000 as it is in the protected range from 0x7f3b2da00000 to 0x7f3c2dc00000
 pc_memory_init: above 4g size: 40000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2595/jwks/acbcc4a5-83c0-4658-90da-fb9642b6dff5/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2595/jwks/acbcc4a5-83c0-4658-90da-fb9642b6dff5 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2607/jwks/c338b9b0-8c3a-44e8-9042-b3fddd8eef1d/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2607/jwks/c338b9b0-8c3a-44e8-9042-b3fddd8eef1d for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2595.ini
-INFO         | Activated packet streamer for uwb emulation
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2607.ini
 INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Activated packet streamer for uwb emulation
 INFO         | Successfully initialized netsim WiFi
 INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
 INFO         | setDisplayActiveConfig: id:0, 1080x2400
@@ -18,13 +26,5 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 42792 ms
+INFO         | Boot completed in 41804 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-INFO         | Created VkInstance:0x562b54e0c800 for application:'' engine:''.
-INFO         | Destroyed VkInstance:0x562b54e0c800 for application:'' engine:''.
-INFO         | Created VkInstance:0x562b63278000 for application:'' engine:''.
-INFO         | Destroyed VkInstance:0x562b63278000 for application:'' engine:''.
-INFO         | Created VkInstance:0x562b4e412800 for application:'' engine:''.
-INFO         | Destroyed VkInstance:0x562b4e412800 for application:'' engine:''.
-INFO         | Created VkInstance:0x562b4457b000 for application:'' engine:''.
-INFO         | Destroyed VkInstance:0x562b4457b000 for application:'' engine:''.
