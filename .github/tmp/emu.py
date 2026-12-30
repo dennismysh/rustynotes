@@ -84,7 +84,7 @@ def settings():
         print('  back',n,o); shot(f'19-back{n}')
         if o[-1]=='left': break
     check('back leaves the app from the list',n==0)
-    print(sh('logcat -d | grep -E "moveTaskToBack|InputDispatcher" | tail -12'))
+    print(sh('logcat -d | grep -E "moveTaskToBack|TMPBACK" | tail -30'))
 def top(): return (re.findall(r'topResumedActivity=.*? u0 (\S+)',sh('dumpsys activity activities')) or ['none'])[0]
 def leave():
     st=lambda: sh(f'am start -W -n {PK}/com.dennis.rustynotes.MainActivity')

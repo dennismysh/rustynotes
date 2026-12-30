@@ -36,7 +36,10 @@ class MainActivity : TauriActivity() {
     super.onWebViewCreate(webView)
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
+        android.util.Log.i("TMPBACK", "pressed")
+        webView.evaluateJavascript("JSON.stringify(['.overflow-menu','.modal-overlay:not(.new-note)','.rn-panel .rn-close','.sidebar-search'].map(q=>(document.querySelector(q)||{}).outerHTML||'').concat(document.querySelector('.phone-bar').innerText))") { android.util.Log.i("TMPBACK", it.take(1500)) }
         webView.evaluateJavascript("window.rustynotesBack ? rustynotesBack() : false") { went ->
+          android.util.Log.i("TMPBACK", "went $went")
           // What the system does from the first screen: the app stays ready.
           if (went != "true") moveTaskToBack(true)
         }
