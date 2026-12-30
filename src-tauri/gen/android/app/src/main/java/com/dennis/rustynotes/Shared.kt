@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.core.content.IntentCompat
 import java.io.File
@@ -43,7 +44,7 @@ object Shared {
           pictures.put(picture(context.contentResolver, uri, type, folder, index))
         }
       } catch (e: Exception) {
-        Logger.warn("could not read what was shared: $e")
+        Log.w("RustyNotes", "could not read what was shared", e)
         missed += 1
       }
     }

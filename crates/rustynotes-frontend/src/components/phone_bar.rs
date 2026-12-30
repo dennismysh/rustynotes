@@ -213,12 +213,21 @@ pub fn FolderMenu() -> impl IntoView {
     let state = use_app_state();
     let path = StoredValue::new(state.phone.folder.get_untracked());
     let name = path.with_value(|path| path.rsplit('/').next().unwrap_or_default().to_owned());
+    // Screen readers go there, or they would stay in the list.
+    let first = NodeRef::<html::Button>::new();
+    Effect::new(move |_| {
+        if let Some(first) = first.get() {
+            request_animation_frame(move || {
+                let _ = first.focus();
+            });
+        }
+    });
     let is_empty = state.file_tree.with_untracked(|tree| path.with_value(|path| contents(tree, path).is_empty()));
     view! {
         <div class="modal-overlay new-note" on:click=move |_| { phone::back(&state); }>
             <div class="modal-dialog folder-menu" role="dialog" aria-modal="true" aria-label=name.clone() on:click=|event| event.stop_propagation()>
                 <h2>{name.clone()}</h2>
-                <button class="overflow-item" on:click=move |_| soon(move || phone::go(&state, Screen::Naming))>"New note here"</button>
+                <button node_ref=first class="overflow-item" on:click=move |_| soon(move || phone::go(&state, Screen::Naming))>"New note here"</button>
                 <button class="overflow-item" on:click=move |_| soon(move || phone::go(&state, Screen::NamingFolder))>"New folder here"</button>
                 {is_empty.then(|| view! {
                     <button class="overflow-item" on:click=move |_| note_files::delete_folder(&state, path.get_value())>"Delete folder"</button>

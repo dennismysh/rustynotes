@@ -3,6 +3,7 @@ package com.dennis.rustynotes
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.webkit.WebView
 import android.widget.Toast
@@ -51,7 +52,7 @@ class MainActivity : TauriActivity() {
       try {
         Shared.save(applicationContext, intent)
       } catch (e: Exception) {
-        Logger.error("could not take what was shared: $e")
+        Log.e("RustyNotes", "could not take what was shared", e)
         runOnUiThread { say(getString(R.string.share_failed)) }
       }
       // A page that isn't ready yet looks by itself once it is.
