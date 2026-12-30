@@ -302,7 +302,9 @@ impl View {
         if !self.is_focused() {
             return;
         }
-        if places::read_selection(&self.root, &state.leaves, &state.rich) != Some(state.rich.selection()) {
+        if places::read_selection(&self.root, &state.leaves, &state.rich) != Some(state.rich.selection())
+            || !places::is_selection_in_text(&state.rich)
+        {
             places::write_selection(&state.leaves, &state.rich);
         }
         self.mark_rule(state);
