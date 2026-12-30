@@ -393,6 +393,9 @@
 
 .setting-btn:hover { background: var(--border); }
 
+.settings-heading { margin: var(--space-lg) 0 var(--space-xs); font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.claude-folder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .capture-note { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .capture-shortcut { min-width: 96px; font-size: 13px; }
 .capture-shortcut.recording { border-color: var(--accent); color: var(--text-muted); }

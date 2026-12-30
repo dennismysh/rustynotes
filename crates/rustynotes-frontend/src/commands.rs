@@ -199,6 +199,7 @@ const COMMANDS: &[Command] = {
         c("Next Tab", "", "⌃⇥", Tabs, Run(|state| save::step_tab(state, true))),
         c("Previous Tab", "", "⌃⇧⇥", Tabs, Run(|state| save::step_tab(state, false))),
         c("Settings", "open preferences options", "⌘,", Always, Run(|state| report(state, tauri_ipc::open_settings()))),
+        c("Connect Claude", "ai mcp settings search folders", "", Always, Run(|state| report(state, tauri_ipc::open_claude_settings()))),
         c("Keyboard Shortcuts", "show help keys", "⌥⌘/", Always, Run(|state| report(state, tauri_ipc::open_shortcuts()))),
         c("Check for Updates", "version", "", Always, Run(check_for_updates)),
         c("Minimize Window", "minimise", "⌘M", Always, Menu("window.minimize")),

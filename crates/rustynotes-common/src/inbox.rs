@@ -13,6 +13,9 @@ pub struct Capture {
     pub time: String,
     /// What was typed.
     pub text: String,
+    /// Claude added it, and not the person.
+    #[serde(default)]
+    pub from_claude: bool,
     /// The line of its heading, counted from 0.
     pub line: usize,
     /// All of it as it is in the inbox, without the empty lines after it.
@@ -105,11 +108,23 @@ pub enum Leftover {
     Edited,
 }
 
-fn time_of(line: &str) -> Option<&str> {
+/// Ends the heading of what Claude added.
+const FROM_CLAUDE: &str = " from Claude";
+
+/// The time in the heading of a capture, and whether it is from Claude.
+fn heading(line: &str) -> Option<(&str, bool)> {
     const PATTERN: &str = "0000-00-00 00:00";
-    let time = line.trim_end().strip_prefix("## ")?.trim_start();
+    let text = line.trim_end().strip_prefix("## ")?.trim_start();
+    let (time, from_claude) = text.strip_suffix(FROM_CLAUDE).map_or((text, false), |time| (time, true));
     let fits = |(c, wanted): (u8, u8)| if wanted == b'0' { c.is_ascii_digit() } else { c == wanted };
-    (time.len() == PATTERN.len() && time.bytes().zip(PATTERN.bytes()).all(fits)).then_some(time)
+    (time.len() == PATTERN.len() && time.bytes().zip(PATTERN.bytes()).all(fits)).then_some((time, from_claude))
+}
+
+/// What Claude adds to the inbox at `time`. It stays one capture, whatever it says.
+pub fn from_claude(text: &str, time: &str) -> String {
+    let line = |line: &str| if heading(line).is_some() { format!("#{line}") } else { line.to_owned() };
+    let text: String = without_empty_lines(text).split_inclusive('\n').map(line).collect();
+    format!("## {time}{FROM_CLAUDE}\n\n{text}\n")
 }
 
 /// `text` without the empty lines around it, but with any indent of its first line.
@@ -125,15 +140,15 @@ fn find(note: &str) -> Vec<(Range<usize>, Capture)> {
     let mut starts = Vec::new();
     let mut at = 0;
     for (number, line) in note.split_inclusive('\n').enumerate() {
-        if let Some(time) = time_of(line) {
-            starts.push((at, at + line.len(), number, time));
+        if let Some(heading) = heading(line) {
+            starts.push((at, at + line.len(), number, heading));
         }
         at += line.len();
     }
     let ends = starts.iter().skip(1).map(|next| next.0).chain([note.len()]);
-    let found = starts.iter().zip(ends).map(|(&(start, body, line, time), end)| {
+    let found = starts.iter().zip(ends).map(|(&(start, body, line, (time, from_claude)), end)| {
         let text = without_empty_lines(&note[body..end]).to_owned();
-        (start..end, Capture { time: time.to_owned(), text, line, source: note[start..end].trim_end().to_owned() })
+        (start..end, Capture { time: time.to_owned(), text, from_claude, line, source: note[start..end].trim_end().to_owned() })
     });
     found.filter(|(_, capture)| !capture.text.is_empty()).collect()
 }
@@ -257,6 +272,14 @@ mod tests {
         assert_eq!(found, expected.map(|(line, time, text)| (line, time.to_owned(), text.to_owned())));
         assert_eq!(capture("## 2026-12-28 09:00\r\n\r\na\r\n", 0).text, "a");
         assert!(captures("## 2026-12-28\n\na\n\n### 2026-12-28 09:00\n\nb\n\n## ２026-12-28 09:0\n").is_empty());
+    }
+
+    #[test]
+    fn knows_what_claude_added() {
+        let entry = from_claude("\nA\n## 2026-12-28 09:00\nb\n", "2026-12-29 10:00");
+        let found = captures(&append_entry("# Inbox\n\n## 2026-12-28 09:00\n\na\n", &entry));
+        let found: Vec<_> = found.iter().map(|c| (c.time.as_str(), c.from_claude, c.text.as_str())).collect();
+        assert_eq!(found, [("2026-12-28 09:00", false, "a"), ("2026-12-29 10:00", true, "A\n### 2026-12-28 09:00\nb")]);
     }
 
     #[test]

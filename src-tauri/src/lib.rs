@@ -5,6 +5,10 @@ mod capture_note;
 mod clipboard;
 #[cfg(target_os = "macos")]
 mod capture_panel;
+#[cfg(desktop)]
+mod claude;
+#[cfg(desktop)]
+mod claude_setup;
 mod commands;
 mod config;
 mod daily;
@@ -45,6 +49,9 @@ mod updater;
 mod binary_watcher;
 #[cfg(target_os = "macos")]
 mod macos_quit;
+
+#[cfg(desktop)]
+pub use claude::{serve as serve_claude, ARGUMENT as FOR_CLAUDE};
 
 use std::sync::Mutex;
 #[cfg(desktop)]
@@ -163,6 +170,14 @@ pub fn run() {
             commands::config::open_shortcuts,
             #[cfg(desktop)]
             commands::config::open_capture_settings,
+            #[cfg(desktop)]
+            commands::config::open_claude_settings,
+            #[cfg(desktop)]
+            claude_setup::claude_info,
+            #[cfg(desktop)]
+            claude_setup::allow_claude,
+            #[cfg(desktop)]
+            claude_setup::connect_claude,
             #[cfg(desktop)]
             capture::capture_ready,
             capture_note::capture_info,

@@ -282,6 +282,9 @@ pub struct AppConfig {
     /// Start quick capture with what is selected in the app in front.
     #[serde(default = "default_true")]
     pub capture_selection: bool,
+    /// The folders that Claude may search and read. None is inside another.
+    #[serde(default)]
+    pub claude_folders: Vec<String>,
 }
 
 impl AppConfig {
@@ -305,6 +308,34 @@ pub enum Access {
     /// It is on, but has to be allowed in System Settings.
     Blocked,
     On,
+}
+
+/// Whether the Claude app on this computer starts RustyNotes to reach the notes.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaudeApp {
+    /// There is no Claude app here.
+    #[default]
+    Missing,
+    Off,
+    /// It starts another copy of RustyNotes, which may be gone.
+    Elsewhere,
+    On,
+}
+
+/// What Claude can reach, for the settings.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct ClaudeInfo {
+    /// The open folders and those that were allowed besides, and whether Claude
+    /// may read each.
+    pub folders: Vec<(String, bool)>,
+    pub app: ClaudeApp,
+    /// Why the settings of the Claude app can't be read, if they can't.
+    pub problem: Option<String>,
+    /// What connects Claude Code when it is run in a terminal.
+    pub command: String,
+    /// The note that Claude adds to.
+    pub inbox: Option<String>,
 }
 
 /// Where quick capture saves, for its window and the settings.
@@ -447,6 +478,7 @@ impl Default for AppConfig {
             daily_folder: String::new(),
             templates_folder: String::new(),
             capture_selection: true,
+            claude_folders: Vec::new(),
         }
     }
 }

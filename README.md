@@ -46,6 +46,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Tasks:** Cmd+Option+T lists every unticked box in all your notes. Tick one off there, or click it to open the note at that line
 - **Due dates:** end a task with a day, such as `due:friday` or `due:3d`, and it becomes the date, as in `due:2027-01-08`. Cmd+Option+Shift+T shows what is due today and what is overdue, from all your notes. Press D on a task in the list to give it another day. Dates written by Obsidian's Tasks and Dataview plugins (`📅 2027-01-08`, `[due:: 2027-01-08]`) work too
 - **AI context:** pick notes or whole folders in the file list, add the notes they link to, see how many tokens they take, and copy them all at once for an AI chat
+- **Connect Claude to your notes:** in Settings > Claude, choose the folders Claude can search and read, and connect the Claude app or Claude Code. It can add to your inbox, marked as from Claude, and you file what it adds. It can't change or delete your notes. macOS may ask whether Claude can open the folder, as the Claude app starts the connection
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
 - **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
 - **Safe to open:** scripts in a note never run

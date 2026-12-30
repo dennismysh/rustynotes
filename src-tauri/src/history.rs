@@ -49,8 +49,33 @@ const KEEP_TURNS: u64 = 30 * DAY;
 /// save by the app could pass for a change by another program.
 static LOCK: Mutex<()> = Mutex::new(());
 
-fn lock() -> MutexGuard<'static, ()> {
-    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+/// The same for the processes that Claude starts (see `claude.rs`), which add to
+/// the inbox. The system lets go of it when a process ends.
+static SHARED: OnceLock<Option<fs::File>> = OnceLock::new();
+
+struct Lock {
+    _here: MutexGuard<'static, ()>,
+    shared: Option<&'static fs::File>,
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        if let Some(file) = self.shared {
+            let _ = file.unlock();
+        }
+    }
+}
+
+fn lock() -> Lock {
+    let here = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let open = || {
+        let root = store()?.root;
+        fs::create_dir_all(root.parent()?).ok()?;
+        fs::File::create(root.with_extension("lock")).ok()
+    };
+    // Without the file, notes are saved all the same.
+    let shared = SHARED.get_or_init(open).as_ref().filter(|file| file.lock().is_ok());
+    Lock { _here: here, shared }
 }
 
 struct Store {
@@ -330,7 +355,7 @@ pub fn save(
 
 /// Add `entry` to the end of a note, which begins as `new` if there is none.
 /// Returns what it says now. What another program changed stays up for review.
-pub fn append(path: &Path, entry: &str, new: &str) -> Result<String, FsError> {
+pub fn append(path: &Path, entry: &str, new: &str, by: ChangedBy) -> Result<String, FsError> {
     let _lock = lock();
     let old = match fs::read_to_string(path) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
@@ -343,7 +368,7 @@ pub fn append(path: &Path, entry: &str, new: &str) -> Result<String, FsError> {
         if let Some(old) = old {
             report(store.found(&path, &old));
         }
-        report(store.add(&path, &content, ChangedBy::Here, now()));
+        report(store.add(&path, &content, by, now()));
         if let Some(before) = store.unreviewed(&path) {
             report(store.set_unreviewed(&path, Some(&append_entry(&before, entry))));
         }

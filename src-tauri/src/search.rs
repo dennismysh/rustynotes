@@ -17,14 +17,14 @@ const MIN_LINES: usize = 5;
 
 /// What to look for: words that must all be in a line, in any order and in
 /// either case.
-struct Query {
-    words: Vec<Regex>,
+pub struct Query {
+    pub words: Vec<Regex>,
     /// The words in the order given.
-    phrase: Regex,
+    pub phrase: Regex,
 }
 
 impl Query {
-    fn new(text: &str) -> Option<Self> {
+    pub fn new(text: &str) -> Option<Self> {
         let words: Vec<String> = text.split_whitespace().map(regex::escape).collect();
         let pattern = |text: &str| Regex::new(&format!("(?i){text}")).ok();
         Some(Self {
@@ -33,7 +33,7 @@ impl Query {
         })
     }
 
-    fn is_in(&self, text: &str) -> bool {
+    pub fn is_in(&self, text: &str) -> bool {
         self.words.iter().all(|word| word.is_match(text))
     }
 }

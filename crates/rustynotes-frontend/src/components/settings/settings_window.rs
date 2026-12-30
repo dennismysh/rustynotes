@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::components::icon::IconName;
 use crate::components::resizer::{Pane, Resizer};
 use crate::components::settings::categories::{
-    AdvancedSettings, AppearanceSettings, CaptureSettings, DailySettings, EditorSettings, PreviewSettings, SavingSettings,
+    AdvancedSettings, AppearanceSettings, CaptureSettings, ClaudeSettings, DailySettings, EditorSettings, PreviewSettings, SavingSettings,
     ShortcutList, UpdateSettings,
 };
 use crate::components::settings::settings_sidebar::{SettingsCategory, SettingsSidebar};
@@ -22,6 +22,7 @@ fn categories() -> Vec<SettingsCategory> {
         SettingsCategory { id: "saving",     label: "Saving",     icon: IconName::Save },
         SettingsCategory { id: "capture",    label: "Quick capture", icon: IconName::Inbox },
         SettingsCategory { id: "daily",      label: "Daily notes", icon: IconName::Calendar },
+        SettingsCategory { id: "claude",     label: "Claude",     icon: IconName::MessageCircle },
         SettingsCategory { id: "shortcuts",  label: "Shortcuts",  icon: IconName::Keyboard },
         // "Preview" (math, front matter, line numbers, wikilinks)
         // is hidden until the preview actually reads those toggles.
@@ -30,7 +31,7 @@ fn categories() -> Vec<SettingsCategory> {
     ];
     if is_phone() {
         // It has no keyboard to speak of, and its updates come as a new app.
-        all.retain(|category| !matches!(category.id, "capture" | "shortcuts" | "updates"));
+        all.retain(|category| !matches!(category.id, "claude" | "capture" | "shortcuts" | "updates"));
     }
     all
 }
@@ -42,7 +43,7 @@ pub fn SettingsWindow() -> impl IntoView {
     let search = window().location().search().unwrap_or_default();
     let first = search.strip_prefix("?page=").unwrap_or("appearance");
     let active_category = RwSignal::new(first.to_string());
-    for (event, category) in [("settings:shortcuts", "shortcuts"), ("settings:capture", "capture")] {
+    for (event, category) in [("settings:shortcuts", "shortcuts"), ("settings:capture", "capture"), ("settings:claude", "claude")] {
         tauri_ipc::listen_window_event(event, move || active_category.set(category.to_string()));
     }
 
@@ -86,6 +87,7 @@ pub fn SettingsWindow() -> impl IntoView {
                     "saving"   => view! { <SavingSettings /> }.into_any(),
                     "capture"  => view! { <CaptureSettings /> }.into_any(),
                     "daily"    => view! { <DailySettings /> }.into_any(),
+                    "claude"   => view! { <ClaudeSettings /> }.into_any(),
                     "shortcuts" => view! { <ShortcutList /> }.into_any(),
                     "preview"  => view! { <PreviewSettings /> }.into_any(),
                     "advanced" => view! { <AdvancedSettings /> }.into_any(),
