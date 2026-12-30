@@ -38,7 +38,7 @@ fn update_tree(state: &AppState) {
 }
 
 /// Read the lists of notes.
-async fn load(state: &AppState) {
+pub async fn load(state: &AppState) {
     let shown = untrack(|| state.shown_folders());
     let read = state.tree_reads.get_untracked() + 1;
     state.tree_reads.set(read);

@@ -216,43 +216,6 @@ pub fn CaptureWindow() -> impl IntoView {
 
     let place = move || info.with(|info| info.place().map(short_path));
 
-    let clip_card = move |clip: Clip| {
-        let picture = clip.picture.as_ref().map(|picture| {
-            let address = js_sys::encode_uri_component(&picture.path);
-            view! { <img class="capture-clip-picture" src=format!("asset://localhost/{address}") alt="" /> }
-        });
-        let title = |link: &Link| if link.title.is_empty() { link.address.clone() } else { link.title.clone() };
-        let (words, from) = match (&clip.picture, &clip.link) {
-            (_, link) if !clip.text.trim().is_empty() => (clip.text.trim().to_owned(), link.as_ref().map(title)),
-            (Some(picture), link) => {
-                let name = if picture.name.is_empty() { "Picture" } else { &picture.name };
-                (name.to_owned(), link.as_ref().map(title))
-            }
-            (None, Some(link)) => (title(link), Some(link.site().to_owned())),
-            (None, None) => (String::new(), None),
-        };
-        let address = clip.link.as_ref().map(|link| link.address.clone());
-        view! {
-            <li class="capture-clip">
-                {picture}
-                <div class="capture-clip-body">
-                    <div class="capture-clip-text">{words}</div>
-                    {from.map(|from| view! { <div class="capture-clip-from" title=address>{from}</div> })}
-                </div>
-                <button
-                    class="capture-clip-remove"
-                    title="Leave this out"
-                    aria-label="Leave this out"
-                    on:click=move |_| {
-                        remove(&clip);
-                        focus();
-                    }
-                >
-                    <Icon name=IconName::Close />
-                </button>
-            </li>
-        }
-    };
     let command = if mac { "\u{2318}" } else { "Ctrl+" };
     let needs_access = move || info.with(|info| info.selection == Access::Blocked);
 
@@ -277,7 +240,12 @@ pub fn CaptureWindow() -> impl IntoView {
                     />
                     <Show when=move || !clips.with(Vec::is_empty)>
                         <ul class="capture-clips" aria-label="What comes along">
-                            <For each=move || clips.get() key=|clip| format!("{clip:?}") children=clip_card />
+                            <For each=move || clips.get() key=|clip| format!("{clip:?}") let:clip>
+                                <ClipCard clip=clip leave_out=Callback::new(move |clip| {
+                                    remove(&clip);
+                                    focus();
+                                }) />
+                            </For>
                         </ul>
                     </Show>
                     <Show when=move || page.with(Option::is_some)>
@@ -335,5 +303,41 @@ pub fn CaptureWindow() -> impl IntoView {
                 </Show>
             </div>
         </div>
+    }
+}
+
+/// One thing that is saved along with the note.
+#[component]
+pub fn ClipCard(clip: Clip, leave_out: Callback<Clip>) -> impl IntoView {
+    let picture = clip.picture.as_ref().map(|picture| {
+        view! { <img class="capture-clip-picture" src=tauri_ipc::asset_url(&picture.path) alt="" /> }
+    });
+    let title = |link: &Link| if link.title.is_empty() { link.address.clone() } else { link.title.clone() };
+    let (words, from) = match (&clip.picture, &clip.link) {
+        (_, link) if !clip.text.trim().is_empty() => (clip.text.trim().to_owned(), link.as_ref().map(title)),
+        (Some(picture), link) => {
+            let name = if picture.name.is_empty() { "Picture" } else { &picture.name };
+            (name.to_owned(), link.as_ref().map(title))
+        }
+        (None, Some(link)) => (title(link), Some(link.site().to_owned())),
+        (None, None) => (String::new(), None),
+    };
+    let address = clip.link.as_ref().map(|link| link.address.clone());
+    view! {
+        <li class="capture-clip">
+            {picture}
+            <div class="capture-clip-body">
+                <div class="capture-clip-text">{words}</div>
+                {from.map(|from| view! { <div class="capture-clip-from" title=address>{from}</div> })}
+            </div>
+            <button
+                class="capture-clip-remove"
+                title="Leave this out"
+                aria-label="Leave this out"
+                on:click=move |_| leave_out.run(clip.clone())
+            >
+                <Icon name=IconName::Close />
+            </button>
+        </li>
     }
 }

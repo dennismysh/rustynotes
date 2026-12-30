@@ -13,6 +13,7 @@ use crate::components::context_tray::PickButton;
 use crate::components::folder_menu::HideButton;
 use crate::components::icon::{Icon, IconName};
 use crate::context_tray;
+use crate::phone::{self, Screen};
 use crate::state::{use_app_state, AppState};
 
 /// The height of `.tree-item` in base.css, in pixels.
@@ -187,6 +188,8 @@ pub fn FileList(
         let is_root = is_dir && untrack(|| state.is_open_folder(&row.path));
         let hide = is_root.then(|| row.path.clone());
         let is_tree = item_role == "treeitem";
+        let folder = (is_dir && phone::is_phone()).then(|| row.path.clone());
+        let row_name = name.clone();
         view! {
             <div
                 id=row_id(&row.path)
@@ -221,6 +224,19 @@ pub fn FileList(
                 {(!location.is_empty())
                     .then(|| view! { <span class="location" title=location.clone()>{location.clone()}</span> })}
                 {hide.map(|path| view! { <HideButton path /> })}
+                {folder.map(|path| view! {
+                    <button
+                        class="folder-more"
+                        aria-label=format!("More for {}", row_name)
+                        on:click=move |event| {
+                            event.stop_propagation();
+                            state.phone.folder.set(path.clone());
+                            phone::go(&state, Screen::Folder);
+                        }
+                    >
+                        <Icon name=IconName::Ellipsis />
+                    </button>
+                })}
                 {pick.map(|path| view! { <PickButton path is_dir /> })}
             </div>
         }

@@ -7,6 +7,7 @@ use rustynotes_common::{LineMatch, NoteMatches};
 use crate::{fs_ops, markdown_parser::{self, Link}};
 
 /// The notes that a link can lead to.
+#[derive(Clone)]
 pub struct Notes {
     /// By folder, the ones closest to the top first.
     folders: Vec<(PathBuf, Vec<PathBuf>)>,
@@ -55,6 +56,31 @@ impl Notes {
             .or_else(|| own.chain(self.all()).find(fits))
     }
 
+    /// The same after the note at `old` went to `new`.
+    pub fn after_move(&self, old: &Path, new: &Path) -> Self {
+        let mut after = self.clone();
+        for (folder, notes) in &mut after.folders {
+            notes.retain(|path| path != old);
+            if new.starts_with(folder) {
+                notes.push(new.to_owned());
+                notes.sort_by_cached_key(|path| (path.components().count(), path.clone()));
+            }
+        }
+        after
+    }
+
+    /// The path of `note` from its open folder on.
+    pub fn place<'a>(&self, note: &'a Path) -> Option<&'a Path> {
+        self.folders.iter().find_map(|(folder, _)| note.strip_prefix(folder).ok())
+    }
+
+    /// The ones that may link to `note`, which can be one of them.
+    pub fn mentioning(&self, note: &Path) -> Vec<PathBuf> {
+        let name = name_of(note).unwrap_or_default();
+        let may = |path: &&PathBuf| std::fs::read_to_string(path).is_ok_and(|text| may_link(&text, &name));
+        self.all().filter(may).cloned().collect()
+    }
+
     /// Which of them a link in the note at `from` leads to.
     pub fn target(&self, from: &Path, link: &Link) -> Option<PathBuf> {
         if link.is_wikilink {
@@ -66,13 +92,13 @@ impl Notes {
 
 /// The file that a link in the note at `from` leads to, by its path. It need
 /// not exist.
-fn beside(from: &Path, link: &str) -> Option<PathBuf> {
+pub fn beside(from: &Path, link: &str) -> Option<PathBuf> {
     let link = link.split('#').next().filter(|link| !link.is_empty())?;
     Some(normal(&from.parent()?.join(link)))
 }
 
 /// `path` without `..`, as written rather than as on disk.
-fn normal(path: &Path) -> PathBuf {
+pub fn normal(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in path.components() {
         match part {
@@ -98,17 +124,26 @@ pub fn follow(from: Option<&Path>, folders: &[String], link: &Link) -> Option<Pa
     Notes::around(from, folders).named(from, &link.target).cloned()
 }
 
+/// Whether `text` may have a link to a note called `name`, in small letters.
+/// Most notes don't have the name at all. It can have codes like `%20`.
+fn may_link(text: &str, name: &str) -> bool {
+    text.contains('%') || text.to_lowercase().contains(name)
+}
+
+fn name_of(note: &Path) -> Option<String> {
+    note.file_stem().map(|name| name.to_string_lossy().to_lowercase())
+}
+
 /// The notes under `folders` that link to the one at `note`, with the lines that
 /// do.
 pub fn linking_to(note: &Path, folders: &[String]) -> Vec<NoteMatches> {
-    let Some(name) = note.file_stem().map(|name| name.to_string_lossy().to_lowercase()) else { return Vec::new() };
+    let Some(name) = name_of(note) else { return Vec::new() };
     let notes = Notes::in_folders(folders);
     let mut found = Vec::new();
     for path in notes.all().filter(|path| *path != note) {
         // A note that can't be read is left out.
         let Ok(text) = std::fs::read_to_string(path) else { continue };
-        // Most notes don't have the name at all. It can have codes like `%20`.
-        if !text.contains('%') && !text.to_lowercase().contains(&name) {
+        if !may_link(&text, &name) {
             continue;
         }
         let links = markdown_parser::references(&text).links;

@@ -37,6 +37,15 @@ pub struct Grabbed {
     pub page: Option<Link>,
 }
 
+/// What other apps shared with the one on a phone.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Shared {
+    pub text: String,
+    pub clips: Vec<Clip>,
+    /// How many files could not be read.
+    pub missed: usize,
+}
+
 impl Link {
     pub fn is_web(address: &str) -> bool {
         ["https://", "http://"].iter().any(|start| address.get(..start.len()).is_some_and(|found| found.eq_ignore_ascii_case(start)))

@@ -118,6 +118,17 @@ async fn write_document(state: &AppState, restored: bool) -> bool {
     }
 }
 
+/// Run `f`, which changes notes on disk, while nothing else is saved.
+pub async fn alone<T>(state: &AppState, f: impl std::future::Future<Output = T>) -> T {
+    while state.save_in_flight.get_untracked() {
+        gloo_timers::future::TimeoutFuture::new(20).await;
+    }
+    state.save_in_flight.set(true);
+    let result = f.await;
+    state.save_in_flight.set(false);
+    result
+}
+
 /// Resolve a conflict by keeping the editor's version.
 pub async fn overwrite_disk_version(state: &AppState) {
     state.show_conflict_prompt.set(false);

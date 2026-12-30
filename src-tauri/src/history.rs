@@ -386,6 +386,34 @@ pub fn create(path: &Path, content: &str) -> io::Result<()> {
     Ok(())
 }
 
+/// Give a note another path. Its history goes along.
+pub fn rename(old: &Path, new: &Path) -> io::Result<()> {
+    let _lock = lock();
+    // Without a difference in capitals, some disks have both for the same note.
+    let is_same = matches!((fs::canonicalize(old), fs::canonicalize(new)), (Ok(old), Ok(new)) if old == new || same_but_capitals(&old, &new));
+    if new.exists() && !is_same {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let from = real(old);
+    fs::rename(old, new)?;
+    if let Some(store) = store() {
+        let (to, orphan) = (real(new), store.folder(&from));
+        if from != to && orphan.is_dir() {
+            report(store.adopt(&to, &orphan));
+        }
+    }
+    Ok(())
+}
+
+/// Whether these are two names for one file that differ in capitals only.
+fn same_but_capitals(one: &Path, other: &Path) -> bool {
+    if one.to_string_lossy().to_lowercase() != other.to_string_lossy().to_lowercase() {
+        return false;
+    }
+    let names = one.parent().and_then(|folder| fs::read_dir(folder).ok()).into_iter().flatten().flatten().map(|file| file.path());
+    names.filter(|path| path == one || path == other).count() < 2
+}
+
 /// Save a note as `change` makes it. It gets what the note says, and nothing
 /// happens if it returns `None`. Returns what it did. What another program
 /// changed stays up for review.

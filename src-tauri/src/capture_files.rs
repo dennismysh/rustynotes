@@ -45,7 +45,6 @@ pub fn forget(path: &Path) {
     }
 }
 
-#[cfg(desktop)]
 /// Forget all pictures but these.
 pub fn keep_only(paths: &[String]) {
     for file in drafts().and_then(|dir| fs::read_dir(dir).ok()).into_iter().flatten().flatten() {

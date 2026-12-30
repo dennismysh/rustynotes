@@ -39,6 +39,10 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     prepare(&mut config, &home, is_first_start)?;
     crate::config::save_config(&config)?;
     app.manage(crate::commands::config::ConfigState { config: Mutex::new(config) });
+    if let Some(drafts) = crate::capture_files::drafts() {
+        // The page shows the pictures that other apps share.
+        let _ = app.asset_protocol_scope().allow_directory(drafts, false);
+    }
     crate::commands::window_mgmt::create_main_window(app)?;
     Ok(())
 }

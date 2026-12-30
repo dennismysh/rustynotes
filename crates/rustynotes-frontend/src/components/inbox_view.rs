@@ -15,6 +15,7 @@ use super::inbox_picker::InboxPicker;
 use super::preview::preview::follow_link;
 use crate::capture::symbols;
 use crate::inbox::{self, Picking};
+use crate::phone::is_phone;
 use crate::state::use_app_state;
 use crate::{daily, tauri_ipc, theme};
 
@@ -39,10 +40,18 @@ pub fn InboxToggle() -> impl IntoView {
         >
             <Icon name=IconName::Inbox />
             <Show when=move || { count.get() > 0 }>
-                <span class="inbox-count" aria-hidden="true">{move || if count.get() > 99 { "99+".to_owned() } else { count.get().to_string() }}</span>
+                <InboxCount />
             </Show>
         </button>
     }
+}
+
+/// How many there are to file, on the button.
+#[component]
+pub fn InboxCount() -> impl IntoView {
+    let state = use_app_state();
+    let count = Memo::new(move |_| state.inbox.count());
+    view! { <span class="inbox-count" aria-hidden="true">{move || if count.get() > 99 { "99+".to_owned() } else { count.get().to_string() }}</span> }
 }
 
 /// When a capture was made, for people. `time` is as in `2026-12-29 15:06`.
@@ -182,6 +191,9 @@ pub fn InboxView() -> impl IntoView {
     let is_last = move || own.at.get() + 1 >= count.get();
     let last = Memo::new(move |_| own.last());
     let empty_hint = move || {
+        if is_phone() {
+            return "Share text, links or pictures from another app to RustyNotes, and they wait here.".to_owned();
+        }
         let capture = state.app_config.with(|config| config.as_ref().map(|config| (config.capture_shortcut.clone(), config.capture_to_daily)));
         let (keys, is_daily) = capture.unwrap_or_default();
         match keys.as_str() {

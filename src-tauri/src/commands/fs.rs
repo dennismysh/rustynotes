@@ -46,10 +46,7 @@ pub fn write_file(
 /// taken yet. Returns its path.
 #[tauri::command(async)]
 pub fn new_note(folder: String, name: String) -> Result<String, String> {
-    let name = name.trim().trim_end_matches(".md").trim();
-    if name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) {
-        return Err("A name can't start with a dot, or have / \\ or : in it".into());
-    }
+    let name = checked_name(&name)?;
     let names: Vec<String> = match name {
         "" => std::iter::once("Untitled".to_owned()).chain((2..1000).map(|n| format!("Untitled {n}"))).collect(),
         name => vec![name.to_owned()],
@@ -64,6 +61,15 @@ pub fn new_note(folder: String, name: String) -> Result<String, String> {
         }
     }
     Err(format!("There is a note called {name} there already"))
+}
+
+/// `name` as it was typed, without the ending of the file.
+pub fn checked_name(name: &str) -> Result<&str, String> {
+    let name = name.trim().trim_end_matches(".md").trim();
+    if name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) {
+        return Err("A name can't start with a dot, or have / \\ or : in it".into());
+    }
+    Ok(name)
 }
 
 /// Or they would take it for a change by another program.
@@ -114,10 +120,10 @@ pub fn read_version(path: String, version: Version) -> Result<String, CommandErr
     Ok(history::read(Path::new(&path), version)?)
 }
 
-/// The notes in each of these folders.
+/// The notes in each of these folders. A phone also wants the folders without any.
 #[tauri::command(async)]
-pub fn list_folders(paths: Vec<String>) -> Vec<FolderNotes> {
-    let read = |folder: String| match fs_ops::list_directory(Path::new(&folder)) {
+pub fn list_folders(paths: Vec<String>, with_empty: bool) -> Vec<FolderNotes> {
+    let read = |folder: String| match fs_ops::list_directory(Path::new(&folder), with_empty) {
         Ok(notes) => FolderNotes { folder, notes, missing: false },
         Err(e) => {
             eprintln!("list {folder}: {e}");

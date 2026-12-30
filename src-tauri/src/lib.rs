@@ -26,6 +26,7 @@ mod markdown_parser;
 mod math;
 #[cfg(desktop)]
 mod menu;
+mod note_files;
 mod note_links;
 mod paths;
 #[cfg(any(mobile, test))]
@@ -35,6 +36,8 @@ mod print;
 mod remembered;
 mod sanitize;
 mod search;
+#[cfg(any(mobile, test))]
+mod shared;
 #[cfg(target_os = "macos")]
 mod selection;
 #[cfg(target_os = "macos")]
@@ -145,6 +148,16 @@ pub fn run() {
             commands::fs::open_note,
             commands::fs::write_file,
             commands::fs::new_note,
+            note_files::rename_note,
+            note_files::new_folder,
+            note_files::delete_folder,
+            note_files::delete_note,
+            note_files::deleted_notes,
+            note_files::put_back_note,
+            #[cfg(mobile)]
+            shared::take_shared,
+            #[cfg(target_os = "android")]
+            shared::leave_app,
             commands::fs::set_unreviewed,
             commands::fs::note_versions,
             commands::fs::read_version,
