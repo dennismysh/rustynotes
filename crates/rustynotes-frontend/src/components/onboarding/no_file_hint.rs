@@ -25,6 +25,12 @@ pub fn NoFileHint() -> impl IntoView {
                     <kbd>{format!("{modifier}N")}</kbd>
                     <span>"New note"</span>
                 </div>
+                <Show when=move || state.has_folder()>
+                    <div class="shortcut-row">
+                        <kbd>{crate::daily::shortcut()}</kbd>
+                        <span>"Today's note"</span>
+                    </div>
+                </Show>
             </div>
         </Show>
     }

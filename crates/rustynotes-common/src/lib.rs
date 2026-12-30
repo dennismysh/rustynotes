@@ -4,6 +4,7 @@ use std::collections::HashMap;
 pub mod clip;
 pub mod folders;
 pub mod inbox;
+pub mod template;
 
 pub use folders::OpenFolder;
 
@@ -255,6 +256,16 @@ pub struct AppConfig {
     /// of the open folders.
     #[serde(default)]
     pub capture_note: String,
+    /// Quick capture adds to today's note instead.
+    #[serde(default)]
+    pub capture_to_daily: bool,
+    /// The folder of daily notes. Blank for `Daily` in the first of the open
+    /// folders.
+    #[serde(default)]
+    pub daily_folder: String,
+    /// The folder of templates. Blank for `Templates` next to that.
+    #[serde(default)]
+    pub templates_folder: String,
     /// Start quick capture with what is selected in the app in front.
     #[serde(default = "default_true")]
     pub capture_selection: bool,
@@ -286,12 +297,23 @@ pub enum Access {
 /// Where quick capture saves, for its window and the settings.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct CaptureInfo {
-    /// None if no folder was ever opened, and no note was chosen.
+    /// The inbox. None if no folder was ever opened, and no note was chosen.
     pub note: Option<String>,
+    /// Today's note, which can be missing.
+    pub today: Option<String>,
+    /// It goes there, and not to the inbox.
+    pub to_today: bool,
     /// Why the shortcut doesn't work, if it doesn't.
     pub problem: Option<String>,
     /// Reading what is selected in other apps.
     pub selection: Access,
+}
+
+impl CaptureInfo {
+    /// The path of the note that it goes to.
+    pub fn place(&self) -> Option<&str> {
+        if self.to_today { self.today.as_deref() } else { self.note.as_deref() }
+    }
 }
 
 /// `note` with `entry` at its end, after an empty line unless it goes on with a
@@ -408,6 +430,9 @@ impl Default for AppConfig {
             dismissed_version: None,
             capture_shortcut: default_capture_shortcut(),
             capture_note: String::new(),
+            capture_to_daily: false,
+            daily_folder: String::new(),
+            templates_folder: String::new(),
             capture_selection: true,
         }
     }

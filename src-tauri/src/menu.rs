@@ -110,6 +110,9 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .accelerator("CmdOrCtrl+T")
                 .build(app)?,
         )
+        // Without their keys, which the page handles.
+        .item(&MenuItemBuilder::with_id("file.daily", "Today's Note").build(app)?)
+        .item(&MenuItemBuilder::with_id("file.template", "New from Template…").build(app)?)
         .item(
             &MenuItemBuilder::with_id("file.open-file", "Open File…")
                 .accelerator("CmdOrCtrl+O")
@@ -295,7 +298,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
     }
 
     // The app may still be there for quick capture only.
-    if matches!(id, "file.new" | "file.new-tab" | "file.open-folder" | "file.add-folder") && !crate::has_windows(app) {
+    if matches!(id, "file.new" | "file.new-tab" | "file.daily" | "file.template" | "file.open-folder" | "file.add-folder") && !crate::has_windows(app) {
         crate::show_main_if_none(app);
         return;
     }
@@ -304,6 +307,12 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         "file.capture" => crate::capture::show(app),
         "file.new" => {
             emit_to_focused(app, "menu:new-file");
+        }
+        "file.daily" => {
+            emit_to_focused(app, "menu:daily");
+        }
+        "file.template" => {
+            emit_to_focused(app, "menu:template");
         }
         "file.open-file" => {
             let _ = crate::commands::window_mgmt::open_file_dialog(app.clone());

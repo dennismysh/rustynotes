@@ -2059,6 +2059,16 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 .version-by { overflow: hidden; color: var(--text-secondary); font-weight: 400; text-overflow: ellipsis; }
 .history-empty { max-width: 46ch; color: var(--text-secondary); font: 14px/1.6 var(--font-body); }
 
+/* ===== Templates ===== */
+
+.template-overlay { align-items: flex-start; padding: 14vh var(--space-md) 0; background: rgba(0, 0, 0, 0.3); }
+.template-picker { min-width: 0; padding: 12px; background: var(--bg-primary); font-size: 13px; }
+.template-picker .template-none { padding: 14px 8px 4px; }
+.template-picker .template-none p { margin: 0 0 12px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.template-picker .capture-error { margin: 0; font-size: 13px; }
+.template-picker .capture-error:not(:empty) { padding: 8px 8px 0; }
+.template-picker .inbox-keys { margin: 0; color: var(--text-muted); font-size: 12px; }
+
 /* ===== Inbox ===== */
 
 .toolbar .inbox-toggle { position: relative; }

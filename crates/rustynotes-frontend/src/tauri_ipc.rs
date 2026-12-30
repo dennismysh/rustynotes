@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use rustynotes_common::clip::{Clip, Grabbed, Picture};
 use rustynotes_common::inbox::{Capture, Filed, Inbox, Target, Unfiled};
+use rustynotes_common::template::{DailyInfo, Templates};
 use rustynotes_common::{
     Access,
     AppConfig, CaptureInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskList, StartNote, Version, WriteOutcome,
@@ -351,8 +352,9 @@ pub async fn open_shortcuts() -> Result<(), String> {
 // Quick capture
 // ---------------------------------------------------------------------------
 
-pub async fn capture_info() -> Result<CaptureInfo, String> {
-    let val = tauri_invoke_no_args("capture_info").await?;
+/// `time` is now, to tell which note is today's.
+pub async fn capture_info(time: &str) -> Result<CaptureInfo, String> {
+    let val = tauri_invoke("capture_info", &TimeArgs { time }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("capture_info deser: {e}"))
 }
 
@@ -433,6 +435,63 @@ pub fn show_login_items() {
 pub async fn read_inbox() -> Result<Inbox, String> {
     let val = tauri_invoke_no_args("read_inbox").await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("read_inbox deser: {e}"))
+}
+
+#[derive(Serialize)]
+struct TimeArgs<'a> {
+    time: &'a str,
+}
+
+/// Get the path of the daily note of `time`, which is made if it isn't there.
+pub async fn open_daily_note(time: &str) -> Result<String, String> {
+    let val = tauri_invoke("open_daily_note", &TimeArgs { time }).await?;
+    val.as_string().ok_or_else(|| "open_daily_note: expected string result".to_string())
+}
+
+pub async fn daily_info() -> Result<DailyInfo, String> {
+    let val = tauri_invoke_no_args("daily_info").await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("daily_info deser: {e}"))
+}
+
+pub async fn list_templates() -> Result<Templates, String> {
+    let val = tauri_invoke_no_args("list_templates").await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_templates deser: {e}"))
+}
+
+/// Get the path of the template for daily notes, or of an example of one for
+/// other notes. It is made if it isn't there.
+pub async fn make_template(is_daily: bool) -> Result<String, String> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Args {
+        is_daily: bool,
+    }
+    let val = tauri_invoke("make_template", &Args { is_daily }).await?;
+    val.as_string().ok_or_else(|| "make_template: expected string result".to_string())
+}
+
+/// What `template` says at `time` in the note at `note`, if that has a file.
+pub async fn fill_template(template: &str, note: Option<&str>, time: &str) -> Result<String, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        template: &'a str,
+        note: Option<&'a str>,
+        time: &'a str,
+    }
+    let val = tauri_invoke("fill_template", &Args { template, note, time }).await?;
+    val.as_string().ok_or_else(|| "fill_template: expected string result".to_string())
+}
+
+/// Make a note at `path` from `template`.
+pub async fn new_from_template(template: &str, path: &str, time: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        template: &'a str,
+        path: &'a str,
+        time: &'a str,
+    }
+    tauri_invoke("new_from_template", &Args { template, path, time }).await?;
+    Ok(())
 }
 
 /// Move a capture out of the inbox. `None` if it isn't there any more.

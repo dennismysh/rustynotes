@@ -264,6 +264,15 @@ pub fn Toolbar() -> impl IntoView {
                 >
                     <Icon name=IconName::Search />
                 </button>
+                <button
+                    class="toolbar-icon-btn daily-button"
+                    prop:disabled=move || !state.has_folder()
+                    on:click=move |_| crate::daily::open(&state)
+                    title=format!("Today's note ({})", crate::daily::shortcut())
+                    aria-label="Today's note"
+                >
+                    <Icon name=IconName::Calendar />
+                </button>
                 <HistoryToggle />
                 <NotePanelToggle />
                 <TasksToggle />

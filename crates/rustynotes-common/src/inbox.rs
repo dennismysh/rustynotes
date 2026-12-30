@@ -37,6 +37,10 @@ pub enum Target {
     TaskIn(String),
     /// The note for tasks.
     Tasks,
+    /// The daily note of this time, as in `2026-12-29 15:06`.
+    Daily(String),
+    /// The inbox itself.
+    Inbox,
     /// A new note at this path.
     New(String),
     /// It is deleted.

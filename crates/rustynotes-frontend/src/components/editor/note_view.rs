@@ -37,6 +37,9 @@ pub trait NoteView: Sized + 'static {
     /// there.
     fn set_task_done(&self, line: usize, source: &str, done: bool) -> bool;
 
+    /// Put the cursor at the end of the note, in view, for text of its own.
+    fn write_at_end(&self);
+
     /// The top and bottom of the paragraph with the cursor, in the window.
     fn paragraph(&self) -> Option<(f64, f64)>;
 }
@@ -76,6 +79,9 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
             set.flatten().unwrap_or(false)
         }),
         paragraph: Box::new(move || editor.try_with_value(|editor| editor.as_ref().and_then(V::paragraph)).flatten()),
+        write_at_end: Box::new(move || {
+            editor.try_with_value(|editor| editor.as_ref().map(V::write_at_end));
+        }),
     });
     state.editor.set_value(Some(on_screen.clone()));
 

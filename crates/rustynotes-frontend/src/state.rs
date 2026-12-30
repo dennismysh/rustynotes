@@ -72,6 +72,7 @@ pub struct OnScreen {
     pub insert: Box<dyn Fn(&str, Option<(f64, f64)>)>,
     pub set_task_done: Box<dyn Fn(usize, &str, bool) -> bool>,
     pub paragraph: Box<dyn Fn() -> Option<(f64, f64)>>,
+    pub write_at_end: Box<dyn Fn()>,
 }
 
 // Every field is a signal handle, so copies refer to the same state.
@@ -104,6 +105,11 @@ pub struct AppState {
     /// with `save::open_at`. It lasts until the note is edited, so that another
     /// editor mode starts at the same place.
     pub place: RwSignal<Option<Place>>,
+    /// The note being opened, if it is to be ready for typing, and whether that
+    /// is at its end.
+    pub ready_to_type: RwSignal<Option<(String, bool)>>,
+    /// Open it with `daily::pick_template`.
+    pub picking_template: RwSignal<bool>,
     /// Go through them with `navigation::step`.
     pub matches: RwSignal<Matches>,
     pub is_dirty: RwSignal<bool>,
@@ -174,6 +180,8 @@ impl AppState {
             active_file_content: RwSignal::new(String::new()),
             editor_mode: RwSignal::new(EditorMode::Wysiwyg),
             place: RwSignal::new(None),
+            ready_to_type: RwSignal::new(None),
+            picking_template: RwSignal::new(false),
             matches: RwSignal::new(Matches::default()),
             is_dirty: RwSignal::new(false),
             rendered_html: RwSignal::new(String::new()),

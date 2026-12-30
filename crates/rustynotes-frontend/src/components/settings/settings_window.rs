@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::components::icon::IconName;
 use crate::components::resizer::{Pane, Resizer};
 use crate::components::settings::categories::{
-    AdvancedSettings, AppearanceSettings, CaptureSettings, EditorSettings, PreviewSettings, SavingSettings,
+    AdvancedSettings, AppearanceSettings, CaptureSettings, DailySettings, EditorSettings, PreviewSettings, SavingSettings,
     ShortcutList, UpdateSettings,
 };
 use crate::components::settings::settings_sidebar::{SettingsCategory, SettingsSidebar};
@@ -20,6 +20,7 @@ fn categories() -> Vec<SettingsCategory> {
         SettingsCategory { id: "editor",     label: "Editor",     icon: IconName::Pencil },
         SettingsCategory { id: "saving",     label: "Saving",     icon: IconName::Save },
         SettingsCategory { id: "capture",    label: "Quick capture", icon: IconName::Inbox },
+        SettingsCategory { id: "daily",      label: "Daily notes", icon: IconName::Calendar },
         SettingsCategory { id: "shortcuts",  label: "Shortcuts",  icon: IconName::Keyboard },
         // "Preview" (math, front matter, line numbers, wikilinks)
         // is hidden until the preview actually reads those toggles.
@@ -74,6 +75,7 @@ pub fn SettingsWindow() -> impl IntoView {
                     "editor"   => view! { <EditorSettings /> }.into_any(),
                     "saving"   => view! { <SavingSettings /> }.into_any(),
                     "capture"  => view! { <CaptureSettings /> }.into_any(),
+                    "daily"    => view! { <DailySettings /> }.into_any(),
                     "shortcuts" => view! { <ShortcutList /> }.into_any(),
                     "preview"  => view! { <PreviewSettings /> }.into_any(),
                     "advanced" => view! { <AdvancedSettings /> }.into_any(),

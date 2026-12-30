@@ -19,12 +19,13 @@ use std::time::Duration;
 use base64::Engine;
 use rustynotes_common::clip::{compose, Clip, Grabbed, Picture};
 use rustynotes_common::inbox::{without_empty_lines, Target};
+use rustynotes_common::template::Moment;
 use rustynotes_common::{Access, AppConfig, CaptureInfo};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::commands::config::ConfigState;
-use crate::{capture_files, config, history, images, inbox};
+use crate::{capture_files, config, daily, history, images, inbox};
 
 pub const LABEL: &str = "capture";
 const NOTE_NAME: &str = "Inbox.md";
@@ -331,9 +332,11 @@ pub fn hide_capture(app: AppHandle) {
 // ---- The note ----
 
 #[tauri::command(async)]
-pub fn capture_info(app: AppHandle) -> CaptureInfo {
-    let note = note(&config(&app)).map(|path| path.to_string_lossy().into_owned());
-    CaptureInfo { note, problem: app.state::<Capture>().problem.lock().unwrap().clone(), selection: selection(&app) }
+pub fn capture_info(app: AppHandle, time: String) -> CaptureInfo {
+    let config = config(&app);
+    let text = |path: PathBuf| path.to_string_lossy().into_owned();
+    let (note, today) = (note(&config).map(text), daily::path(&config, &time).ok().map(text));
+    CaptureInfo { note, today, to_today: config.capture_to_daily, problem: app.state::<Capture>().problem.lock().unwrap().clone(), selection: selection(&app) }
 }
 
 /// Whether the window starts with what is selected.
@@ -359,12 +362,11 @@ pub fn allow_selection() {
 }
 
 /// Save what was typed, and the `clips` with it, at the `time` it was written.
-/// It goes to the inbox unless `to` says otherwise.
+/// It goes to the inbox or today's note, as set, unless `to` says otherwise.
 #[tauri::command(async)]
 pub fn save_capture(app: AppHandle, text: String, clips: Vec<Clip>, time: String, to: Option<Target>) -> Result<(), String> {
     let config = config(&app);
-    let inbox = note(&config);
-    let (path, content) = save(inbox.as_deref(), &text, &clips, &time, to, |inbox| inbox::tasks_note(&config, inbox))?;
+    let (path, content) = save(&config, &text, &clips, &time, to)?;
     clips.iter().filter_map(|clip| clip.picture.as_ref()).for_each(|picture| capture_files::forget(Path::new(&picture.path)));
     let path = path.to_string_lossy().into_owned();
     // Or they would take it for a change by another program.
@@ -374,23 +376,17 @@ pub fn save_capture(app: AppHandle, text: String, clips: Vec<Clip>, time: String
     Ok(())
 }
 
-/// Returns the note that it was added to, and what that says now. `tasks` gives
-/// the note for tasks.
-fn save(
-    inbox: Option<&Path>,
-    text: &str,
-    clips: &[Clip],
-    time: &str,
-    to: Option<Target>,
-    tasks: impl Fn(&Path) -> Option<PathBuf>,
-) -> Result<(PathBuf, String), String> {
+/// Returns the note that it was added to, and what that says now.
+fn save(config: &AppConfig, text: &str, clips: &[Clip], time: &str, to: Option<Target>) -> Result<(PathBuf, String), String> {
+    let to = to.unwrap_or_else(|| if config.capture_to_daily { Target::Daily(time.to_owned()) } else { Target::Inbox });
+    let inbox = note(config);
     let place = match &to {
-        Some(to) => Some(inbox::Place::new(to, tasks(inbox.unwrap_or(Path::new(""))))?.ok_or("There is no note to save to")?),
-        None => None,
+        Target::Inbox => None,
+        to => Some(inbox::Place::new(to, config)?.ok_or("There is no note to save to")?),
     };
     let note = match &place {
         Some(place) => place.path.as_path(),
-        None => inbox.ok_or("Choose a note to save to in Settings first")?,
+        None => inbox.as_deref().ok_or("Choose a note to save to in Settings first")?,
     };
     if !note.parent().is_some_and(Path::is_dir) {
         return Err(format!("The folder of {} isn't there", note.display()));
@@ -411,6 +407,12 @@ fn save(
             Ok(images::markdown(&picture.name, &name))
         })?;
         match &place {
+            // The note has the date already.
+            Some(place) if matches!(to, Target::Daily(_)) => {
+                let clock = Moment::parse(time).map(Moment::time).unwrap_or_default();
+                let text = format!("## {clock}\n\n{}", without_empty_lines(&text));
+                inbox::add(place, &text, time).map(|added| added.note.content)
+            }
             Some(place) => inbox::add(place, &text, time).map(|added| added.note.content),
             None => add(note, &text, time),
         }
@@ -428,12 +430,17 @@ pub fn note(config: &AppConfig) -> Option<PathBuf> {
     if !config.capture_note.is_empty() {
         return Some(PathBuf::from(&config.capture_note));
     }
-    let open = config.open_folders();
-    let folders = open.iter().map(|folder| &folder.path).chain(&config.recent_folders);
-    Some(note_named(folders.map(Path::new).find(|folder| folder.is_dir())?, NOTE_NAME))
+    Some(note_named(&home(config)?, NOTE_NAME))
 }
 
-/// The note with this name in `folder`, by the name that it has in the list of
+/// The folder that has what the app itself adds to: the first one that is there.
+pub fn home(config: &AppConfig) -> Option<PathBuf> {
+    let open = config.open_folders();
+    let mut folders = open.iter().map(|folder| &folder.path).chain(&config.recent_folders).map(PathBuf::from);
+    folders.find(|folder| folder.is_dir())
+}
+
+/// The note or folder with this name in `folder`, by the name that it has in the list of
 /// notes, as a Mac takes `inbox.md` for the same file.
 pub fn note_named(folder: &Path, wanted: &str) -> PathBuf {
     let names = fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.file_name());
@@ -479,7 +486,8 @@ mod tests {
         let inbox = dir.path().join("Inbox.md");
         fs::write(dir.path().join("Trip.md"), "Trip\n").unwrap();
         let picture = || Clip { picture: Some(capture_files::draft("a [cat]", "png", b"x").unwrap()), ..Default::default() };
-        let run = |text: &str, clips: &[Clip], to| save(Some(&inbox), text, clips, "2026-12-29 15:06", to, |_| Some(dir.path().join("Tasks.md")));
+        let config = AppConfig { folders: vec![OpenFolder::new(dir.path().to_str().unwrap())], ..Default::default() };
+        let run = |text: &str, clips: &[Clip], to| save(&config, text, clips, "2026-12-29 15:06", to);
         let trip = || dir.path().join("Trip.md").display().to_string();
         let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap_or_default();
 
@@ -498,6 +506,26 @@ mod tests {
         assert!(!dir.path().join("Gone-1.png").exists() && !dir.path().join("Trip-2.png").exists());
         let other = Clip { picture: Some(Picture { path: trip(), name: String::new() }), ..Default::default() };
         assert!(run("a", &[other], None).is_err());
+    }
+
+    #[test]
+    fn saves_to_the_note_of_the_day() {
+        let dir = tempfile::tempdir().unwrap();
+        let folders = vec![OpenFolder::new(dir.path().to_str().unwrap())];
+        let config = AppConfig { folders, capture_to_daily: true, ..Default::default() };
+        let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap_or_default();
+        save(&config, "\nCall Ann\n", &[], "2026-12-29 23:59", None).unwrap();
+        save(&config, "Milk", &[], "2026-12-30 00:01", None).unwrap();
+        save(&config, "Eggs", &[], "2026-12-30 08:15", Some(Target::Daily("2026-12-30 08:15".into()))).unwrap();
+        assert_eq!(read("Daily/2026-12-29.md"), "# Tuesday, December 29, 2026\n\n## 23:59\n\nCall Ann\n");
+        assert_eq!(read("Daily/2026-12-30.md"), "# Wednesday, December 30, 2026\n\n## 00:01\n\nMilk\n\n## 08:15\n\nEggs\n");
+        let picture = Clip { picture: Some(capture_files::draft("", "png", b"x").unwrap()), ..Default::default() };
+        save(&config, "", &[picture], "2026-12-30 09:00", None).unwrap();
+        assert!(read("Daily/2026-12-30.md").ends_with("## 09:00\n\n![](2026-12-30-1.png)\n"));
+        assert_eq!(read("Daily/2026-12-30-1.png"), "x");
+        assert!(!dir.path().join("Inbox.md").exists());
+        save(&config, "Later", &[], "2026-12-30 09:01", Some(Target::Inbox)).unwrap();
+        assert_eq!(read("Inbox.md"), "# Inbox\n\n## 2026-12-30 09:01\n\nLater\n");
     }
 
     #[test]

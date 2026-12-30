@@ -5,6 +5,7 @@ mod changes;
 mod color;
 mod components;
 mod context_tray;
+mod daily;
 mod export;
 mod folders;
 mod history;

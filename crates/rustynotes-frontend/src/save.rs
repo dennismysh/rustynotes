@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::{context_tray, folders, history, inbox, review, tasks};
+use crate::{context_tray, daily, folders, history, inbox, review, tasks};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -273,6 +273,16 @@ fn init_keyboard_shortcuts(state: &AppState) {
             history::toggle(&state);
             return;
         }
+        if ke.shift_key() && !ke.alt_key() && ke.code() == "KeyD" {
+            ke.prevent_default();
+            daily::open(&state);
+            return;
+        }
+        if ke.shift_key() && !ke.alt_key() && ke.code() == "KeyN" {
+            ke.prevent_default();
+            daily::pick_template(&state);
+            return;
+        }
         if ke.shift_key() && !ke.alt_key() && matches!(ke.code().as_str(), "BracketLeft" | "BracketRight") {
             ke.prevent_default();
             step_tab(&state, ke.code() == "BracketRight");
@@ -471,6 +481,7 @@ pub fn open_at(state: &AppState, place: Place) {
 /// click with Cmd opens a new tab. Nothing happens if it is already open.
 pub fn guard_file_switch(state: &AppState, path: String) {
     state.place.set(None);
+    state.ready_to_type.set(None);
     inbox::close(state);
     if state.active_file_path.with_untracked(|p| p.as_ref() == Some(&path)) {
         state.opening_file.set(None);
@@ -786,6 +797,7 @@ fn load_file(state: &AppState, path: String, to: Load) {
                     }
                     Load::Tab { id, close } => switch_tab(&state, id, close),
                 }
+                let typing = state.ready_to_type.get_untracked().filter(|(note, _)| *note == path);
                 show_document(&state, path, content, before);
                 // Reset scroll position to top for the new file
                 if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
@@ -797,6 +809,14 @@ fn load_file(state: &AppState, path: String, to: Load) {
                 }
                 if let Load::Tab { .. } = to {
                     scroll_back(&state);
+                }
+                if let Some((_, at_end)) = typing {
+                    state.ready_to_type.set(None);
+                    // Once the editor has it.
+                    request_animation_frame(move || match state.editor.get_value() {
+                        Some(editor) if at_end => (editor.write_at_end)(),
+                        _ => focus_editor(),
+                    });
                 }
             }
             // The file has gone, so go on to the next tab.

@@ -15,24 +15,12 @@ use super::capture_picker::CapturePicker;
 use super::editor::pictures;
 use super::icon::{Icon, IconName};
 use crate::capture::short_path;
+use crate::daily::now;
 use crate::{inbox, tauri_ipc};
 
 /// Hold what wasn't saved yet, also when the app quits.
 const DRAFT: &str = "rustynotes:capture";
 const CLIPS: &str = "rustynotes:capture-clips";
-
-/// The date and time here, as in `2026-12-29 15:06`.
-fn now() -> String {
-    let now = js_sys::Date::new_0();
-    format!(
-        "{}-{:02}-{:02} {:02}:{:02}",
-        now.get_full_year(),
-        now.get_month() + 1,
-        now.get_date(),
-        now.get_hours(),
-        now.get_minutes(),
-    )
-}
 
 #[component]
 pub fn CaptureWindow() -> impl IntoView {
@@ -49,7 +37,7 @@ pub fn CaptureWindow() -> impl IntoView {
 
     let look = move || {
         spawn_local(async move {
-            match tauri_ipc::capture_info().await {
+            match tauri_ipc::capture_info(&now()).await {
                 Ok(now) => info.set(now),
                 Err(e) => error.set(e),
             }
@@ -226,7 +214,7 @@ pub fn CaptureWindow() -> impl IntoView {
         });
     };
 
-    let place = move || info.with(|info| info.note.as_deref().map(short_path));
+    let place = move || info.with(|info| info.place().map(short_path));
 
     let clip_card = move |clip: Clip| {
         let picture = clip.picture.as_ref().map(|picture| {
@@ -273,7 +261,7 @@ pub fn CaptureWindow() -> impl IntoView {
             // On a Mac, the window can be dragged here.
             <div class="capture-head">
                 <span>"Quick capture"</span>
-                <span class="capture-place" title=move || info.with(|info| info.note.clone())>{place}</span>
+                <span class="capture-place" title=move || info.with(|info| info.place().map(str::to_owned))>{place}</span>
             </div>
             <Show
                 when=move || is_picking.get()
@@ -302,7 +290,7 @@ pub fn CaptureWindow() -> impl IntoView {
                 }
             >
                 <CapturePicker
-                    inbox=Signal::derive(move || info.with(|info| info.note.clone()))
+                    info=info
                     error=error
                     choose=Callback::new(move |to| save(Some(to)))
                     cancel=Callback::new(move |()| stop_picking())
@@ -310,7 +298,7 @@ pub fn CaptureWindow() -> impl IntoView {
             </Show>
             <div class="capture-foot">
                 <Show
-                    when=move || info.with(|info| info.note.is_some())
+                    when=move || info.with(|info| info.place().is_some())
                     fallback=move || view! {
                         <button class="setting-btn" on:click=move |_| tauri_ipc::open_capture_settings()>
                             "Choose where to save"
