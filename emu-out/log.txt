@@ -1,400 +1,400 @@
-V/WindowManager(  654):         {WCT{RemoteToken{7d440ae Task{4aed201 #8 type=standard A=10216:com.dennis.rustynotes.test}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xa29b2b0 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@924ead5, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a0312ea, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-I/rustynotes.test( 2978): AssetManager2(0x7234e2562718) locale list changing from [] to [en-US]
-I/rustynotes.test( 2978): AssetManager2(0x7234e255d8f8) locale list changing from [] to [en-US]
-I/rustynotes.test( 2978): AssetManager2(0x7234e255cf98) locale list changing from [] to [en-US]
-I/rustynotes.test( 2978): AssetManager2(0x7234e255dc18) locale list changing from [] to [en-US]
-I/rustynotes.test( 2978): AssetManager2(0x7234e255c958) locale list changing from [] to [en-US]
-W/rustynotes.test( 2978): Failed to find entry 'classes.dex': Entry not found
-I/ActivityTaskManager(  654): Displayed com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity for user 0: +2s527ms
-D/nativeloader( 2978): Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~3CvrCxxc11m-enl7z3fZkw==/com.google.android.webview-Ic-bRIf_yk4DcegPS5sZxw==/WebViewGoogle.apk): ok
-I/chromium( 2978): [1230/172515.449467:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-I/RustStdoutStderr( 2978): [1230/172515.449467:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-I/cr_VariationsUtils( 2978): Failed reading seed file "/data/user/0/com.dennis.rustynotes.test/app_webview/variations_seed_new"
-I/chromium( 2978): [1230/172515.460225:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-I/cr_VariationsUtils( 2978): Failed reading seed file "/data/user/0/com.dennis.rustynotes.test/app_webview/variations_seed"
-I/RustStdoutStderr( 2978): [1230/172515.460225:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-I/ActivityManager(  654): Start proc 3031:com.google.android.webview:webview_service/u0a168 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
-I/rustynotes.test( 2978): AssetManager2(0x7234e2560af8) locale list changing from [] to [en-US]
-I/ActivityManager(  654): Start proc 3039:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.dennis.rustynotes.test/org.chromium.content.app.SandboxedProcessService0:0}
-I/rustynotes.test( 2978): AssetManager2(0x7234e255f1f8) locale list changing from [] to [en-US]
-W/chromium( 2978): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
-I/RustStdoutStderr( 2978): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
-I/cr_WebViewApkApp( 3039): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-D/vulkan  ( 2978): searching for layers in '/data/app/~~nWIWsXR8u8LqBM-5OBvcUQ==/com.dennis.rustynotes.test-GDVQp8zOiN8s2KqdXTEoQA==/lib/x86_64'
-D/vulkan  ( 2978): searching for layers in '/data/app/~~nWIWsXR8u8LqBM-5OBvcUQ==/com.dennis.rustynotes.test-GDVQp8zOiN8s2KqdXTEoQA==/base.apk!/lib/x86_64'
-W/chromium( 2978): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
-I/RustStdoutStderr( 2978): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
-W/chromium( 3039): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
-W/chromium( 3039): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
-W/chromium( 3039): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
-I/ImeTracker(  654): com.dennis.rustynotes.test:2e7c9be7: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/ImeTracker( 2978): com.dennis.rustynotes.test:2e7c9be7: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inTextureCoords
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inQuadEdge
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name localCoord
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name resolveLevel_and_idx
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name p01
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name p23
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 3 name fanPointAttrib
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/AppWidgetServiceImpl(  654): Updating package stopped masked state for uid 10216 package com.dennis.rustynotes.test isStopped false
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name fillBounds
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name locations
-D/ProfileInstaller( 2978): Installing profile for com.dennis.rustynotes.test
-I/SafetyLabelChangedBroadcastReceiver( 1041): received broadcast packageName: com.dennis.rustynotes.test, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
-W/chromium( 1849): [1230/172519.428547:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
-W/chromium( 1849): 
-W/chromium( 1849): [1230/172519.484839:WARNING:url_request_context_config.cc(715)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
-W/chromium( 1849): 
-W/earchbox:search( 1849): Verification of void org.chromium.net.impl.CronetUrlRequest.cancel() took 260.607ms (172.67 bytecodes/s) (0B arena alloc)
-D/AndroidRuntime( 3211): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 3211): Using default boot image
-I/AndroidRuntime( 3211): Leaving lock profiling enabled
-D/nativeloader( 3211): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 3211): Calling main entry com.android.commands.uiautomator.Launcher
-D/AndroidRuntime( 3211): Shutting down VM
-I/Blockstore( 1545): [DataStoreImpl] Clearing Blockstore Data for package com.dennis.rustynotes.test [CONTEXT service_id=258 ]
-I/FontLog ( 1352): Package com.dennis.rustynotes.test has no metadata [CONTEXT service_id=132 ]
-D/AndroidRuntime( 3372): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 3372): Using default boot image
-I/AndroidRuntime( 3372): Leaving lock profiling enabled
-D/nativeloader( 3372): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 3372): Calling main entry com.android.commands.uiautomator.Launcher
-I/ActivityManager(  654): Start proc 3437:com.google.android.webview:webview_apk/u0a168 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
-W/JobServiceContext(  654): Sending onNetworkChanged for a job that isn't started. JobStatus{b50b4f2 #u0a168/110 com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService u=0 s=10168 NET READY}
-D/AndroidRuntime( 3372): Shutting down VM
-W/cr_AWNetworkFetcherTask( 3437): 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:58)
-E/chromium( 3437): [1230/172527.817034:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name a_vertex
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name localCoord
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name localCoord
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name localCoord
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name localCoord
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
-D/AndroidRuntime( 3623): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 3623): Using default boot image
-I/AndroidRuntime( 3623): Leaving lock profiling enabled
-D/nativeloader( 3623): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 3623): Calling main entry com.android.commands.uiautomator.Launcher
-D/AndroidRuntime( 3623): Shutting down VM
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-I/ImeTracker( 2978): com.dennis.rustynotes.test:3fddc84: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-D/ContentCapturePerUserService(  654): Notified activity assist data for activity: Token{3545e94 ActivityRecord{44600316 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
-I/AndroidIME( 1530): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b2b870f, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-W/InteractionJankMonitor( 2978): Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.dennis.rustynotes.test
-D/AndroidRuntime( 3808): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/ImeTracker( 2978): com.dennis.rustynotes.test:3fddc84: onShown
-I/AndroidRuntime( 3808): Using default boot image
-I/AndroidRuntime( 3808): Leaving lock profiling enabled
-D/nativeloader( 3808): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 3808): Calling main entry com.android.commands.uiautomator.Launcher
-D/SessionCommitReceiver( 1285): Removing unneeded PromiseIcon for package: com.dennis.rustynotes.test, install reason: 0, alreadyAddedPromiseIcon: false
-D/LauncherAppsCallbackImpl( 1285): onPackageAdded triggered for packageName=com.dennis.rustynotes.test, user=UserHandle{0}
-D/PackageUpdatedTask( 1285): Package updated: mOp=ADD packages=[com.dennis.rustynotes.test], user=UserHandle{0}
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 10225, 4523368, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 10247, 1254819, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-D/AlphabeticIndexCompat( 1285): computeSectionName: cs: RustyNotes Test sectionName: R
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/PackageUpdatedTask( 1285): Package updated: mOp=UPDATE packages=[com.dennis.rustynotes.test], user=UserHandle{0}
-D/AlphabeticIndexCompat( 1285): computeSectionName: cs: RustyNotes Test sectionName: R
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AndroidRuntime( 3808): Shutting down VM
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/ContentCapturePerUserService(  654): Notified activity assist data for activity: Token{3545e94 ActivityRecord{44600316 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-I/ImeTracker( 2978): com.dennis.rustynotes.test:456925c7: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2b6efa4, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-I/AndroidIME( 1530): AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 11515, 14367130, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 11530, 11714899, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 11545, 437378, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed App frame:JANK_APPLICATION, 11560, 22299856, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 11575, 386861, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed App frame:UNKNOWN: 3, 11583, 22186782, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:UNKNOWN: 3, 11583, 22186782, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-D/AndroidRuntime( 4082): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4082): Using default boot image
-I/AndroidRuntime( 4082): Leaving lock profiling enabled
-D/nativeloader( 4082): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4082): Calling main entry com.android.commands.uiautomator.Launcher
-D/AndroidRuntime( 4082): Shutting down VM
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
-I/NearbySharing( 1545): Granted slice and uri permissions to android
-I/NearbySharing( 1545): Granted slice and uri permissions to com.google.android.apps.nbu.files
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/ImeTracker( 2978): com.dennis.rustynotes.test:a9194146: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
-D/ContentCapturePerUserService(  654): Notified activity assist data for activity: Token{3545e94 ActivityRecord{44600316 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
-D/ContentCapturePerUserService(  654): Notified activity assist data for activity: Token{3545e94 ActivityRecord{44600316 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
-I/AndroidIME( 1530): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@31ecbe7, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-I/ImeTracker( 2978): com.dennis.rustynotes.test:a9194146: onShown
-W/FrameTracker( 2978): Missed App frame:UNKNOWN: 3, 12257, 56265192, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:UNKNOWN: 3, 12257, 56265192, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed App frame:UNKNOWN: 3, 12323, 27266172, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:UNKNOWN: 3, 12323, 27266172, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 12354, 273691, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 12369, 1907829, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-D/AndroidRuntime( 4259): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4259): Using default boot image
-I/AndroidRuntime( 4259): Leaving lock profiling enabled
-D/nativeloader( 4259): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4259): Calling main entry com.android.commands.uiautomator.Launcher
-I/ImeTracker(  654): com.dennis.rustynotes.test:456925c7: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
-I/AccessibilityNodeInfoDumper( 4259): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@93ee; boundsInParent: Rect(24, 197 - 356, 197); boundsInScreen: Rect(105, 818 - 976, 818); boundsInWindow: Rect(105, 818 - 976, 818); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
-D/AndroidRuntime( 4259): Shutting down VM
-I/ImeTracker( 2978): com.dennis.rustynotes.test:313104b: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dc020c, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-I/AndroidIME( 1530): AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
-I/ImeTracker( 2978): com.dennis.rustynotes.test:309d4411: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
-I/ImeTracker( 2978): com.dennis.rustynotes.test:313104b: onCancelled at PHASE_CLIENT_ANIMATION_CANCEL
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c83d6be, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-D/ContentCapturePerUserService(  654): Notified activity assist data for activity: Token{3545e94 ActivityRecord{44600316 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 13366, 4638897, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 13388, 9526677, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=2c0a1, inputTypeString=WebEditText[MultiLine|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000001, privateImeOptions=null, actionName=NONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=2c0a1, inputTypeString=WebEditText[MultiLine|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000001, privateImeOptions=null, actionName=NONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-I/AndroidIME( 1530): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=2c0a1, inputTypeString=WebEditText[MultiLine|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000001, privateImeOptions=null, actionName=NONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
-I/ImeTracker( 2978): com.dennis.rustynotes.test:309d4411: onShown
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@956202b, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 13581, 818853, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-I/ImeTracker( 2978): com.dennis.rustynotes.test:ab44302d: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_REQUEST_HIDE_WITH_CONTROL fromUser true
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7a12d4f, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 14213, 16235953, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 14228, 2351135, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
-I/cn_CronetUrlRequestContext( 1545): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@1d8455c
-D/AndroidRuntime( 4451): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4451): Using default boot image
-I/AndroidRuntime( 4451): Leaving lock profiling enabled
-D/nativeloader( 4451): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4451): Calling main entry com.android.commands.uiautomator.Launcher
-I/cn_CronetUrlRequestContext( 3859): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@fa49384
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-I/cn_CronetUrlRequestContext( 3859): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@ac4505b
-I/AccessibilityNodeInfoDumper( 4451): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9626; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
-D/AndroidRuntime( 4451): Shutting down VM
-I/AppDoctorManager( 1352): Updating appdoctor Uri Permissions. [CONTEXT service_id=256 ]
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AndroidRuntime( 4542): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4542): Using default boot image
-I/AndroidRuntime( 4542): Leaving lock profiling enabled
-D/nativeloader( 4542): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4542): Calling main entry com.android.commands.uiautomator.Launcher
-I/NearbySharing( 1545): Granted slice and uri permissions to android
-I/NearbySharing( 1545): Granted slice and uri permissions to com.google.android.apps.nbu.files
-I/AccessibilityNodeInfoDumper( 4542): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9631; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
-D/AndroidRuntime( 4542): Shutting down VM
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AndroidRuntime( 4637): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4637): Using default boot image
-I/AndroidRuntime( 4637): Leaving lock profiling enabled
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/AlphabeticalAppsList( 1285): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
-D/nativeloader( 4637): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4637): Calling main entry com.android.commands.uiautomator.Launcher
-I/NearbySharing( 1545): Granted slice and uri permissions to android
-I/NearbySharing( 1545): Granted slice and uri permissions to com.google.android.apps.nbu.files
-D/nativeloader( 4625): Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-12 (caller=/data/app/~~3CvrCxxc11m-enl7z3fZkw==/com.google.android.webview-Ic-bRIf_yk4DcegPS5sZxw==/WebViewGoogle.apk): ok
-I/chromium( 4625): [1230/172605.347150:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-I/chromium( 4625): [1230/172605.349671:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-I/ActivityManager(  654): Start proc 4684:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
-I/cr_WebViewApkApp( 4684): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-W/chromium( 4684): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
-W/chromium( 4684): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
-W/chromium( 4684): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
-W/chromium( 4625): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
-I/ImeTracker(  654): com.dennis.rustynotes.test:ab44302d: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
-I/AccessibilityNodeInfoDumper( 4637): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@963a; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
-D/AndroidRuntime( 4637): Shutting down VM
-W/chromium( 4625): [1230/172606.417345:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
-W/chromium( 4625): 
-I/AppDoctorManager( 1352): Updating appdoctor Uri Permissions. [CONTEXT service_id=256 ]
-I/ImeTracker( 2978): com.dennis.rustynotes.test:34643551: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
-I/ImeTracker( 2978): com.dennis.rustynotes.test:34643551: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-D/AndroidRuntime( 4809): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4809): Using default boot image
-I/AndroidRuntime( 4809): Leaving lock profiling enabled
-D/nativeloader( 4809): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4809): Calling main entry com.android.commands.uiautomator.Launcher
-D/AndroidRuntime( 4809): Shutting down VM
-D/AndroidRuntime( 4849): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4849): Using default boot image
-I/AndroidRuntime( 4849): Leaving lock profiling enabled
-D/nativeloader( 4849): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4849): Calling main entry com.android.commands.uiautomator.Launcher
-D/AndroidRuntime( 4849): Shutting down VM
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name localCoord
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name localCoord
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name radii_selector
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name corner_and_radius_outsets
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name aa_bloat_and_coverage
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 3 name radii_x
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 4 name radii_y
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 5 name skew
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 6 name translate_and_localrotate
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 7 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inEllipseOffset
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 3 name inEllipseRadii
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inTextureCoords
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-D/AndroidRuntime( 4926): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 4926): Using default boot image
-I/AndroidRuntime( 4926): Leaving lock profiling enabled
-D/nativeloader( 4926): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 4926): Calling main entry com.android.commands.uiautomator.Launcher
-I/AccessibilityNodeInfoDumper( 4926): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9ad6; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
-D/AndroidRuntime( 4926): Shutting down VM
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
-D/AndroidRuntime( 5002): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 5002): Using default boot image
-I/AndroidRuntime( 5002): Leaving lock profiling enabled
-D/nativeloader( 5002): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 5002): Calling main entry com.android.commands.uiautomator.Launcher
-I/NearbySharing( 1545): Granted slice and uri permissions to android
-I/NearbySharing( 1545): Granted slice and uri permissions to com.google.android.apps.nbu.files
-I/rustynotes.test( 2978): Background concurrent mark compact GC freed 2044KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 3613KB/7227KB, paused 15.709ms,4.193ms total 52.470ms
-I/AccessibilityNodeInfoDumper( 5002): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9ade; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
-D/AndroidRuntime( 5002): Shutting down VM
-I/ImeTracker( 2978): com.dennis.rustynotes.test:be163090: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-D/ContentCapturePerUserService(  654): Notified activity assist data for activity: Token{3545e94 ActivityRecord{44600316 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
-D/ContentCapturePerUserService(  654): Notified activity assist data for activity: Token{3545e94 ActivityRecord{44600316 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
-I/AndroidIME( 1530): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d952cef, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-I/ImeTracker( 2978): com.dennis.rustynotes.test:be163090: onShown
-W/FrameTracker( 2978): Missed SF frame:JANK_COMPOSER, 16482, 380288, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed App frame:UNKNOWN: 3, 16504, 36232518, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-W/FrameTracker( 2978): Missed SF frame:UNKNOWN: 3, 16504, 36232518, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
-I/ImeTracker( 2978): com.dennis.rustynotes.test:891f3181: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
-D/CoreBackPreview(  654): Window{9369e65 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e35130, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
-D/CoreBackPreview(  654): Window{28b3bd7 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4f432e, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inShadowParams
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inTextureCoords
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name position
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name color
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name localCoord
-I/AndroidIME( 1530): AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
-D/AndroidRuntime( 5067): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-I/AndroidRuntime( 5067): Using default boot image
-I/AndroidRuntime( 5067): Leaving lock profiling enabled
-D/nativeloader( 5067): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-D/AndroidRuntime( 5067): Calling main entry com.android.commands.uiautomator.Launcher
-D/AndroidRuntime( 5067): Shutting down VM
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 0 name inPosition
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 1 name inColor
-I/RustStdoutStderr( 2978): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
-D/CoreBackPreview(  654): Window{28b3bd7 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback null
-I/ImeTracker(  654): com.dennis.rustynotes.test:68053f4f: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
-I/ImeTracker( 2978): com.dennis.rustynotes.test:68053f4f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-D/CoreBackPreview(  654): Window{8be98ab u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d57b7dd, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
-I/ImeTracker(  654): com.dennis.rustynotes.test:891f3181: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
-D/CoreBackPreview(  654): Window{8be98ab u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback null
-I/ImeTracker(  654): com.dennis.rustynotes.test:eff52b97: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
-I/GoogleInputMethodService( 1530): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
-W/PackageConfigPersister(  654): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
-I/ImeTracker( 2978): com.dennis.rustynotes.test:eff52b97: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+I/cr_VariationsUtils( 3012): Failed reading seed file "/data/user/0/com.dennis.rustynotes.test/app_webview/variations_seed_new"
+I/chromium( 3012): [1230/172940.600427:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+I/cr_VariationsUtils( 3012): Failed reading seed file "/data/user/0/com.dennis.rustynotes.test/app_webview/variations_seed"
+I/RustStdoutStderr( 3012): [1230/172940.600427:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+I/ActivityManager(  627): Start proc 3068:com.google.android.webview:webview_service/u0a167 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+D/CarrierSvcBindHelper( 1200): onPackageAdded: com.dennis.rustynotes.test
+I/SatelliteAppTracker( 1200): onPackageAdded : com.dennis.rustynotes.test
+I/ActivityManager(  627): Start proc 3100:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.dennis.rustynotes.test/org.chromium.content.app.SandboxedProcessService0:0}
+I/rustynotes.test( 3012): AssetManager2(0x70a34fed6a98) locale list changing from [] to [en-US]
+I/rustynotes.test( 3012): AssetManager2(0x70a34fed0cd8) locale list changing from [] to [en-US]
+W/chromium( 3012): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+I/RustStdoutStderr( 3012): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+I/cr_WebViewApkApp( 3100): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+D/ImsResolver( 1200): maybeAddedImsService, packageName: com.dennis.rustynotes.test
+V/ImsResolver( 1200): searchForImsServices: package=com.dennis.rustynotes.test, users=[UserHandle{0}]
+V/ImsResolver( 1200): searchForImsServices: package=com.dennis.rustynotes.test, users=[UserHandle{0}]
+W/VvmPkgInstalledRcvr( 1200): carrierVvmPkgAdded: carrier vvm packages doesn't contain com.dennis.rustynotes.test
+D/vulkan  ( 3012): searching for layers in '/data/app/~~U8nwFVYkLrBUJOS5ckB0AQ==/com.dennis.rustynotes.test-_pNe1InfPl3Vt6Tb_2L9ew==/lib/x86_64'
+D/vulkan  ( 3012): searching for layers in '/data/app/~~U8nwFVYkLrBUJOS5ckB0AQ==/com.dennis.rustynotes.test-_pNe1InfPl3Vt6Tb_2L9ew==/base.apk!/lib/x86_64'
+I/ActivityManager(  627): Start proc 3170:com.google.android.webview:webview_apk/u0a167 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+W/chromium( 3012): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+I/RustStdoutStderr( 3012): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+I/ImeTracker(  627): com.dennis.rustynotes.test:ac23f4b2: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+I/ImeTracker( 3012): com.dennis.rustynotes.test:ac23f4b2: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+W/chromium( 3100): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+W/chromium( 3100): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+W/chromium( 3100): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+D/CarrierSvcBindHelper( 1200): onPackageModified: com.dennis.rustynotes.test
+D/ImsResolver( 1200): maybeAddedImsService, packageName: com.dennis.rustynotes.test
+V/ImsResolver( 1200): searchForImsServices: package=com.dennis.rustynotes.test, users=[UserHandle{0}]
+V/ImsResolver( 1200): searchForImsServices: package=com.dennis.rustynotes.test, users=[UserHandle{0}]
+D/SatelliteController( 1200): packageStateChanged: package:com.dennis.rustynotes.test DefaultSmsPackageName:com.google.android.apps.messaging
+I/SatelliteAppTracker( 1200): onPackageModified : com.dennis.rustynotes.test
+I/AppWidgetServiceImpl(  627): Updating package stopped masked state for uid 10216 package com.dennis.rustynotes.test isStopped false
+D/ShortcutService(  627): changing package: com.dennis.rustynotes.test userId=0
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+W/cr_AWNetworkFetcherTask( 3170): 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:58)
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inTextureCoords
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inQuadEdge
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name localCoord
+E/chromium( 3170): [1230/172943.053531:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name resolveLevel_and_idx
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name p01
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name p23
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 3 name fanPointAttrib
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name fillBounds
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name locations
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+D/ProfileInstaller( 3012): Installing profile for com.dennis.rustynotes.test
+W/chromium( 1766): [1230/172944.686389:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+W/chromium( 1766): 
+I/SafetyLabelChangedBroadcastReceiver( 1027): received broadcast packageName: com.dennis.rustynotes.test, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+D/AndroidRuntime( 3473): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 3473): Using default boot image
+I/AndroidRuntime( 3473): Leaving lock profiling enabled
+D/nativeloader( 3473): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 3473): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 3473): Shutting down VM
+D/AndroidRuntime( 3660): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 3660): Using default boot image
+I/AndroidRuntime( 3660): Leaving lock profiling enabled
+D/nativeloader( 3660): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 3660): Calling main entry com.android.commands.uiautomator.Launcher
+I/FontLog ( 1335): Package com.dennis.rustynotes.test has no metadata [CONTEXT service_id=132 ]
+I/Blockstore( 1512): [DataStoreImpl] Clearing Blockstore Data for package com.dennis.rustynotes.test [CONTEXT service_id=258 ]
+D/AndroidRuntime( 3660): Shutting down VM
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name a_vertex
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name localCoord
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name localCoord
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name localCoord
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name localCoord
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+D/AndroidRuntime( 3796): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 3796): Using default boot image
+I/AndroidRuntime( 3796): Leaving lock profiling enabled
+D/nativeloader( 3796): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 3796): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 3796): Shutting down VM
+I/ImeTracker( 3012): com.dennis.rustynotes.test:234dcdbd: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/ContentCapturePerUserService(  627): Notified activity assist data for activity: Token{125f8a4 ActivityRecord{257514961 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+I/AndroidIME( 1487): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4b6b5c4, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+W/InteractionJankMonitor( 3012): Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.dennis.rustynotes.test
+D/AndroidRuntime( 4074): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4074): Using default boot image
+I/AndroidRuntime( 4074): Leaving lock profiling enabled
+I/ImeTracker( 3012): com.dennis.rustynotes.test:234dcdbd: onShown
+D/nativeloader( 4074): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 11120, 8252451, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 11128, 589059, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 11136, 1373714, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 11165, 3197725, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+D/AndroidRuntime( 4074): Calling main entry com.android.commands.uiautomator.Launcher
+D/LauncherAppsCallbackImpl( 1272): onPackageAdded triggered for packageName=com.dennis.rustynotes.test, user=UserHandle{0}
+D/PackageUpdatedTask( 1272): Package updated: mOp=ADD packages=[com.dennis.rustynotes.test], user=UserHandle{0}
+D/AlphabeticIndexCompat( 1272): computeSectionName: cs: RustyNotes Test sectionName: R
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AndroidRuntime( 4074): Shutting down VM
+D/SessionCommitReceiver( 1272): Removing unneeded PromiseIcon for package: com.dennis.rustynotes.test, install reason: 0, alreadyAddedPromiseIcon: false
+D/PackageUpdatedTask( 1272): Package updated: mOp=UPDATE packages=[com.dennis.rustynotes.test], user=UserHandle{0}
+D/AlphabeticIndexCompat( 1272): computeSectionName: cs: RustyNotes Test sectionName: R
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+I/ImeTracker( 3012): com.dennis.rustynotes.test:994f6082: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4faad59, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+I/AndroidIME( 1487): AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AndroidRuntime( 4318): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4318): Using default boot image
+I/AndroidRuntime( 4318): Leaving lock profiling enabled
+D/nativeloader( 4318): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 4318): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 4318): Shutting down VM
+I/NearbySharing( 1512): Granted slice and uri permissions to android
+I/NearbySharing( 1512): Granted slice and uri permissions to com.google.android.apps.nbu.files
+D/ContentCapturePerUserService(  627): Notified activity assist data for activity: Token{125f8a4 ActivityRecord{257514961 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
+I/ImeTracker( 3012): com.dennis.rustynotes.test:4f812578: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+D/ContentCapturePerUserService(  627): Notified activity assist data for activity: Token{125f8a4 ActivityRecord{257514961 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
+I/AndroidIME( 1487): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@38f8327, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+I/ImeTracker( 3012): com.dennis.rustynotes.test:4f812578: onShown
+W/FrameTracker( 3012): Missed App frame:UNKNOWN: 3, 12969, 55732707, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:UNKNOWN: 3, 12969, 55732707, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed App frame:UNKNOWN: 3, 13035, 18051689, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:UNKNOWN: 3, 13035, 18051689, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed App frame:UNKNOWN: 3, 13064, 18359862, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:UNKNOWN: 3, 13064, 18359862, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 13093, 2073456, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 13115, 2665325, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+I/AppDoctorManager( 1335): Updating appdoctor Uri Permissions. [CONTEXT service_id=256 ]
+I/cn_CronetUrlRequestContext( 3834): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@2e68aaa
+D/AndroidRuntime( 4459): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4459): Using default boot image
+I/AndroidRuntime( 4459): Leaving lock profiling enabled
+D/nativeloader( 4459): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 4459): Calling main entry com.android.commands.uiautomator.Launcher
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+I/AccessibilityNodeInfoDumper( 4459): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@93ef; boundsInParent: Rect(24, 197 - 356, 197); boundsInScreen: Rect(105, 818 - 976, 818); boundsInWindow: Rect(105, 818 - 976, 818); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 4459): Shutting down VM
+I/ImeTracker(  627): com.dennis.rustynotes.test:994f6082: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
+I/cn_CronetUrlRequestContext( 3834): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@fc99bc5
+I/ImeTracker( 3012): com.dennis.rustynotes.test:17d16a20: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a90fdd2, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+I/ImeTracker( 3012): com.dennis.rustynotes.test:5e066943: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+I/ImeTracker( 3012): com.dennis.rustynotes.test:17d16a20: onCancelled at PHASE_CLIENT_ANIMATION_CANCEL
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4e885a0, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+D/ContentCapturePerUserService(  627): Notified activity assist data for activity: Token{125f8a4 ActivityRecord{257514961 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
+I/AndroidIME( 1487): AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=2c0a1, inputTypeString=WebEditText[MultiLine|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000001, privateImeOptions=null, actionName=NONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+I/ImeTracker( 3012): com.dennis.rustynotes.test:5e066943: onShown
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=2c0a1, inputTypeString=WebEditText[MultiLine|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000001, privateImeOptions=null, actionName=NONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+I/AndroidIME( 1487): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=2c0a1, inputTypeString=WebEditText[MultiLine|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000001, privateImeOptions=null, actionName=NONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14066, 1302418, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14110, 550942, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14125, 1436348, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14133, 4028118, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14141, 250778, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14149, 939792, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14156, 2919728, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14164, 4097989, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14171, 979207, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14186, 280439, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14200, 320679, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+I/NearbySharing( 1512): Granted slice and uri permissions to android
+I/NearbySharing( 1512): Granted slice and uri permissions to com.google.android.apps.nbu.files
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+I/ImeTracker( 3012): com.dennis.rustynotes.test:56512447: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_REQUEST_HIDE_WITH_CONTROL fromUser true
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7edf210, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14781, 500202, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed App frame:UNKNOWN: 3, 14796, 67416864, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:UNKNOWN: 3, 14796, 67416864, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14825, 673366, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 14847, 482393, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+I/cn_CronetUrlRequestContext( 1512): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@cedb936
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AlphabeticalAppsList( 1272): addAppsWithSections: adding sectionName: R with appInfoTitle: RustyNotes Test
+D/AndroidRuntime( 4621): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4621): Using default boot image
+I/AndroidRuntime( 4621): Leaving lock profiling enabled
+D/nativeloader( 4621): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 4621): Calling main entry com.android.commands.uiautomator.Launcher
+D/nativeloader( 4636): Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-12 (caller=/data/app/~~7KKaJiqGwe85g-SZwEzErA==/com.google.android.webview-jDUWRR5gIvxygT6fpEdbrw==/WebViewGoogle.apk): ok
+I/chromium( 4636): [1230/173021.378095:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+I/chromium( 4636): [INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+I/ActivityManager(  627): Start proc 4674:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
+I/cr_WebViewApkApp( 4674): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+E/chromium( 4636): [ERROR:simple_version_upgrade.cc(151)] Failed to write a new fake index.
+E/chromium( 4636): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.googlequicksearchbox/cache/webview_assistant/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+E/chromium( 4636): [ERROR:simple_index_file.cc(613)] Could not reconstruct index from disk
+W/chromium( 4674): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+W/chromium( 4674): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+W/chromium( 4674): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+W/chromium( 4636): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+I/AccessibilityNodeInfoDumper( 4621): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9628; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 4621): Shutting down VM
+W/chromium( 4636): [1230/173022.025938:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+W/chromium( 4636): 
+D/AndroidRuntime( 4805): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4805): Using default boot image
+I/AndroidRuntime( 4805): Leaving lock profiling enabled
+D/nativeloader( 4805): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 4805): Calling main entry com.android.commands.uiautomator.Launcher
+I/AccessibilityNodeInfoDumper( 4805): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9631; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 4805): Shutting down VM
+D/AndroidRuntime( 4864): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4864): Using default boot image
+I/AndroidRuntime( 4864): Leaving lock profiling enabled
+D/nativeloader( 4864): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 4864): Calling main entry com.android.commands.uiautomator.Launcher
+I/NearbySharing( 1512): Granted slice and uri permissions to android
+I/NearbySharing( 1512): Granted slice and uri permissions to com.google.android.apps.nbu.files
+I/AppDoctorManager( 1335): Updating appdoctor Uri Permissions. [CONTEXT service_id=256 ]
+I/ImeTracker(  627): com.dennis.rustynotes.test:56512447: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
+I/AccessibilityNodeInfoDumper( 4864): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@963a; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 4864): Shutting down VM
+I/ImeTracker( 3012): com.dennis.rustynotes.test:42bd255: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+I/ImeTracker( 3012): com.dennis.rustynotes.test:42bd255: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+D/AndroidRuntime( 4934): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4934): Using default boot image
+I/AndroidRuntime( 4934): Leaving lock profiling enabled
+D/nativeloader( 4934): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 4934): Calling main entry com.android.commands.uiautomator.Launcher
+I/NearbySharing( 1512): Granted slice and uri permissions to android
+I/NearbySharing( 1512): Granted slice and uri permissions to com.google.android.apps.nbu.files
+D/AndroidRuntime( 4934): Shutting down VM
+D/AndroidRuntime( 4996): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 4996): Using default boot image
+I/AndroidRuntime( 4996): Leaving lock profiling enabled
+D/nativeloader( 4996): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 4996): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 4996): Shutting down VM
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name localCoord
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name localCoord
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name radii_selector
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name corner_and_radius_outsets
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name aa_bloat_and_coverage
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 3 name radii_x
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 4 name radii_y
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 5 name skew
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 6 name translate_and_localrotate
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 7 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inEllipseOffset
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 3 name inEllipseRadii
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inTextureCoords
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+D/AndroidRuntime( 5023): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 5023): Using default boot image
+I/AndroidRuntime( 5023): Leaving lock profiling enabled
+D/nativeloader( 5023): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 5023): Calling main entry com.android.commands.uiautomator.Launcher
+I/AccessibilityNodeInfoDumper( 5023): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9ad4; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 5023): Shutting down VM
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+D/AndroidRuntime( 5047): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 5047): Using default boot image
+I/AndroidRuntime( 5047): Leaving lock profiling enabled
+D/nativeloader( 5047): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 5047): Calling main entry com.android.commands.uiautomator.Launcher
+I/AccessibilityNodeInfoDumper( 5047): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9add; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 5047): Shutting down VM
+D/ContentCapturePerUserService(  627): Notified activity assist data for activity: Token{125f8a4 ActivityRecord{257514961 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
+I/ImeTracker( 3012): com.dennis.rustynotes.test:fefa47ed: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+D/ContentCapturePerUserService(  627): Notified activity assist data for activity: Token{125f8a4 ActivityRecord{257514961 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity t8}} without a session Id
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+I/AndroidIME( 1487): AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=8c0a1, inputTypeString=WebEditText[NoSuggestion|CapSentences|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000006, privateImeOptions=null, actionName=DONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e7f69fc, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+I/ImeTracker( 3012): com.dennis.rustynotes.test:fefa47ed: onShown
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 16829, 766664, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.dennis.rustynotes.test>
+I/ImeTracker( 3012): com.dennis.rustynotes.test:89671c14: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+D/CoreBackPreview(  627): Window{38c088c u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6c106eb, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+D/CoreBackPreview(  627): Window{59b992e u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@de74ae1, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inShadowParams
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inTextureCoords
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name localCoord
+I/AndroidIME( 1487): AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}, IncognitoMode = false, DeviceLocked = false
+W/FrameTracker( 3012): Missed App frame:UNKNOWN: 3, 17150, 441695816, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:UNKNOWN: 3, 17150, 441695816, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 17203, 320630, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 17225, 1971162, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 17247, 540247, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 17262, 519397, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+W/FrameTracker( 3012): Missed SF frame:JANK_COMPOSER, 17277, 3471513, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.dennis.rustynotes.test>
+D/AndroidRuntime( 5099): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 5099): Using default boot image
+I/AndroidRuntime( 5099): Leaving lock profiling enabled
+D/nativeloader( 5099): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 5099): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 5099): Shutting down VM
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+D/CoreBackPreview(  627): Window{59b992e u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback null
+I/ImeTracker(  627): com.dennis.rustynotes.test:7b9f4c62: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+I/ImeTracker( 3012): com.dennis.rustynotes.test:7b9f4c62: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+I/GoogleInputMethodService( 1487): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+W/PackageConfigPersister(  627): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 3012): s_glBindAttribLocation: bind attrib 2 name localCoord
+I/ImeTracker(  627): com.dennis.rustynotes.test:89671c14: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
