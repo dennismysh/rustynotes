@@ -34,9 +34,9 @@ jobs:
       - name: Try the app
         run: |
           export PATH=$PATH:$ANDROID_HOME/platform-tools
-          find apk -name '*.apk' | xargs ls -l
-          for a in $(find apk -name '*.apk'); do rm -rf x; unzip -q $a 'lib/*' -d x; readelf -lW x/lib/*/*.so | grep LOAD | awk '{print "align",$NF}' | sort | uniq -c; $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)zipalign -c -P 16 4 $a && echo 'align zip ok'; done
-          timeout 900 python3 -u .github/tmp/emu.py "$(find apk -name '*x86_64*.apk')"
+          find apk -type f -name '*.apk' | xargs ls -l
+          for a in $(find apk -type f -name '*.apk'); do rm -rf x; unzip -q $a 'lib/*' -d x; readelf -lW x/lib/*/*.so | grep LOAD | awk '{print "align",$NF}' | sort | uniq -c; $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)zipalign -c -P 16 4 $a && echo 'align zip ok'; done
+          timeout 900 python3 -u .github/tmp/emu.py "$(find apk -type f -name '*x86_64*.apk')"
       - if: always()
         run: |
           mkdir -p emu-out; rm -f emu-out/*; pip install -q pillow --break-system-packages
