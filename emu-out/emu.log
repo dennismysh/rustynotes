@@ -1,0 +1,30 @@
+INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2504/jwks/d36624f7-df68-4337-b413-4e7b4811e6fc/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2504/jwks/d36624f7-df68-4337-b413-4e7b4811e6fc for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2504.ini
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Activated packet streamer for uwb emulation
+INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 39352 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+INFO         | Created VkInstance:0x557ceea32800 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x557ceea32800 for application:'' engine:''.
+INFO         | Created VkInstance:0x557cee869000 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x557cee869000 for application:'' engine:''.
+INFO         | Created VkInstance:0x557cecd51000 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x557cecd51000 for application:'' engine:''.
+INFO         | Created VkInstance:0x557ce0180800 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x557ce0180800 for application:'' engine:''.
+INFO         | Created VkInstance:0x557ce4205000 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x557ce4205000 for application:'' engine:''.
+INFO         | Created VkInstance:0x557ce41ea000 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x557ce41ea000 for application:'' engine:''.
+INFO         | Created VkInstance:0x557cf618c000 for application:'' engine:''.
+INFO         | Destroyed VkInstance:0x557cf618c000 for application:'' engine:''.
