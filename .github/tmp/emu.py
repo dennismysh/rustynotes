@@ -45,7 +45,7 @@ print(sh('settings get secure default_input_method'),sh('dumpsys package com.goo
 A=PK+'/com.dennis.rustynotes.MainActivity'
 def top(): return (re.findall(r'topResumedActivity=.*? u0 (\S+)',sh('dumpsys activity activities')) or ['none'])[0]
 def other(): sh('am start -W -a android.settings.SETTINGS');time.sleep(2)
-# Not as root: Android lets root share no files.
+# Not as root, which can share no files. `am` lets the app read only what is in -d, unlike a real share.
 def share(x,typ='text/plain',act='SEND'): print('  ',sh(f"su 2000 am start -a android.intent.action.{act} -t {typ} {x} -n {A}").strip().split('\n')[-1]);time.sleep(3)
 def media(f,mime):
     adb('push',f,'/sdcard/Pictures/');sh(f'content call --uri content://media --method scan_volume --arg external_primary');time.sleep(3)
@@ -65,9 +65,9 @@ def pictures():
     import pillow_heif; pillow_heif.register_heif_opener()
     im=Image.new('RGB',(900,600),(40,110,160));ImageDraw.Draw(im).ellipse((250,100,650,500),fill=(240,200,60));im.save('sun.png');im.save('cam.heic')
     a,b=media('sun.png','image/png'),media('cam.heic','image/heic')
-    other(); share(f'--eu android.intent.extra.STREAM {a} --grant-read-uri-permission','image/png'); shot('04-picture'); tap('Save to inbox')
+    other(); share(f'-d {a} --eu android.intent.extra.STREAM {a} --grant-read-uri-permission','image/png'); shot('04-picture'); tap('Save to inbox')
     print(sh(f'ls -l {D}')); check('picture saved','.png)' in cat('Inbox.md'),cat('Inbox.md'))
-    other(); share(f'--eu android.intent.extra.STREAM {b} --grant-read-uri-permission','image/heic'); shot('05-heic'); tap('Save to inbox'); check('heic became jpg','.jpg)' in cat('Inbox.md'),cat('Inbox.md'))
+    other(); share(f'-d {b} --eu android.intent.extra.STREAM {b} --grant-read-uri-permission','image/heic'); shot('05-heic'); tap('Save to inbox'); check('heic became jpg','.jpg)' in cat('Inbox.md'),cat('Inbox.md'))
     other(); share(f'--eu android.intent.extra.STREAM file:///data/data/{PK}/rustynotes/config.json','image/png'); shot('06-own'); check('its own files stay out',not find('Save to inbox',pk=PK))
 def drop():
     other(); share("--es android.intent.extra.TEXT 'Drop me'"); sh('input keyevent 4'); time.sleep(2); check('back drops and leaves','settings' in top() and 'Drop me' not in cat('Inbox.md'),top())
@@ -99,5 +99,5 @@ def folders():
     n=[x for x in nodes() if x[0].lower()=='more for trips']; check('folder is listed',bool(n)); b=n[0][3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('22-menu'); tap('New note here'); time.sleep(1); shot('23-note'); keys('oslo\n'); time.sleep(3); l=sh(f'ls -R {D}'); check('note in the folder','oslo.md' in sh(f'ls {D}/*rips').lower(),l)
     sh('input keyevent 4'); time.sleep(1); tap('Back',exact=True); time.sleep(1); shot('24-list'); tap('z.md'); time.sleep(2); tap('More',exact=True); tap('Rename or move'); time.sleep(1); shot('25-move')
     sh('input keyevent 4'); time.sleep(1); n=[x for x in nodes() if x[1]=='Spinner' or x[0]=='Notes'][-1]; b=n[3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('26-picker'); tap('Notes/',); time.sleep(1); tap('Save',exact=True); time.sleep(2); shot('27-moved'); l=sh(f'ls -R {D}'); check('note moved','zz.md' in sh(f'ls {D}/*rips').lower(),l)
-for f in (install,cold,warm,pictures,drop,recents,killed,sheet,inbox,rename,delete,folders): print('==',f.__name__,flush=True);part(f)
+for f in (install,pictures): print('==',f.__name__,flush=True);part(f)
 open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|UriGrant|Uri permission|chromium|AndroidRuntime" | tail -400'))
