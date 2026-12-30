@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use rustynotes_common::inbox::{Capture, Filed, Inbox, Target, Unfiled};
 use rustynotes_common::{
     AppConfig, CaptureInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskList, StartNote, Version, WriteOutcome,
 };
@@ -362,6 +363,34 @@ pub async fn save_capture(text: &str, time: &str) -> Result<(), String> {
     }
     tauri_invoke("save_capture", &Args { text, time }).await?;
     Ok(())
+}
+
+/// What quick capture saved and wasn't filed yet.
+pub async fn read_inbox() -> Result<Inbox, String> {
+    let val = tauri_invoke_no_args("read_inbox").await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("read_inbox deser: {e}"))
+}
+
+/// Move a capture out of the inbox. `None` if it isn't there any more.
+pub async fn file_capture(inbox: &str, capture: &Capture, to: &Target) -> Result<Option<Filed>, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        inbox: &'a str,
+        capture: &'a Capture,
+        to: &'a Target,
+    }
+    let val = tauri_invoke("file_capture", &Args { inbox, capture, to }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("file_capture deser: {e}"))
+}
+
+/// Put a capture back in the inbox.
+pub async fn unfile_capture(filed: &Filed) -> Result<Unfiled, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        filed: &'a Filed,
+    }
+    let val = tauri_invoke("unfile_capture", &Args { filed }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("unfile_capture deser: {e}"))
 }
 
 /// Blank turns quick capture off.

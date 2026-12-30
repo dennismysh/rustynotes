@@ -195,6 +195,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .item(&MenuItemBuilder::with_id("window.focus", "Focus Mode").build(app)?)
         .item(&MenuItemBuilder::with_id("window.context", "AI Context").build(app)?)
         .item(&MenuItemBuilder::with_id("window.tasks", "Tasks").build(app)?)
+        .item(&MenuItemBuilder::with_id("window.inbox", "Inbox").build(app)?)
         .separator()
         .item(
             &MenuItemBuilder::with_id("window.close-tab", "Close Tab")
@@ -337,6 +338,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "window.tasks" => {
             emit_to_focused(app, "menu:tasks");
+        }
+        "window.inbox" => {
+            emit_to_focused(app, "menu:inbox");
         }
         "file.save" => {
             emit_to_focused(app, "menu:save");

@@ -9,7 +9,7 @@ use crate::state::use_app_state;
 pub fn NoFileHint() -> impl IntoView {
     let state = use_app_state();
     let visible = move || {
-        state.active_file_path.get().is_none() && state.active_file_content.get().is_empty()
+        !state.inbox.is_open.get() && state.active_file_path.get().is_none() && state.active_file_content.get().is_empty()
     };
     let modifier = if is_mac() { "\u{2318}" } else { "Ctrl+" };
 

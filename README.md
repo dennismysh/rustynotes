@@ -34,6 +34,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Quick capture:** press Ctrl+Option+Cmd+N in any app, type a thought and press Enter. It goes at the end of `Inbox.md`, or another note you choose, with the date and time. You can change the keys in Settings
+- **Inbox:** Cmd+Option+I goes through what you captured, one at a time, with a key to file each: A adds it to a note, N makes it a new note, T turns it into a task and Delete deletes it. Cmd+Z puts it back
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Reviewing AI edits:** when Claude Code or any other app changes a note, also while RustyNotes is closed, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
 - **Version history:** go back to an earlier copy of any note, or bring back just one part of it. Copies are made as notes change, also by other apps, and stay on your Mac
@@ -61,6 +62,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Cmd+Option+A | Hide / show the AI context |
 | Cmd+Option+Shift+C | Copy the notes in the AI context |
 | Cmd+Option+T | Hide / show the tasks in all your notes |
+| Cmd+Option+I | Open / close the inbox |
 | Cmd+Shift+H | Open / close the version history |
 | Cmd+F | Find in the note |
 | Cmd+Shift+F | Enter / leave focus mode |

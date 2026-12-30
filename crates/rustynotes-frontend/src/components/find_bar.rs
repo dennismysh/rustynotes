@@ -26,7 +26,7 @@ fn has_bar(mode: EditorMode) -> bool {
 
 /// Open the bar, or go back to it. Returns whether this mode has one.
 pub fn open(state: &AppState) -> bool {
-    let can = has_bar(state.editor_mode.get_untracked()) && !crate::review::is_open(state) && !crate::history::is_open(state);
+    let can = has_bar(state.editor_mode.get_untracked()) && !crate::review::is_open(state) && !crate::history::is_open(state) && !crate::inbox::is_open(state);
     if can {
         state.find_bar.update(|times| *times += 1);
     }

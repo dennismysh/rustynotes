@@ -43,7 +43,7 @@ pub fn write_file(
 }
 
 /// Or they would take it for a change by another program.
-fn tell_other_windows(window: &tauri::WebviewWindow, path: &str, content: &str) {
+pub fn tell_other_windows(window: &tauri::WebviewWindow, path: &str, content: &str) {
     for label in window.webview_windows().into_keys().filter(|label| label != window.label()) {
         let _ = window.emit_to(tauri::EventTarget::webview_window(label), "note-saved", (path, content));
     }

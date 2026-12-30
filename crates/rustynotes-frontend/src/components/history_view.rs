@@ -54,12 +54,11 @@ fn date(version: Version) -> Date {
     Date::new(&JsValue::from_f64(version.time as f64))
 }
 
-fn clock(version: Version) -> String {
-    format(&date(version), &[("hour", "numeric"), ("minute", "2-digit")])
+pub fn clock(date: &Date) -> String {
+    format(date, &[("hour", "numeric"), ("minute", "2-digit")])
 }
 
-fn day(version: Version) -> String {
-    let date = date(version);
+pub fn day(date: &Date) -> String {
     let is = |other: &Date| date.to_date_string() == other.to_date_string();
     let today = Date::new_0();
     let yesterday = Date::new_0();
@@ -69,9 +68,9 @@ fn day(version: Version) -> String {
     } else if is(&yesterday) {
         "Yesterday".into()
     } else if date.get_full_year() == today.get_full_year() {
-        format(&date, &[("weekday", "short"), ("month", "long"), ("day", "numeric")])
+        format(date, &[("weekday", "short"), ("month", "long"), ("day", "numeric")])
     } else {
-        format(&date, &[("year", "numeric"), ("month", "long"), ("day", "numeric")])
+        format(date, &[("year", "numeric"), ("month", "long"), ("day", "numeric")])
     }
 }
 
@@ -177,7 +176,7 @@ pub fn HistoryView() -> impl IntoView {
         .into_any(),
     };
     let title = move || match picked.get() {
-        Some(version) => format!("{}, {}", day(version), clock(version)),
+        Some(version) => format!("{}, {}", day(&date(version)), clock(&date(version))),
         None => "Version history".into(),
     };
     let hint = move || match count.get() {
@@ -256,7 +255,7 @@ pub fn VersionList() -> impl IntoView {
         let count = versions.len();
         let mut last_day = String::new();
         let row = |(index, version): (usize, Version)| {
-            let day = day(version);
+            let day = day(&date(version));
             let heading = (day != last_day).then(|| view! { <div class="note-panel-heading">{day.clone()}</div> });
             last_day = day;
             let who = move || {
@@ -272,7 +271,7 @@ pub fn VersionList() -> impl IntoView {
                     on:mousedown=|event| event.prevent_default()
                     on:click=move |_| history::pick(&state, version)
                 >
-                    <span>{clock(version)}</span>
+                    <span>{clock(&date(version))}</span>
                     <span class="version-by">{who}</span>
                 </button>
             }

@@ -7,7 +7,7 @@ use rustynotes_common::Version;
 
 use crate::changes::Review;
 use crate::state::{AppState, Notice, SaveStatus};
-use crate::{save, tauri_ipc};
+use crate::{inbox, save, tauri_ipc};
 
 /// The history on screen, in place of the editor.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -75,6 +75,7 @@ pub fn toggle(state: &AppState) {
     if is_open(state) {
         close(state);
     } else if state.active_file_path.with_untracked(Option::is_some) {
+        inbox::close(state);
         state.review.set(None);
         state.place.set(None);
         state.focus_mode.set(false);

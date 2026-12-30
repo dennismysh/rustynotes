@@ -8,6 +8,7 @@ mod context_tray;
 mod export;
 mod folders;
 mod history;
+mod inbox;
 mod note_links;
 mod review;
 mod save;

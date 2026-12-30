@@ -8,6 +8,8 @@ pub mod find_bar;
 pub mod focus;
 pub mod history_view;
 pub mod icon;
+pub mod inbox_picker;
+pub mod inbox_view;
 pub mod navigation;
 pub mod note_panel;
 pub mod notice;

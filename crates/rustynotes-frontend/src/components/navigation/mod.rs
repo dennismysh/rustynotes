@@ -11,4 +11,4 @@ pub use breadcrumb::Breadcrumb;
 pub use found::{init_match_keys, marks};
 pub use miller_columns::MillerColumns;
 pub use sidebar::Sidebar;
-pub use tree::notes_at;
+pub use tree::{notes_at, search as search_notes, Query};

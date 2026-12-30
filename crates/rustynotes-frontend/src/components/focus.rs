@@ -19,6 +19,7 @@ pub fn toggle(state: &AppState) {
     state.focus_mode.set(on);
     if on {
         crate::history::close(state);
+        crate::inbox::close(state);
         state.notice.set(Some(Notice { text: "Focus mode".into(), detail: format!("Press {} to leave", shortcut()) }));
     }
 }

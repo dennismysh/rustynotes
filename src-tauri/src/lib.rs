@@ -9,6 +9,7 @@ mod fs_ops;
 mod history;
 mod full_screen;
 mod images;
+mod inbox;
 mod markdown_parser;
 mod math;
 mod menu;
@@ -169,6 +170,9 @@ pub fn run() {
             capture::save_capture,
             capture::hide_capture,
             capture::set_capture_shortcut,
+            inbox::read_inbox,
+            inbox::file_capture,
+            inbox::unfile_capture,
             commands::export::export_file,
             commands::export::pictures_to_draw,
             commands::export::export_word,

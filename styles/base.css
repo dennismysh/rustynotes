@@ -814,7 +814,7 @@ body, #root, main {
 /* Half a window has no room to spare. */
 .split-pane { --text-share: 1; --text-side: var(--space-lg); }
 
-.preview-container, .wysiwyg-editor, .rn-chunk, .review-scroller {
+.preview-container, .wysiwyg-editor, .rn-chunk, .review-scroller, .inbox-page {
   --text-pane: 100%;
   /* From the side of the pane to the text. */
   --text-edge: max(
@@ -2058,6 +2058,55 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 .version.picked { border-left-color: var(--accent); background: var(--bg-tertiary); font-weight: 500; }
 .version-by { overflow: hidden; color: var(--text-secondary); font-weight: 400; text-overflow: ellipsis; }
 .history-empty { max-width: 46ch; color: var(--text-secondary); font: 14px/1.6 var(--font-body); }
+
+/* ===== Inbox ===== */
+
+.toolbar .inbox-toggle { position: relative; }
+.inbox-count {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: 600 10px/14px var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.inbox:focus-visible { outline: none; }
+.inbox-page { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-xl) var(--text-edge) var(--space-lg); }
+.inbox-time { margin-bottom: var(--space-md); color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+/* The lines as they were typed. */
+.inbox-page .markdown-content p { white-space: pre-line; }
+.inbox-empty { margin-top: 20vh; color: var(--text-primary); font-size: 14px; text-align: center; }
+.inbox-empty .review-hint { margin: var(--space-xs) 0 0; font-size: 13px; }
+.inbox-foot { flex: none; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--bg-secondary); font-size: 13px; }
+.inbox-foot .capture-error { text-align: center; }
+.inbox-foot .capture-error:not(:empty) { padding-bottom: 8px; }
+.inbox-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.inbox-choices .review-button { gap: 8px; }
+.inbox-foot kbd { color: var(--text-muted); font: 12px/1.4 var(--font-body); }
+.inbox-picker { width: 100%; max-width: 480px; margin: 0 auto; }
+.inbox-picker input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-body);
+}
+.inbox-rows { max-height: min(224px, 35vh); margin-top: 6px; overflow-y: auto; list-style: none; }
+.inbox-row { display: flex; overflow: hidden; align-items: baseline; gap: 8px; height: 28px; padding: 0 8px; border-radius: 4px; line-height: 28px; white-space: nowrap; cursor: pointer; }
+.inbox-row:hover { background: var(--bg-tertiary); }
+.inbox-row[aria-selected="true"] { background: var(--accent-soft); }
+.inbox-row-name { overflow: hidden; text-overflow: ellipsis; }
+.inbox-row-place { flex: 1 1 0; min-width: 40px; overflow: hidden; color: var(--text-muted); font-size: 12px; text-align: right; text-overflow: ellipsis; }
+.inbox-keys { padding: 8px 8px 0; color: var(--text-muted); font-size: 12px; }
+.inbox-keys kbd { color: var(--text-secondary); }
+.inbox-keys kbd:not(:first-child) { margin-left: 14px; }
 
 /* ===== Printing ===== */
 

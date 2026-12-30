@@ -65,7 +65,7 @@ pub fn Preview() -> impl IntoView {
 
 /// Open a link where it belongs. Left alone, it would replace the app in this
 /// window, and any unsaved edits with it.
-fn follow_link(state: &AppState, event: &web_sys::MouseEvent) {
+pub fn follow_link(state: &AppState, event: &web_sys::MouseEvent) {
     let target = event.target().and_then(|target| target.dyn_into::<web_sys::Element>().ok());
     let Some(link) = target.and_then(|target| target.closest("a[href]").ok().flatten()) else { return };
     let href = link.get_attribute("href").unwrap_or_default();
