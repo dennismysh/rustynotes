@@ -77,7 +77,14 @@ def settings():
     tap('More',exact=True); tap('Settings'); time.sleep(1); shot('16-settings'); sh('input keyevent 4');time.sleep(1); check('back from settings',bool(find('New note')))
     tap('More',exact=True); tap('Tasks'); time.sleep(1); shot('17-tasks'); sh('input keyevent 4'); time.sleep(1)
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('18-landscape'); sh('settings put system user_rotation 0'); time.sleep(2)
-    sh('input keyevent 4'); time.sleep(1); check('back leaves the app from the list',PK not in sh('dumpsys activity activities | grep -m1 topResumed'),sh('dumpsys activity activities | grep -m1 topResumed')); shot('19-home')
+    print('  keyboard shown',re.findall(r'mInputShown=\w+',sh('dumpsys input_method')))
+    for n in range(3):
+        sh('input keyevent 4'); o=[]
+        for _ in range(4): time.sleep(1); o.append('app' if PK in top() else 'left')
+        print('  back',n,o); shot(f'19-back{n}')
+        if o[-1]=='left': break
+    check('back leaves the app from the list',n==0)
+    print(sh('logcat -d | grep -E "moveTaskToBack|InputDispatcher" | tail -12'))
 def top(): return (re.findall(r'topResumedActivity=.*? u0 (\S+)',sh('dumpsys activity activities')) or ['none'])[0]
 def leave():
     st=lambda: sh(f'am start -W -n {PK}/com.dennis.rustynotes.MainActivity')
