@@ -1,0 +1,400 @@
+D/nativeloader( 6477): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6477): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6477): Shutting down VM
+D/AndroidRuntime( 6495): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6495): Using default boot image
+I/AndroidRuntime( 6495): Leaving lock profiling enabled
+D/nativeloader( 6495): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6495): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6495): Shutting down VM
+D/AndroidRuntime( 6533): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6533): Using default boot image
+I/AndroidRuntime( 6533): Leaving lock profiling enabled
+D/nativeloader( 6533): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6533): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6533): Shutting down VM
+D/AndroidRuntime( 6551): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6551): Using default boot image
+I/AndroidRuntime( 6551): Leaving lock profiling enabled
+D/nativeloader( 6551): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6551): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6551): Shutting down VM
+D/AndroidRuntime( 6573): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6573): Using default boot image
+I/AndroidRuntime( 6573): Leaving lock profiling enabled
+D/nativeloader( 6573): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6573): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6573): Shutting down VM
+D/AndroidRuntime( 6592): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6592): Using default boot image
+I/AndroidRuntime( 6592): Leaving lock profiling enabled
+D/nativeloader( 6592): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6592): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6592): Shutting down VM
+D/AndroidRuntime( 6619): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6619): Using default boot image
+I/AndroidRuntime( 6619): Leaving lock profiling enabled
+D/nativeloader( 6619): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6619): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6619): Shutting down VM
+D/AndroidRuntime( 6641): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6641): Using default boot image
+I/AndroidRuntime( 6641): Leaving lock profiling enabled
+D/nativeloader( 6641): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6641): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6641): Shutting down VM
+D/AndroidRuntime( 6663): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6663): Using default boot image
+I/AndroidRuntime( 6663): Leaving lock profiling enabled
+D/nativeloader( 6663): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6663): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6663): Shutting down VM
+D/AndroidRuntime( 6681): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6681): Using default boot image
+I/AndroidRuntime( 6681): Leaving lock profiling enabled
+D/nativeloader( 6681): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6681): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6681): Shutting down VM
+D/AndroidRuntime( 6699): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6699): Using default boot image
+I/AndroidRuntime( 6699): Leaving lock profiling enabled
+D/nativeloader( 6699): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6699): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6699): Shutting down VM
+D/AndroidRuntime( 6718): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6718): Using default boot image
+I/AndroidRuntime( 6718): Leaving lock profiling enabled
+D/nativeloader( 6718): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6718): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6718): Shutting down VM
+D/AndroidRuntime( 6744): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6744): Using default boot image
+I/AndroidRuntime( 6744): Leaving lock profiling enabled
+D/nativeloader( 6744): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6744): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6744): Shutting down VM
+I/ActivityTaskManager(  636): START u0 {flg=0x10000000 xflg=0x4 cmp=com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+V/WindowManagerShell( 1029): Transition requested (#21): android.os.BinderProxy@11e5755 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=10 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity } baseActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} topActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} origActivity=null realActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} numActivities=1 lastActiveTime=345234 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e1b52f8} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{8ba13d1 com.dennis.rustynotes.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 696 - 805, 1776) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 21 }
+I/ActivityManager(  636): Start proc 6787:com.dennis.rustynotes.test/u0a216 for next-top-activity {com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}
+I/rustynotes.test( 6787): Using CollectorTypeCMC GC.
+W/rustynotes.test( 6787): Unexpected CPU variant for x86: x86_64.
+W/rustynotes.test( 6787): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+V/WindowManager(  636): Sent Transition (#21) createdAt=12-30 14:51:45.457 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=10 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity } baseActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} topActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} origActivity=null realActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} numActivities=1 lastActiveTime=345234 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{1d6b529 Task{33fc27b #10 type=standard A=10216:com.dennis.rustynotes.test}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{a53d0ae com.dennis.rustynotes.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 696 - 805, 1776) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 21 }
+V/WindowManager(  636):         {WCT{RemoteToken{1d6b529 Task{33fc27b #10 type=standard A=10216:com.dennis.rustynotes.test}}} m=OPEN f=NONE leash=Surface(name=Task=10)/@0xbee05f3 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+E/rustynotes.test( 6787): Not starting debugger since process cannot load the jdwp agent.
+D/nativeloader( 6787): Configuring clns-9 for other apk /data/app/~~8Yr2xisKgqZSbJpRZ_g4Xg==/com.dennis.rustynotes.test-rJC_Jd6eAw0aFYeU3ccHEA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~8Yr2xisKgqZSbJpRZ_g4Xg==/com.dennis.rustynotes.test-rJC_Jd6eAw0aFYeU3ccHEA==/lib/x86_64:/data/app/~~8Yr2xisKgqZSbJpRZ_g4Xg==/com.dennis.rustynotes.test-rJC_Jd6eAw0aFYeU3ccHEA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.dennis.rustynotes.test
+I/rustynotes.test( 6787): AssetManager2(0x765543c0b8d8) locale list changing from [] to [en-US]
+V/GraphicsEnvironment( 6787): com.dennis.rustynotes.test is not listed in per-application setting
+V/GraphicsEnvironment( 6787): com.dennis.rustynotes.test is not listed in ANGLE allowlist or settings, returning default
+I/rustynotes.test( 6787): AssetManager2(0x765543c0ceb8) locale list changing from [] to [en-US]
+D/nativeloader( 6787): Load /data/app/~~8Yr2xisKgqZSbJpRZ_g4Xg==/com.dennis.rustynotes.test-rJC_Jd6eAw0aFYeU3ccHEA==/base.apk!/lib/x86_64/librustynotes_lib.so using class loader ns clns-9 (caller=/data/app/~~8Yr2xisKgqZSbJpRZ_g4Xg==/com.dennis.rustynotes.test-rJC_Jd6eAw0aFYeU3ccHEA==/base.apk): ok
+I/rustynotes.test( 6787): AssetManager2(0x765543c0af78) locale list changing from [] to [en-US]
+D/CoreBackPreview(  636): Window{ea54fc5 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c50504b, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+D/CoreBackPreview(  636): Window{ea54fc5 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bab3a28, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+I/ActivityTaskManager(  636): Displayed com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity for user 0: +838ms
+I/rustynotes.test( 6787): AssetManager2(0x765543c13f38) locale list changing from [] to [en-US]
+I/rustynotes.test( 6787): AssetManager2(0x765543c16198) locale list changing from [] to [en-US]
+I/rustynotes.test( 6787): AssetManager2(0x765543c14578) locale list changing from [] to [en-US]
+I/rustynotes.test( 6787): AssetManager2(0x765543c14ed8) locale list changing from [] to [en-US]
+I/rustynotes.test( 6787): AssetManager2(0x765543c15838) locale list changing from [] to [en-US]
+W/rustynotes.test( 6787): Failed to find entry 'classes.dex': Entry not found
+D/nativeloader( 6787): Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~ocJLnOcU3dyh5luj02bBDQ==/com.google.android.webview-C192JN7U76zOmlhFsEub-g==/WebViewGoogle.apk): ok
+E/chromium( 6787): [ERROR:variations_seed_loader.cc(39)] Seed missing signature.
+I/cr_VariationsUtils( 6787): Failed reading seed file "/data/user/0/com.dennis.rustynotes.test/app_webview/variations_seed_new"
+I/chromium( 6787): [INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+I/cr_VariationsUtils( 6787): Failed reading seed file "/data/user/0/com.dennis.rustynotes.test/app_webview/variations_seed"
+I/RustStdoutStderr( 6787): [ERROR:variations_seed_loader.cc(39)] Seed missing signature.
+I/RustStdoutStderr( 6787): [INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+I/rustynotes.test( 6787): AssetManager2(0x765543c16e18) locale list changing from [] to [en-US]
+I/rustynotes.test( 6787): AssetManager2(0x765543c10d38) locale list changing from [] to [en-US]
+W/chromium( 6787): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+I/RustStdoutStderr( 6787): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+I/ActivityManager(  636): Start proc 6852:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {com.dennis.rustynotes.test/org.chromium.content.app.SandboxedProcessService0:0}
+I/cr_WebViewApkApp( 6852): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+D/vulkan  ( 6787): searching for layers in '/data/app/~~8Yr2xisKgqZSbJpRZ_g4Xg==/com.dennis.rustynotes.test-rJC_Jd6eAw0aFYeU3ccHEA==/lib/x86_64'
+D/vulkan  ( 6787): searching for layers in '/data/app/~~8Yr2xisKgqZSbJpRZ_g4Xg==/com.dennis.rustynotes.test-rJC_Jd6eAw0aFYeU3ccHEA==/base.apk!/lib/x86_64'
+I/ImeTracker(  636): com.dennis.rustynotes.test:7d6a1d08: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+W/chromium( 6787): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+I/RustStdoutStderr( 6787): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+I/GoogleInputMethodService( 1554): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.dennis.rustynotes.test, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+W/PackageConfigPersister(  636): App-specific configuration not found for packageName: com.dennis.rustynotes.test and userId: 0
+I/ImeTracker( 6787): com.dennis.rustynotes.test:7d6a1d08: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+W/chromium( 6852): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+W/chromium( 6852): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+W/chromium( 6852): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 2 name inTextureCoords
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 0 name resolveLevel_and_idx
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 1 name p01
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 2 name p23
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 3 name fanPointAttrib
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 0 name fillBounds
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 1 name color
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 2 name locations
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 0 name inPosition
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 1 name inColor
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 0 name position
+I/RustStdoutStderr( 6787): s_glBindAttribLocation: bind attrib 1 name localCoord
+D/AndroidRuntime( 6911): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6911): Using default boot image
+I/AndroidRuntime( 6911): Leaving lock profiling enabled
+D/nativeloader( 6911): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6911): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6911): Shutting down VM
+E/AndroidRuntime( 6911): FATAL EXCEPTION: UiAutomation
+E/AndroidRuntime( 6911): PID: 6911
+E/AndroidRuntime( 6911): java.lang.RuntimeException: Bad file descriptor
+E/AndroidRuntime( 6911): 	at android.os.BinderProxy.transactNative(Native Method)
+E/AndroidRuntime( 6911): 	at android.os.BinderProxy.transact(BinderProxy.java:592)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.IAccessibilityServiceConnection$Stub$Proxy.findAccessibilityNodeInfoByAccessibilityId(IAccessibilityServiceConnection.java:1233)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:671)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityNodeInfo.refresh(AccessibilityNodeInfo.java:1345)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityCache$AccessibilityNodeRefresher.refreshNode(AccessibilityCache.java:933)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityCache.onAccessibilityEvent(AccessibilityCache.java:309)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityInteractionClient.onAccessibilityEvent(AccessibilityInteractionClient.java:1173)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.lambda$onAccessibilityEvent$2(AccessibilityService.java:2993)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.$r8$lambda$BK9U4O9uTvtOrxe1k6nU74w4nWg(Unknown Source:0)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper$$ExternalSyntheticLambda8.run(D8$$SyntheticClass:0)
+E/AndroidRuntime( 6911): 	at android.os.Handler.handleCallback(Handler.java:995)
+E/AndroidRuntime( 6911): 	at android.os.Handler.dispatchMessage(Handler.java:103)
+E/AndroidRuntime( 6911): 	at android.os.Looper.loopOnce(Looper.java:248)
+E/AndroidRuntime( 6911): 	at android.os.Looper.loop(Looper.java:338)
+E/AndroidRuntime( 6911): 	at android.os.HandlerThread.run(HandlerThread.java:85)
+E/AndroidRuntime( 6911): Couldn't report crash. Here's the crash:
+E/AndroidRuntime( 6911): java.lang.RuntimeException: Bad file descriptor
+E/AndroidRuntime( 6911): 	at android.os.BinderProxy.transactNative(Native Method)
+E/AndroidRuntime( 6911): 	at android.os.BinderProxy.transact(BinderProxy.java:592)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.IAccessibilityServiceConnection$Stub$Proxy.findAccessibilityNodeInfoByAccessibilityId(IAccessibilityServiceConnection.java:1233)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:671)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityNodeInfo.refresh(AccessibilityNodeInfo.java:1345)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityCache$AccessibilityNodeRefresher.refreshNode(AccessibilityCache.java:933)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityCache.onAccessibilityEvent(AccessibilityCache.java:309)
+E/AndroidRuntime( 6911): 	at android.view.accessibility.AccessibilityInteractionClient.onAccessibilityEvent(AccessibilityInteractionClient.java:1173)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.lambda$onAccessibilityEvent$2(AccessibilityService.java:2993)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.$r8$lambda$BK9U4O9uTvtOrxe1k6nU74w4nWg(Unknown Source:0)
+E/AndroidRuntime( 6911): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper$$ExternalSyntheticLambda8.run(D8$$SyntheticClass:0)
+E/AndroidRuntime( 6911): 	at android.os.Handler.handleCallback(Handler.java:995)
+E/AndroidRuntime( 6911): 	at android.os.Handler.dispatchMessage(Handler.java:103)
+E/AndroidRuntime( 6911): 	at android.os.Looper.loopOnce(Looper.java:248)
+E/AndroidRuntime( 6911): 	at android.os.Looper.loop(Looper.java:338)
+E/AndroidRuntime( 6911): 	at android.os.HandlerThread.run(HandlerThread.java:85)
+E/AndroidRuntime( 6911): Error reporting crash. Here's the error:
+E/AndroidRuntime( 6911): java.lang.RuntimeException: Bad file descriptor
+E/AndroidRuntime( 6911): 	at android.os.BinderProxy.transactNative(Native Method)
+E/AndroidRuntime( 6911): 	at android.os.BinderProxy.transact(BinderProxy.java:592)
+E/AndroidRuntime( 6911): 	at android.app.IActivityManager$Stub$Proxy.handleApplicationCrash(IActivityManager.java:6016)
+E/AndroidRuntime( 6911): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:170)
+E/AndroidRuntime( 6911): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+E/AndroidRuntime( 6911): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+E/AndroidRuntime( 6911): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2442)
+D/ProfileInstaller( 6787): Skipping profile installation for com.dennis.rustynotes.test
+D/AndroidRuntime( 6934): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6934): Using default boot image
+I/AndroidRuntime( 6934): Leaving lock profiling enabled
+D/nativeloader( 6934): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6934): Calling main entry com.android.commands.uiautomator.Launcher
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9466; boundsInParent: Rect(0, 790 - 378, 815); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@94a4; boundsInParent: Rect(0, 827 - 378, 852); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@94e2; boundsInParent: Rect(0, 863 - 378, 889); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9520; boundsInParent: Rect(0, 900 - 378, 925); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@955e; boundsInParent: Rect(0, 937 - 378, 962); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@959c; boundsInParent: Rect(0, 974 - 378, 999); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@95da; boundsInParent: Rect(0, 1010 - 378, 1036); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9618; boundsInParent: Rect(0, 1047 - 378, 1073); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9656; boundsInParent: Rect(0, 1084 - 378, 1109); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9694; boundsInParent: Rect(0, 1121 - 378, 1146); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@96d2; boundsInParent: Rect(0, 1157 - 378, 1183); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9710; boundsInParent: Rect(0, 1194 - 378, 1219); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: end; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+I/AccessibilityNodeInfoDumper( 6934): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@972f; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 6934): Shutting down VM
+D/AndroidRuntime( 6964): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6964): Using default boot image
+I/AndroidRuntime( 6964): Leaving lock profiling enabled
+D/nativeloader( 6964): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6964): Calling main entry com.android.commands.uiautomator.Launcher
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@946f; boundsInParent: Rect(0, 790 - 378, 815); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@94ad; boundsInParent: Rect(0, 827 - 378, 852); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@94eb; boundsInParent: Rect(0, 863 - 378, 889); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9529; boundsInParent: Rect(0, 900 - 378, 925); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9567; boundsInParent: Rect(0, 937 - 378, 962); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@95a5; boundsInParent: Rect(0, 974 - 378, 999); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@95e3; boundsInParent: Rect(0, 1010 - 378, 1036); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9621; boundsInParent: Rect(0, 1047 - 378, 1073); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@965f; boundsInParent: Rect(0, 1084 - 378, 1109); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@969d; boundsInParent: Rect(0, 1121 - 378, 1146); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@96db; boundsInParent: Rect(0, 1157 - 378, 1183); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: 
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9719; boundsInParent: Rect(0, 1194 - 378, 1219); boundsInScreen: Rect(44, 2339 - 1036, 2339); boundsInWindow: Rect(44, 2339 - 1036, 2339); packageName: com.dennis.rustynotes.test; className: android.widget.TextView; text: end; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+I/AccessibilityNodeInfoDumper( 6964): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9738; boundsInParent: Rect(0, 0 - 413, 0); boundsInScreen: Rect(0, 283 - 1082, 283); boundsInWindow: Rect(0, 283 - 1082, 283); packageName: com.dennis.rustynotes.test; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+D/AndroidRuntime( 6964): Shutting down VM
+D/CoreBackPreview(  636): Window{ea54fc5 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1edf309, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+D/CoreBackPreview(  636): Window{ea54fc5 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@453690e, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+V/WindowManagerShell( 1029): Transition requested (#22): android.os.BinderProxy@7386432 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} numActivities=0 lastActiveTime=345333 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@2361583} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(276, 696 - 805, 1776) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 22 }
+V/WindowManager(  636): Sent Transition (#22) createdAt=12-30 14:51:59.200 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity} numActivities=0 lastActiveTime=345333 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{1d6b529 Task{33fc27b #10 type=standard A=10216:com.dennis.rustynotes.test}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(276, 696 - 805, 1776) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 22 }
+V/WindowManager(  636):         {WCT{RemoteToken{1d6b529 Task{33fc27b #10 type=standard A=10216:com.dennis.rustynotes.test}}} m=CLOSE f=NONE leash=Surface(name=Task=10)/@0xbee05f3 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+D/CoreBackPreview(  636): Window{ea54fc5 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c5ac96c, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+D/CoreBackPreview(  636): Window{ea54fc5 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}: Setting back callback null
+I/RustStdoutStderr( 6787): FORTIFY: pthread_mutex_lock called on a destroyed mutex (0x76538f50f590)
+I/RustStdoutStderr( 6787): FORTIFY: pthread_mutex_lock called on a destroyed mutex (0x765684402c38)
+D/AndroidRuntime( 6989): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 6989): Using default boot image
+I/AndroidRuntime( 6989): Leaving lock profiling enabled
+W/linker64( 6993): type=1400 audit(0.0:57): avc:  denied  { search } for  name="tests" dev="dm-55" ino=65540 scontext=u:r:untrusted_app:s0:c216,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=com.dennis.rustynotes.test
+W/linker64( 6993): type=1400 audit(0.0:58): avc:  denied  { search } for  name="tests" dev="dm-55" ino=65540 scontext=u:r:untrusted_app:s0:c216,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=com.dennis.rustynotes.test
+I/ActivityManager(  636): Process com.dennis.rustynotes.test (pid 6787) has died: cch CRE 
+I/WindowManager(  636): WIN DEATH: Window{ea54fc5 u0 com.dennis.rustynotes.test/com.dennis.rustynotes.MainActivity}
+W/linker64( 6993): type=1400 audit(0.0:59): avc:  denied  { search } for  name="tests" dev="dm-55" ino=65540 scontext=u:r:untrusted_app:s0:c216,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=com.dennis.rustynotes.test
+W/linker64( 6993): type=1400 audit(0.0:60): avc:  denied  { search } for  name="tests" dev="dm-55" ino=65540 scontext=u:r:untrusted_app:s0:c216,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=com.dennis.rustynotes.test
+I/ActivityManager(  636): Process com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 6852) has died: fg  SVC 
+D/nativeloader( 6989): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 6989): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 6989): Shutting down VM
+D/AndroidRuntime( 7010): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7010): Using default boot image
+I/AndroidRuntime( 7010): Leaving lock profiling enabled
+D/nativeloader( 7010): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7010): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7010): Shutting down VM
+D/AndroidRuntime( 7029): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7029): Using default boot image
+I/AndroidRuntime( 7029): Leaving lock profiling enabled
+D/nativeloader( 7029): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7029): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7029): Shutting down VM
+D/AndroidRuntime( 7052): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7052): Using default boot image
+I/AndroidRuntime( 7052): Leaving lock profiling enabled
+D/nativeloader( 7052): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7052): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7052): Shutting down VM
+D/AndroidRuntime( 7070): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7070): Using default boot image
+I/AndroidRuntime( 7070): Leaving lock profiling enabled
+D/nativeloader( 7070): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7070): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7070): Shutting down VM
+D/AndroidRuntime( 7088): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7088): Using default boot image
+I/AndroidRuntime( 7088): Leaving lock profiling enabled
+D/nativeloader( 7088): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7088): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7088): Shutting down VM
+D/AndroidRuntime( 7112): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7112): Using default boot image
+I/AndroidRuntime( 7112): Leaving lock profiling enabled
+D/nativeloader( 7112): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7112): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7112): Shutting down VM
+D/AndroidRuntime( 7137): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7137): Using default boot image
+I/AndroidRuntime( 7137): Leaving lock profiling enabled
+D/nativeloader( 7137): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7137): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7137): Shutting down VM
+D/AndroidRuntime( 7155): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7155): Using default boot image
+I/AndroidRuntime( 7155): Leaving lock profiling enabled
+D/nativeloader( 7155): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7155): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7155): Shutting down VM
+D/AndroidRuntime( 7173): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7173): Using default boot image
+I/AndroidRuntime( 7173): Leaving lock profiling enabled
+D/nativeloader( 7173): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7173): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7173): Shutting down VM
+D/AndroidRuntime( 7195): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7195): Using default boot image
+I/AndroidRuntime( 7195): Leaving lock profiling enabled
+D/nativeloader( 7195): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7195): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7195): Shutting down VM
+D/AndroidRuntime( 7213): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7213): Using default boot image
+I/AndroidRuntime( 7213): Leaving lock profiling enabled
+D/nativeloader( 7213): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7213): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7213): Shutting down VM
+D/AndroidRuntime( 7231): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7231): Using default boot image
+I/AndroidRuntime( 7231): Leaving lock profiling enabled
+D/nativeloader( 7231): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7231): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7231): Shutting down VM
+D/AndroidRuntime( 7269): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7269): Using default boot image
+I/AndroidRuntime( 7269): Leaving lock profiling enabled
+D/nativeloader( 7269): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7269): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7269): Shutting down VM
+D/AndroidRuntime( 7300): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7300): Using default boot image
+I/AndroidRuntime( 7300): Leaving lock profiling enabled
+D/nativeloader( 7300): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7300): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7300): Shutting down VM
+D/AndroidRuntime( 7318): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7318): Using default boot image
+I/AndroidRuntime( 7318): Leaving lock profiling enabled
+D/nativeloader( 7318): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7318): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7318): Shutting down VM
+D/AndroidRuntime( 7336): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7336): Using default boot image
+I/AndroidRuntime( 7336): Leaving lock profiling enabled
+D/nativeloader( 7336): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7336): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7336): Shutting down VM
+D/AndroidRuntime( 7354): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7354): Using default boot image
+I/AndroidRuntime( 7354): Leaving lock profiling enabled
+D/nativeloader( 7354): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7354): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7354): Shutting down VM
+D/AndroidRuntime( 7372): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7372): Using default boot image
+I/AndroidRuntime( 7372): Leaving lock profiling enabled
+D/nativeloader( 7372): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7372): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7372): Shutting down VM
+D/AndroidRuntime( 7391): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7391): Using default boot image
+I/AndroidRuntime( 7391): Leaving lock profiling enabled
+D/nativeloader( 7391): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7391): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7391): Shutting down VM
+D/AndroidRuntime( 7409): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7409): Using default boot image
+I/AndroidRuntime( 7409): Leaving lock profiling enabled
+D/nativeloader( 7409): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7409): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7409): Shutting down VM
+D/AndroidRuntime( 7431): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7431): Using default boot image
+I/AndroidRuntime( 7431): Leaving lock profiling enabled
+D/nativeloader( 7431): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7431): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7431): Shutting down VM
+D/AndroidRuntime( 7452): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7452): Using default boot image
+I/AndroidRuntime( 7452): Leaving lock profiling enabled
+D/nativeloader( 7452): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7452): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7452): Shutting down VM
+D/AndroidRuntime( 7470): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7470): Using default boot image
+I/AndroidRuntime( 7470): Leaving lock profiling enabled
+D/nativeloader( 7470): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7470): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7470): Shutting down VM
+D/AndroidRuntime( 7488): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+I/AndroidRuntime( 7488): Using default boot image
+I/AndroidRuntime( 7488): Leaving lock profiling enabled
+D/nativeloader( 7488): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+D/AndroidRuntime( 7488): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 7488): Shutting down VM
