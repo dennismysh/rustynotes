@@ -6,8 +6,10 @@
 
 use std::collections::HashMap;
 
+use rustynotes_common::clip::{Clip, Grabbed, Picture};
 use rustynotes_common::inbox::{Capture, Filed, Inbox, Target, Unfiled};
 use rustynotes_common::{
+    Access,
     AppConfig, CaptureInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskList, StartNote, Version, WriteOutcome,
 };
 use serde::Serialize;
@@ -354,15 +356,77 @@ pub async fn capture_info() -> Result<CaptureInfo, String> {
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("capture_info deser: {e}"))
 }
 
-/// Add `text` to the note for quick capture. `time` goes above it.
-pub async fn save_capture(text: &str, time: &str) -> Result<(), String> {
+/// Save what was typed at `time` and the clips with it, in the inbox if `to` is
+/// `None`.
+pub async fn save_capture(text: &str, clips: &[Clip], time: &str, to: Option<&Target>) -> Result<(), String> {
     #[derive(Serialize)]
     struct Args<'a> {
         text: &'a str,
+        clips: &'a [Clip],
         time: &'a str,
+        to: Option<&'a Target>,
     }
-    tauri_invoke("save_capture", &Args { text, time }).await?;
+    tauri_invoke("save_capture", &Args { text, clips, time, to }).await?;
     Ok(())
+}
+
+/// Keep a picture that was pasted until it is saved. `data` is in base64.
+pub async fn add_capture_picture(extension: &str, data: &str) -> Result<Picture, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        extension: &'a str,
+        data: &'a str,
+    }
+    let val = tauri_invoke("add_capture_picture", &Args { extension, data }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("add_capture_picture deser: {e}"))
+}
+
+pub fn forget_capture_picture(path: String) {
+    #[derive(Serialize)]
+    struct Args {
+        path: String,
+    }
+    leptos::task::spawn_local(async move {
+        if let Err(e) = tauri_invoke("forget_capture_picture", &Args { path }).await {
+            web_sys::console::error_1(&format!("forget_capture_picture: {e}").into());
+        }
+    });
+}
+
+/// Listen for things from other apps for quick capture.
+pub fn listen_grabbed(event_name: &str, callback: impl Fn(Grabbed) + 'static) {
+    listen_window(event_name, move |event| {
+        let grabbed = reflect_get(&event, "payload")
+            .and_then(|payload| serde_wasm_bindgen::from_value::<Grabbed>(payload).map_err(|e| e.to_string()));
+        match grabbed {
+            Ok(grabbed) => callback(grabbed),
+            Err(e) => web_sys::console::error_1(&format!("grabbed deser: {e}").into()),
+        }
+    });
+}
+
+/// Have macOS ask whether the app can read what is selected in others.
+pub fn allow_selection() {
+    run_command("allow_selection");
+}
+
+pub async fn open_at_login() -> Result<Access, String> {
+    let val = tauri_invoke_no_args("open_at_login").await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("open_at_login deser: {e}"))
+}
+
+pub async fn set_open_at_login(on: bool) -> Result<Access, String> {
+    #[derive(Serialize)]
+    struct Args {
+        on: bool,
+    }
+    let val = tauri_invoke("set_open_at_login", &Args { on }).await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("set_open_at_login deser: {e}"))
+}
+
+/// Open the list of login items in System Settings.
+pub fn show_login_items() {
+    run_command("show_login_items");
 }
 
 /// What quick capture saved and wasn't filed yet.
@@ -411,9 +475,15 @@ fn run_command(cmd: &'static str) {
     });
 }
 
-/// Tell the backend that the page can be shown.
-pub fn capture_ready() {
-    run_command("capture_ready");
+/// Tell the backend that the page can be shown, and which pictures it still has
+/// from last time.
+pub async fn capture_ready(pictures: Vec<String>) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args {
+        pictures: Vec<String>,
+    }
+    tauri_invoke("capture_ready", &Args { pictures }).await?;
+    Ok(())
 }
 
 pub fn hide_capture() {

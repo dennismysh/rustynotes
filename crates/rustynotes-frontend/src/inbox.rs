@@ -15,8 +15,8 @@ use crate::tauri_ipc::{self, is_mac};
 use crate::{history, review, save};
 
 /// The notes that captures went to last, and the folders of new ones.
-const RECENT_NOTES: &str = "inbox-notes";
-const RECENT_FOLDERS: &str = "inbox-folders";
+pub const RECENT_NOTES: &str = "inbox-notes";
+pub const RECENT_FOLDERS: &str = "inbox-folders";
 const MAX_RECENT: usize = 5;
 
 /// The longest name to suggest for a new note, in characters.
@@ -255,11 +255,7 @@ pub fn file(state: &AppState, capture: Capture, to: Target) {
         inbox.busy.set(false);
         match result {
             Ok(Some(filed)) => {
-                match &to {
-                    Target::Note(path) | Target::TaskIn(path) => remember(RECENT_NOTES, path),
-                    Target::New(path) => remember(RECENT_FOLDERS, path.rsplit_once('/').map_or("", |(folder, _)| folder)),
-                    Target::Tasks | Target::Nowhere => {}
-                }
+                remember_target(&to);
                 inbox.error.set(String::new());
                 inbox.picking.set(None);
                 let text = describe(&to, &filed);
@@ -357,16 +353,25 @@ fn adopt(state: &AppState, note: &Written, change: impl Fn(&str) -> Option<Strin
 
 // ---- Where to ----
 
-fn recent(key: &str) -> Vec<String> {
+pub fn recent(key: &str) -> Vec<String> {
     Stored::get(key).unwrap_or_default()
 }
 
-fn remember(key: &str, path: &str) {
+pub fn remember(key: &str, path: &str) {
     let mut paths = recent(key);
     paths.retain(|old| old != path);
     paths.insert(0, path.to_owned());
     paths.truncate(MAX_RECENT);
     let _ = Stored::set(key, paths);
+}
+
+/// Suggest this place first next time.
+pub fn remember_target(to: &Target) {
+    match to {
+        Target::Note(path) | Target::TaskIn(path) => remember(RECENT_NOTES, path),
+        Target::New(path) => remember(RECENT_FOLDERS, path.rsplit_once('/').map_or("", |(folder, _)| folder)),
+        Target::Tasks | Target::Nowhere => {}
+    }
 }
 
 /// The notes to suggest first: the last ones, then the ones in tabs.

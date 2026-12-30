@@ -5,6 +5,7 @@ use leptos::html;
 use leptos::prelude::*;
 use rustynotes_common::inbox::{Capture, Target};
 use rustynotes_common::folders::place;
+use rustynotes_common::FileNode;
 use web_sys::{KeyboardEvent, MouseEvent};
 
 use super::navigation::{search_notes, Query};
@@ -15,11 +16,11 @@ use crate::state::{use_app_state, AppState};
 const MAX_ROWS: usize = 50;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct Choice {
-    path: String,
-    name: String,
+pub struct Choice {
+    pub path: String,
+    pub name: String,
     /// The folder it is in.
-    location: String,
+    pub location: String,
 }
 
 impl Choice {
@@ -38,25 +39,48 @@ fn with_first(mut choices: Vec<Choice>, likely: &[String]) -> Vec<Choice> {
 }
 
 fn notes(state: &AppState, likely: &[String], typed: &str) -> Vec<Choice> {
-    let folders = state.folder_paths();
     let inbox = state.inbox.found.with(|inbox| inbox.path.clone());
+    state.file_tree.with(|tree| find_notes(tree, &state.folder_paths(), inbox.as_deref(), likely, typed))
+}
+
+/// The notes in `tree` that fit what was typed, but not the inbox. `folders`
+/// are all the open ones.
+pub fn find_notes(tree: &[FileNode], folders: &[String], inbox: Option<&str>, likely: &[String], typed: &str) -> Vec<Choice> {
     let query = Query::new(typed);
-    let found = state.file_tree.with(|tree| search_notes(tree, &query));
-    let found = found.into_iter().map(|row| row.path).filter(|path| Some(path) != inbox.as_ref());
-    let choices = found.map(|path| Choice::new(path.clone(), &place(&folders, &path).unwrap_or_else(|| path.clone()))).collect();
+    let found = search_notes(tree, &query).into_iter().map(|row| row.path).filter(|path| Some(path.as_str()) != inbox);
+    let choices = found.map(|path| Choice::new(path.clone(), &place(folders, &path).unwrap_or_else(|| path.clone()))).collect();
     let mut choices = if query.is_empty() { with_first(choices, likely) } else { choices };
     choices.truncate(MAX_ROWS);
     choices
 }
 
 fn folders(state: &AppState, likely: &[String], typed: &str) -> Vec<Choice> {
-    let words: Vec<String> = typed.split(|c: char| c.is_whitespace() || c == '/').map(str::to_lowercase).collect();
     let all = state.file_tree.with(|tree| inbox::all_folders(tree, &state.shown_folders(), &state.folder_paths()));
+    find_folders(all, likely, typed)
+}
+
+/// The ones of `all` that fit what was typed.
+pub fn find_folders(all: Vec<(String, String)>, likely: &[String], typed: &str) -> Vec<Choice> {
+    let words: Vec<String> = typed.split(|c: char| c.is_whitespace() || c == '/').map(str::to_lowercase).collect();
     let fits = |place: &str| words.iter().all(|word| place.contains(word.as_str()));
     let choices = all.into_iter().filter(|(_, place)| fits(&place.to_lowercase()));
     let mut choices = with_first(choices.map(|(path, place)| Choice::new(path, &place)).collect(), likely);
     choices.truncate(MAX_ROWS);
     choices
+}
+
+/// Scroll the picked row of `list` into view.
+pub fn show_picked(list: &web_sys::HtmlElement) {
+    let list = list.clone();
+    request_animation_frame(move || {
+        let Some(row) = list.query_selector("[aria-selected=true]").ok().flatten() else { return };
+        let (area, row) = (list.get_bounding_client_rect(), row.get_bounding_client_rect());
+        if row.top() < area.top() {
+            list.set_scroll_top(list.scroll_top() + (row.top() - area.top()) as i32);
+        } else if row.bottom() > area.bottom() {
+            list.set_scroll_top(list.scroll_top() + (row.bottom() - area.bottom()).ceil() as i32);
+        }
+    });
 }
 
 #[component]
@@ -88,15 +112,7 @@ pub fn InboxPicker(picking: Picking, capture: Capture) -> impl IntoView {
     Effect::new(move |_| {
         (at.track(), rows.track());
         let Some(list) = list.get() else { return };
-        request_animation_frame(move || {
-            let Some(row) = list.query_selector("[aria-selected=true]").ok().flatten() else { return };
-            let (area, row) = (list.get_bounding_client_rect(), row.get_bounding_client_rect());
-            if row.top() < area.top() {
-                list.set_scroll_top(list.scroll_top() + (row.top() - area.top()) as i32);
-            } else if row.bottom() > area.bottom() {
-                list.set_scroll_top(list.scroll_top() + (row.bottom() - area.bottom()).ceil() as i32);
-            }
-        });
+        show_picked(&list);
     });
 
     let capture = StoredValue::new(capture);

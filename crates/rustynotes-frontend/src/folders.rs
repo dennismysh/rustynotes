@@ -19,7 +19,7 @@ pub fn init(state: &AppState) {
 
 /// What the file list shows: what is in the folder, or the folders themselves
 /// if there are several.
-fn tree(open: &[OpenFolder], lists: &[FolderNotes]) -> Vec<FileNode> {
+pub fn tree(open: &[OpenFolder], lists: &[FolderNotes]) -> Vec<FileNode> {
     let notes = |folder: &OpenFolder| lists.iter().find(|list| list.folder == folder.path).map(|list| list.notes.clone()).unwrap_or_default();
     if let [folder] = open {
         return notes(folder);

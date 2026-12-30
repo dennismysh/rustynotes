@@ -3,6 +3,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use rustynotes_common::clip::is_picture;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{DataTransfer, File, FileReader};
@@ -26,47 +27,19 @@ fn extension(media_type: &str) -> Option<&'static str> {
     })
 }
 
-/// Whether what is on the clipboard is a picture and nothing else. Word and
-/// spreadsheets add a picture of the text that was copied.
-fn is_picture(text: &str, html: &str, file_name: &str) -> bool {
-    let text = text.trim();
-    // Finder gives the name of the file as text, and browsers the address of
-    // the picture.
-    let is_name = text == file_name || text.starts_with("http") && !text.contains(char::is_whitespace);
-    (text.is_empty() || is_name) && !has_text(html)
-}
-
-/// Whether there is any text between the tags of `html`.
-fn has_text(html: &str) -> bool {
-    let mut parts = html.split('<');
-    let before = parts.next().unwrap_or_default();
-    let after = parts.filter_map(|part| part.split_once('>'));
-    let mut skipped = false;
-    let mut found = !before.trim().is_empty();
-    for (tag, text) in after {
-        let name = tag.split(|c: char| !c.is_ascii_alphanumeric() && c != '/').next().unwrap_or_default();
-        match name.to_ascii_lowercase().as_str() {
-            "style" | "title" | "script" => skipped = true,
-            "/style" | "/title" | "/script" => skipped = false,
-            _ => {}
-        }
-        found |= !skipped && !text.trim().is_empty();
-    }
-    found
+/// The picture in `data` and its file extension, if that is what it holds.
+pub fn pasted(data: &DataTransfer) -> Option<(File, &'static str)> {
+    let files = data.files();
+    let files = (0..files.as_ref().map_or(0, |files| files.length())).filter_map(|i| files.as_ref()?.item(i));
+    let (file, extension) = files.filter_map(|file| extension(&file.type_()).map(|extension| (file, extension))).next()?;
+    let get = |kind: &str| data.get_data(kind).unwrap_or_default();
+    is_picture(&get("text/plain"), &get("text/html"), &file.name()).then_some((file, extension))
 }
 
 /// Take the picture in `data`, if that is what it holds. It arrives in the
 /// note a moment later.
 pub fn paste(state: &AppState, data: &DataTransfer) -> bool {
-    let files = data.files();
-    let files = (0..files.as_ref().map_or(0, |files| files.length())).filter_map(|i| files.as_ref()?.item(i));
-    let Some((file, extension)) = files.filter_map(|file| Some((extension(&file.type_())?, file))).map(|(e, f)| (f, e)).next() else {
-        return false;
-    };
-    let get = |kind: &str| data.get_data(kind).unwrap_or_default();
-    if !is_picture(&get("text/plain"), &get("text/html"), &file.name()) {
-        return false;
-    }
+    let Some((file, extension)) = pasted(data) else { return false };
     let state = *state;
     let Some(note) = note_path(&state) else { return true };
     spawn_local(async move {
@@ -129,26 +102,11 @@ fn insert(state: &AppState, note: &str, pictures: Result<Vec<String>, String>, a
 }
 
 /// What is in `file`, in base64.
-async fn read(file: &File) -> Result<String, JsValue> {
+pub async fn read(file: &File) -> Result<String, JsValue> {
     let reader = FileReader::new()?;
     let promise = js_sys::Promise::new(&mut |resolve, _| reader.set_onloadend(Some(&resolve)));
     reader.read_as_data_url(file)?;
     JsFuture::from(promise).await?;
     let address = reader.result()?.as_string().unwrap_or_default();
     address.split_once(',').map(|(_, data)| data.to_owned()).ok_or_else(|| "could not be read".into())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tells_a_picture_from_text_with_one() {
-        assert!(is_picture("", "", "image.png"));
-        assert!(is_picture("cat.png", "", "cat.png"));
-        assert!(is_picture("https://x.org/a.png", "<meta charset=utf-8><img src=\"https://x.org/a.png\">", "image.png"));
-        assert!(!is_picture("A\tB", "<style>td {}</style><table><tr><td>A</td></tr></table>", "image.png"));
-        assert!(!is_picture("", "<style>a {}</style><p>Hi <img src=x></p>", "image.png"));
-        assert!(!has_text("<html><style>a {}</style>\n<img src=x></html>"));
-    }
 }

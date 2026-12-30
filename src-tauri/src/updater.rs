@@ -293,8 +293,10 @@ fn swap_bundle(staged: &Path, install: &Path, backup: &Path) -> std::io::Result<
     Ok(())
 }
 
-pub fn relaunch() -> Result<(), String> {
+/// Start the new version, without a window if it is to stay `in_background`.
+pub fn relaunch(in_background: bool) -> Result<(), String> {
     Command::new(BINARY_PATH)
+        .args(in_background.then_some(crate::login::BACKGROUND))
         .spawn()
         .map_err(|e| format!("relaunch: {e}"))?;
     Ok(())

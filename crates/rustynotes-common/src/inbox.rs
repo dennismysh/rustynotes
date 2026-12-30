@@ -59,6 +59,18 @@ pub struct Filed {
     pub inbox: Written,
     /// None if it was deleted.
     pub to: Option<FiledIn>,
+    pub pictures: Vec<MovedPicture>,
+}
+
+/// The file of a picture in a capture that was filed.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct MovedPicture {
+    pub from: String,
+    pub to: String,
+    /// The file at `to` wasn't there before.
+    pub is_new: bool,
+    /// The one at `from` is gone.
+    pub is_gone: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
