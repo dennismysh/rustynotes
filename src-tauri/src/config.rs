@@ -25,6 +25,12 @@ pub fn load_config() -> AppConfig {
     }
 }
 
+/// The config as it is on disk, for a process that doesn't own it. `None` if
+/// there is none, or the app is writing it right now.
+pub fn read_config() -> Option<AppConfig> {
+    serde_json::from_str(&fs::read_to_string(config_path()).ok()?).ok()
+}
+
 pub fn save_config(config: &AppConfig) -> Result<(), String> {
     let dir = config_dir();
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;

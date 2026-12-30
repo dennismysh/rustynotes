@@ -488,7 +488,7 @@ mod tests {
 
     #[test]
     fn stays_at_the_same_capture() {
-        let capture = |source: &str, line| Capture { time: String::new(), text: String::new(), line, source: source.into() };
+        let capture = |source: &str, line| Capture { time: String::new(), text: String::new(), from_claude: false, line, source: source.into() };
         let all = [capture("a", 0), capture("b", 4), capture("a", 8)];
         assert_eq!(place_of(&all, &capture("a", 6)), Some(2));
         assert_eq!(place_of(&all, &capture("c", 6)), None);

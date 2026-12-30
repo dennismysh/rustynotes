@@ -2,6 +2,8 @@ mod capture;
 mod capture_files;
 #[cfg(target_os = "macos")]
 mod capture_panel;
+mod claude;
+mod claude_setup;
 mod commands;
 mod config;
 mod daily;
@@ -32,6 +34,8 @@ mod updater;
 mod binary_watcher;
 #[cfg(target_os = "macos")]
 mod macos_quit;
+
+pub use claude::{serve as serve_claude, ARGUMENT as FOR_CLAUDE};
 
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
@@ -177,6 +181,10 @@ pub fn run() {
             commands::config::open_settings,
             commands::config::open_shortcuts,
             commands::config::open_capture_settings,
+            commands::config::open_claude_settings,
+            claude_setup::claude_info,
+            claude_setup::allow_claude,
+            claude_setup::connect_claude,
             capture::capture_ready,
             capture::capture_info,
             capture::save_capture,

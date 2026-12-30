@@ -36,6 +36,7 @@ pub fn save_config_cmd(
         let mut config = state.config.lock().unwrap();
         // The window that saves this may have read them a while ago.
         config_data.folders = config.folders.clone();
+        config_data.claude_folders = config.claude_folders.clone();
         config::save_config(&config_data)?;
         *config = config_data.clone();
     }
@@ -122,6 +123,12 @@ pub fn open_shortcuts(app: AppHandle) -> Result<(), String> {
 pub fn open_capture_settings(app: AppHandle) -> Result<(), String> {
     crate::capture::hide(&app);
     open_category(&app, "capture")
+}
+
+/// Open the settings window at what Claude may read.
+#[tauri::command]
+pub fn open_claude_settings(app: AppHandle) -> Result<(), String> {
+    open_category(&app, "claude")
 }
 
 fn open_category(app: &AppHandle, category: &str) -> Result<(), String> {

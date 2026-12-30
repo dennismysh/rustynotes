@@ -11,7 +11,7 @@ use rustynotes_common::inbox::{Capture, Filed, Inbox, Target, Unfiled};
 use rustynotes_common::template::{DailyInfo, Templates};
 use rustynotes_common::{
     Access,
-    AppConfig, CaptureInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskChange, TaskList, StartNote, Version, WriteOutcome,
+    AppConfig, CaptureInfo, ClaudeInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskChange, TaskList, StartNote, Version, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -567,6 +567,36 @@ pub async fn capture_ready(pictures: Vec<String>) -> Result<(), String> {
 
 pub fn hide_capture() {
     run_command("hide_capture");
+}
+
+/// What Claude can reach.
+pub async fn claude_info() -> Result<ClaudeInfo, String> {
+    let val = tauri_invoke_no_args("claude_info").await?;
+    serde_wasm_bindgen::from_value(val).map_err(|e| format!("claude_info deser: {e}"))
+}
+
+/// Let Claude read a folder, or not any more.
+pub async fn allow_claude(folder: &str, on: bool) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        folder: &'a str,
+        on: bool,
+    }
+    tauri_invoke("allow_claude", &Args { folder, on }).await.map(|_| ())
+}
+
+/// Have the Claude app start RustyNotes to reach the notes, or not any more.
+pub async fn connect_claude(on: bool) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args {
+        on: bool,
+    }
+    tauri_invoke("connect_claude", &Args { on }).await.map(|_| ())
+}
+
+/// Open the settings window at what Claude can reach.
+pub async fn open_claude_settings() -> Result<(), String> {
+    tauri_invoke_no_args("open_claude_settings").await.map(|_| ())
 }
 
 /// Open the settings window at quick capture.
