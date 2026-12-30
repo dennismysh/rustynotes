@@ -45,7 +45,8 @@ print(sh('settings get secure default_input_method'),sh('dumpsys package com.goo
 A=PK+'/com.dennis.rustynotes.MainActivity'
 def top(): return (re.findall(r'topResumedActivity=.*? u0 (\S+)',sh('dumpsys activity activities')) or ['none'])[0]
 def other(): sh('am start -W -a android.settings.SETTINGS');time.sleep(2)
-def share(x,typ='text/plain',act='SEND'): print('  ',sh(f"am start -a android.intent.action.{act} -t {typ} {x} -n {A}").strip().split('\n')[-1]);time.sleep(3)
+# Not as root: Android lets root share no files.
+def share(x,typ='text/plain',act='SEND'): print('  ',sh(f"su 2000 am start -a android.intent.action.{act} -t {typ} {x} -n {A}").strip().split('\n')[-1]);time.sleep(3)
 def media(f,mime):
     adb('push',f,'/sdcard/Pictures/');sh(f'content call --uri content://media --method scan_volume --arg external_primary');time.sleep(3)
     o=sh(f"content query --uri content://media/external/images/media --projection _id:_display_name:mime_type");print('  ',o.strip())
@@ -72,12 +73,12 @@ def drop():
     other(); share("--es android.intent.extra.TEXT 'Drop me'"); sh('input keyevent 4'); time.sleep(2); check('back drops and leaves','settings' in top() and 'Drop me' not in cat('Inbox.md'),top())
     sh(f'am start -W -n {A}'); time.sleep(2); check('list after dropping',bool(find('New note')))
 def recents():
-    other(); share("--es android.intent.extra.TEXT 'Only once'"); tap('Save to inbox'); sh(f'am kill {PK}'); time.sleep(1); print('  pid',sh(f'pidof {PK}'))
+    other(); share("--es android.intent.extra.TEXT 'Only once'"); tap('Save to inbox'); sh(f'kill -9 $(pidof {PK})'); time.sleep(1); print('  pid',sh(f'pidof {PK}'))
     sh('input keyevent KEYCODE_APP_SWITCH'); time.sleep(3); shot('07-recents'); w=find('RustyNotes Test'); w and tapxy((w[3][0]+w[3][2])//2,(w[3][1]+w[3][3])//2) ; time.sleep(6); shot('08-from-recents')
     check('not shared again',PK in top() and not find('Save to inbox',pk=PK),top()); 
     if PK not in top(): sh(f'am start -W -n {A}'); time.sleep(4)
 def killed():
-    other(); share("--es android.intent.extra.TEXT 'Survivor'"); sh('input keyevent 3'); time.sleep(1); sh(f'am kill {PK}'); time.sleep(1); print('  pid',sh(f'pidof {PK}')); sh(f'am start -W -n {A}'); time.sleep(6); shot('09-survivor'); check('waits after the app was ended',bool(find('Survivor',pk=PK)))
+    other(); share("--es android.intent.extra.TEXT 'Survivor'"); sh('input keyevent 3'); time.sleep(1); sh(f'kill -9 $(pidof {PK})'); time.sleep(1); print('  pid',sh(f'pidof {PK}')); sh(f'am start -W -n {A}'); time.sleep(6); shot('09-survivor'); check('waits after the app was ended',bool(find('Survivor',pk=PK)))
     tap('Save to inbox'); time.sleep(1); shot('10-stays'); check('stays in the app then',PK in top(),top())
 def sheet():
     sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT hello"); time.sleep(4); shot('11-sheet'); check('in the share sheet',bool(find('RustyNotes Test'))); sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4')
@@ -87,11 +88,16 @@ def inbox():
     time.sleep(1); shot('13-inbox-picture'); tap('Task',exact=True); time.sleep(1); shot('14-filed'); print(sh(f'ls {D}'),repr(cat('Tasks.md'))); check('filed as a task',bool(cat('Tasks.md').startswith('# Tasks')))
     sh('input keyevent 4'); time.sleep(1); check('list after the inbox',bool(find('New note')))
 def rename():
-    tap('Welcome'); time.sleep(2); tap('More',exact=True); tap('Rename',exact=True); time.sleep(1); shot('15-rename'); keys('zz\n'); time.sleep(3); shot('16-renamed'); l=sh(f'ls {D}'); check('renamed','zz.md' in l.lower() and 'Welcome.md' not in l,l)
+    tap('Welcome'); time.sleep(2); tap('More',exact=True); tap('Rename or move',exact=True); time.sleep(1); shot('15-rename'); keys('zz\n'); time.sleep(3); shot('16-renamed'); l=sh(f'ls {D}'); check('renamed','zz.md' in l.lower() and 'Welcome.md' not in l,l)
     tap('Back',exact=True); time.sleep(1); shot('17-list'); check('list has the new name',bool(find('zz.md') or find('Zz.md'))); check('and not the old one','Welcome.md' not in [n[0] for n in nodes()])
 def delete():
     tap('z.md'); time.sleep(2); tap('More',exact=True); tap('Delete',exact=True); time.sleep(1); shot('18-deleted'); l=sh(f'ls {D}'); check('deleted','zz.md' not in l.lower(),l)
     time.sleep(4); check('gone from the list','zz.md' not in [n[0].lower() for n in nodes()])
     tap('More',exact=True); tap('Recently deleted'); time.sleep(1); shot('19-recent'); tap('Put back'); time.sleep(1); l=sh(f'ls {D}'); check('put back','zz.md' in l.lower(),l); sh('input keyevent 4'); time.sleep(1); shot('20-back'); check('in the list again','zz.md' in [n[0].lower() for n in nodes()])
-for f in (install,cold,warm,pictures,drop,recents,killed,sheet,inbox,rename,delete): print('==',f.__name__,flush=True);part(f)
-open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|chromium|AndroidRuntime" | tail -400'))
+def folders():
+    tap('More',exact=True); tap('New folder'); time.sleep(1); keys('trips\n'); time.sleep(2); shot('21-folder'); check('folder made','trips' in sh(f'ls {D}').lower(),sh(f'ls {D}'))
+    n=[x for x in nodes() if x[0].lower()=='more for trips']; check('folder is listed',bool(n)); b=n[0][3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('22-menu'); tap('New note here'); time.sleep(1); shot('23-note'); keys('oslo\n'); time.sleep(3); l=sh(f'ls -R {D}'); check('note in the folder','oslo.md' in sh(f'ls {D}/*rips').lower(),l)
+    sh('input keyevent 4'); time.sleep(1); tap('Back',exact=True); time.sleep(1); shot('24-list'); tap('z.md'); time.sleep(2); tap('More',exact=True); tap('Rename or move'); time.sleep(1); shot('25-move')
+    sh('input keyevent 4'); time.sleep(1); n=[x for x in nodes() if x[1]=='Spinner' or x[0]=='Notes'][-1]; b=n[3]; tapxy((b[0]+b[2])//2,(b[1]+b[3])//2); shot('26-picker'); tap('Notes/',); time.sleep(1); tap('Save',exact=True); time.sleep(2); shot('27-moved'); l=sh(f'ls -R {D}'); check('note moved','zz.md' in sh(f'ls {D}/*rips').lower(),l)
+for f in (install,cold,warm,pictures,drop,recents,killed,sheet,inbox,rename,delete,folders): print('==',f.__name__,flush=True);part(f)
+open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|UriGrant|Uri permission|chromium|AndroidRuntime" | tail -400'))
