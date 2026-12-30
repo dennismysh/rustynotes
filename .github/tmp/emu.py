@@ -92,10 +92,18 @@ def leave():
         sh('input keyevent 4');o=[]
         for _ in range(5): time.sleep(wait);o.append('app' if PK in top() else 'left')
         print('  ',n,o); check(n,o[-1]=='left'); st(); time.sleep(2)
-    def turn(w): sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); sh('settings put system user_rotation 0'); time.sleep(w)
-    for w in (2,6,1,2,6): turn(w); back(f'{w} s after turning')
-    tap('More',exact=True); tap('Tasks'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); turn(2); back('tasks, then 2 s after turning')
-    tap('More',exact=True); tap('Tasks'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); turn(6); back('tasks, then 6 s after turning')
-    print(sh('logcat -d | grep -iE "moveTaskToBack|OnBackInvoked|WindowOnBack|CoreBackPreview" | tail -40'))
+    def tolist():
+        for n in range(4):
+            if find('New note'): print('   list after',n,'backs'); return
+            sh('input keyevent 4');time.sleep(1.5)
+    def edit(): tap('Welcome'); time.sleep(1); tap('Tick this'); time.sleep(2); keys('zq')
+    back('fresh')
+    edit(); tolist(); back('B typed, back')
+    edit(); sh('input keyevent 3'); time.sleep(2); st(); time.sleep(3); tolist(); back('A typed, home, again')
+    edit(); sh('input keyevent 3'); time.sleep(2); st(); time.sleep(3); tolist(); tap('More',exact=True); tap('Tasks'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); back('A2 and tasks')
+    sh('cmd uimode night yes'); time.sleep(3); back('C dark')
+    tap('Welcome'); time.sleep(1); tap('More',exact=True); tap('Markdown source'); time.sleep(1); sh('input tap 500 900'); time.sleep(2); keys('ab'); tap('More',exact=True); tap('Copy as Markdown'); tolist(); back('D source and copy')
+    tap('Welcome'); time.sleep(1); tolist(); shot('E'); back('E source, not touched')
+    print(sh('logcat -d | grep -iE "moveTaskToBack|am_kill|Start proc.*rustynotes" | tail -40'))
 for f in ((install,leave) if os.path.exists('.github/tmp/leave') else (install,welcome,new,typing,restart,dark,quick_leave,settings)): print('==',f.__name__,flush=True);part(f)
 open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|chromium|AndroidRuntime" | tail -400'))
