@@ -13,7 +13,7 @@ use crate::commands::config::ConfigState;
 use crate::commands::fs::tell_other_windows;
 use crate::fs_ops::FsError;
 use crate::markdown_parser::with_images_at;
-use crate::{capture, capture_files, daily, history, images};
+use crate::{capture_files, capture_note, daily, history, images};
 
 const TASKS_NAME: &str = "Tasks.md";
 /// If that is the inbox itself.
@@ -33,8 +33,8 @@ pub fn tasks_note(config: &AppConfig, inbox: &Path) -> Option<PathBuf> {
     let open = config.open_folders();
     let shown = open.iter().filter(|folder| !folder.hidden).map(|folder| Path::new(&folder.path));
     let folder = shown.chain(inbox.parent()).find(|folder| folder.is_dir())?;
-    let note = capture::note_named(folder, TASKS_NAME);
-    Some(if is_same(&note, inbox) { capture::note_named(folder, OTHER_TASKS_NAME) } else { note })
+    let note = capture_note::note_named(folder, TASKS_NAME);
+    Some(if is_same(&note, inbox) { capture_note::note_named(folder, OTHER_TASKS_NAME) } else { note })
 }
 
 fn is_same(one: &Path, other: &Path) -> bool {
@@ -145,7 +145,7 @@ pub struct Place {
 impl Place {
     /// `None` if it is to be deleted.
     pub fn new(to: &Target, config: &AppConfig) -> Result<Option<Self>, String> {
-        let inbox = capture::note(config);
+        let inbox = capture_note::note(config);
         let (path, is_task, start) = match to {
             Target::Note(path) => (PathBuf::from(path), false, None),
             Target::New(path) => (PathBuf::from(path), false, Some(String::new())),
@@ -233,7 +233,7 @@ fn unfile(filed: &Filed) -> Result<Unfiled, String> {
 
 #[tauri::command(async)]
 pub fn read_inbox(app: AppHandle) -> Inbox {
-    let Some(path) = capture::note(&config(&app)) else { return Inbox::default() };
+    let Some(path) = capture_note::note(&config(&app)) else { return Inbox::default() };
     // There is none until something was captured.
     let captures = fs::read_to_string(&path).map(|note| inbox::captures(&note)).unwrap_or_default();
     Inbox { path: Some(path.display().to_string()), captures }

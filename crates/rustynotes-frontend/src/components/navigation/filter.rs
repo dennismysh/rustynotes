@@ -90,7 +90,7 @@ pub fn FilterBox(
                 <input
                     id=FILTER_INPUT_ID
                     type="text"
-                    placeholder="Search notes and commands"
+                    placeholder=if crate::phone::is_phone() { "Search notes" } else { "Search notes and commands" }
                     aria-label="Search notes and commands"
                     aria-activedescendant=move || cursor.with(|c| c.as_deref().map(row_id))
                     autocomplete="off"

@@ -1,7 +1,8 @@
 use std::path::Path;
 
-use arboard::Clipboard;
+use tauri::AppHandle;
 
+use crate::clipboard::{set_formatted, set_text};
 use crate::export::{docx, html};
 use crate::export::links::{self, Copied, Picked, Sizes};
 use crate::markdown_parser;
@@ -36,28 +37,22 @@ pub fn export_word(
     Ok(document.missing)
 }
 
-fn set_text(text: &str) -> Result<(), String> {
-    Clipboard::new().and_then(|mut clipboard| clipboard.set_text(text)).map_err(|e| e.to_string())
-}
-
-// The web view only lets a page write to the clipboard right after a click or
-// a key, and the menu bar is neither, so these do it from here.
-
 #[tauri::command(async)]
-pub fn copy_markdown(markdown: String) -> Result<Copied, String> {
-    set_text(&markdown)?;
+pub fn copy_markdown(app: AppHandle, markdown: String) -> Result<Copied, String> {
+    set_text(&app, &markdown)?;
     Ok(Copied::new(&markdown, Vec::new(), markdown_parser::references(&markdown).images))
 }
 
 /// Copy the note and the notes in `folders` that it links to.
 #[tauri::command(async)]
 pub fn copy_with_linked_notes(
+    app: AppHandle,
     markdown: String,
     note_path: Option<String>,
     folders: Vec<String>,
 ) -> Result<Copied, String> {
     let (text, copied) = links::with_linked_notes(&markdown, note_path.as_deref().map(Path::new), &folders);
-    set_text(&text)?;
+    set_text(&app, &text)?;
     Ok(copied)
 }
 
@@ -69,10 +64,10 @@ pub fn context_sizes(notes: Vec<Picked>, folders: Vec<String>) -> Sizes {
 /// Copy the notes in the context tray. If none can be read, the clipboard stays
 /// as it is.
 #[tauri::command(async)]
-pub fn copy_context(notes: Vec<Picked>, folders: Vec<String>) -> Result<Copied, String> {
+pub fn copy_context(app: AppHandle, notes: Vec<Picked>, folders: Vec<String>) -> Result<Copied, String> {
     let (text, copied, _) = links::together(&notes, &folders);
     if !copied.notes.is_empty() {
-        set_text(&text)?;
+        set_text(&app, &text)?;
     }
     Ok(copied)
 }
@@ -86,18 +81,19 @@ pub fn context_links(notes: Vec<Picked>, folders: Vec<String>) -> Vec<String> {
 
 /// Copy as formatted text, with the markdown for apps that take only text.
 #[tauri::command(async)]
-pub fn copy_formatted(markdown: String, note_path: Option<String>) -> Result<(), String> {
+pub fn copy_formatted(app: AppHandle, markdown: String, note_path: Option<String>) -> Result<(), String> {
     let html = html::formatted(&markdown, note_path.as_deref().map(Path::new));
-    Clipboard::new().and_then(|mut clipboard| clipboard.set_html(html, Some(markdown))).map_err(|e| e.to_string())
+    set_formatted(&app, html, markdown)
 }
 
 #[tauri::command(async)]
-pub fn copy_text(text: String) -> Result<(), String> {
-    set_text(&text)
+pub fn copy_text(app: AppHandle, text: String) -> Result<(), String> {
+    set_text(&app, &text)
 }
 
 /// Print what the window shows on paper, which `@media print` in `base.css`
 /// decides. The note's title becomes the name of a saved PDF.
+#[cfg(desktop)]
 #[tauri::command]
 pub fn print_window(window: tauri::WebviewWindow, markdown: String, note_path: Option<String>) -> Result<(), String> {
     crate::print::print(&window, html::title(&markdown, note_path.as_deref().map(Path::new))).map_err(|e| e.to_string())

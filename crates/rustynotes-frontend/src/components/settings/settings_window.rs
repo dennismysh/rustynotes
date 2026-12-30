@@ -11,11 +11,12 @@ use crate::components::settings::categories::{
 };
 use crate::components::settings::settings_sidebar::{SettingsCategory, SettingsSidebar};
 use crate::components::titlebar::TitleBar;
+use crate::phone::is_phone;
 use crate::tauri_ipc;
 use crate::theme::apply_config;
 
 fn categories() -> Vec<SettingsCategory> {
-    vec![
+    let mut all = vec![
         SettingsCategory { id: "appearance", label: "Appearance", icon: IconName::Palette },
         SettingsCategory { id: "editor",     label: "Editor",     icon: IconName::Pencil },
         SettingsCategory { id: "saving",     label: "Saving",     icon: IconName::Save },
@@ -26,7 +27,12 @@ fn categories() -> Vec<SettingsCategory> {
         // is hidden until the preview actually reads those toggles.
         SettingsCategory { id: "advanced",   label: "Advanced",   icon: IconName::Sliders },
         SettingsCategory { id: "updates",    label: "Updates",    icon: IconName::Refresh },
-    ]
+    ];
+    if is_phone() {
+        // It has no keyboard to speak of, and its updates come as a new app.
+        all.retain(|category| !matches!(category.id, "capture" | "shortcuts" | "updates"));
+    }
+    all
 }
 
 #[component]
@@ -66,14 +72,14 @@ pub fn SettingsWindow() -> impl IntoView {
 
     view! {
         <div class="settings-window">
-            <TitleBar />
+            {(!is_phone()).then(|| view! { <TitleBar /> })}
             <div class="settings-body">
             <SettingsSidebar
                 categories=categories()
                 active_id=active_id_signal
                 on_select=move |id: String| active_category.set(id)
             />
-            <Resizer pane=Pane::Categories />
+            {(!is_phone()).then(|| view! { <Resizer pane=Pane::Categories /> })}
             <main class="settings-detail">
                 {move || match active_category.get().as_str() {
                     "editor"   => view! { <EditorSettings /> }.into_any(),

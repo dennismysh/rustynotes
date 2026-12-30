@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::{context_tray, daily, folders, history, inbox, review, tasks};
+use crate::{context_tray, daily, folders, history, inbox, phone, review, tasks};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::tabs::{Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
@@ -135,7 +135,7 @@ pub fn reload_disk_version(state: &AppState) {
 
 /// Whether auto-save may write right now. It never opens dialogs, and it
 /// waits while the user is deciding what to do with their edits.
-fn can_auto_save(state: &AppState) -> bool {
+pub fn can_auto_save(state: &AppState) -> bool {
     state.is_dirty.get_untracked()
         && state.active_file_path.get_untracked().is_some()
         && !state.save_in_flight.get_untracked()
@@ -491,6 +491,7 @@ pub fn open_at(state: &AppState, place: Place) {
 /// `guard` for opening another file. One that has a tab is shown there, and a
 /// click with Cmd opens a new tab. Nothing happens if it is already open.
 pub fn guard_file_switch(state: &AppState, path: String) {
+    phone::show_note(state);
     state.place.set(None);
     state.ready_to_type.set(None);
     inbox::close(state);

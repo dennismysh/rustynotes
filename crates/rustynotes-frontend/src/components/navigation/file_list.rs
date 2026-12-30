@@ -17,6 +17,8 @@ use crate::state::{use_app_state, AppState};
 
 /// The height of `.tree-item` in base.css, in pixels.
 const ROW_HEIGHT: usize = 26;
+/// The same in phone.css, for fingers.
+const PHONE_ROW_HEIGHT: usize = 48;
 /// Rows drawn above and below the ones in view.
 const SPARE_ROWS: usize = 8;
 
@@ -117,15 +119,16 @@ pub fn FileList(
     item_role: &'static str,
     activate: Callback<Row>,
 ) -> impl IntoView {
+    let row_height = if crate::phone::is_phone() { PHONE_ROW_HEIGHT } else { ROW_HEIGHT };
     let state = use_app_state();
     let current = Memo::new(move |_| state.current_note());
     let scroller: NodeRef<Div> = NodeRef::new();
     let top_row = RwSignal::new(0usize);
 
     // No list is taller than the window.
-    let window_rows = || {
+    let window_rows = move || {
         let height = web_sys::window().and_then(|w| w.inner_height().ok()?.as_f64());
-        height.unwrap_or(0.0) as usize / ROW_HEIGHT + 1
+        height.unwrap_or(0.0) as usize / row_height + 1
     };
     let rows_in_window = RwSignal::new(window_rows());
     let on_resize =
@@ -152,8 +155,8 @@ pub fn FileList(
             let (Some(index), Some(list)) = (index, scroller.try_get_untracked().flatten()) else {
                 return;
             };
-            let top = (index * ROW_HEIGHT) as i32;
-            let bottom = top + ROW_HEIGHT as i32;
+            let top = (index * row_height) as i32;
+            let bottom = top + row_height as i32;
             if top < list.scroll_top() {
                 list.set_scroll_top(top);
             } else if bottom > list.scroll_top() + list.client_height() {
@@ -231,17 +234,17 @@ pub fn FileList(
             node_ref=scroller
             on:scroll=move |_| {
                 if let Some(list) = scroller.get_untracked() {
-                    let top = list.scroll_top().max(0) as usize / ROW_HEIGHT;
+                    let top = list.scroll_top().max(0) as usize / row_height;
                     if top != top_row.get_untracked() {
                         top_row.set(top);
                     }
                 }
             }
         >
-            <div role="presentation" style:height=move || format!("{}px", rows.with(Vec::len) * ROW_HEIGHT)>
+            <div role="presentation" style:height=move || format!("{}px", rows.with(Vec::len) * row_height)>
                 <div
                     role="presentation"
-                    style:transform=move || format!("translateY({}px)", first_drawn.get() * ROW_HEIGHT)
+                    style:transform=move || format!("translateY({}px)", first_drawn.get() * row_height)
                 >
                     <For each=drawn key=|row| row.clone() children=draw_row />
                 </div>

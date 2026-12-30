@@ -57,3 +57,30 @@ jobs:
 
       - name: Run Rust tests
         run: cargo test --locked --no-fail-fast -p rustynotes -p rustynotes-common
+
+  # The backend leaves out what only a Mac has. This catches a forgotten case,
+  # without the long build of the whole app in android.yml.
+  android:
+    name: Backend (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      # Some of what the app uses is in C, so it needs Android's compiler.
+      - name: Check the app compiles
+        run: |
+          tools="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$tools/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$tools/llvm-ar"
+          mkdir -p dist
+          cargo check --locked -p rustynotes --target aarch64-linux-android

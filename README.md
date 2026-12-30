@@ -143,6 +143,17 @@ cargo tauri build
 
 The production build is written to `target/release/bundle/`.
 
+### Android
+
+An early version runs on Android 7 and later. It keeps its notes in a folder of its own on the phone and doesn't sync them. With the Android SDK and NDK installed, and `NDK_HOME` pointing at the NDK:
+
+```bash
+rustup target add aarch64-linux-android
+cargo tauri android build --apk --target aarch64
+```
+
+Without a key of your own in `src-tauri/gen/android/key.properties`, the app is signed with a test key and installs as "RustyNotes Test".
+
 The editors and frontend can be tested on any system. The backend tests run on a Mac:
 
 ```bash

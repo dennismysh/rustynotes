@@ -1,4 +1,6 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(desktop)]
+use std::path::PathBuf;
 
 /// Push `path` to the front of `list`, dedup by equality, cap at `cap`
 /// entries. Returns true if the list changed.
@@ -22,124 +24,21 @@ pub fn prune_missing(list: &mut Vec<String>) -> bool {
     list.len() != before
 }
 
+#[cfg(desktop)]
 /// Canonicalize (resolve symlinks + make absolute). Falls back to the
 /// input if the path doesn't exist or can't be canonicalized.
 pub fn canonicalize_or_same(path: &str) -> PathBuf {
     std::fs::canonicalize(path).unwrap_or_else(|_| PathBuf::from(path))
 }
 
-use std::collections::HashMap;
-use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-
-use crate::window_frame::{self, SLIM_BAR_HEIGHT, TOOLBAR_HEIGHT};
-use rustynotes_common::folders;
-use uuid::Uuid;
+use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder};
 
 use crate::commands::config::ConfigState;
-use crate::config as config_io;
+
+#[cfg(desktop)]
+pub use files::*;
 
 pub const RECENT_CAP: usize = 10;
-
-pub struct FileWindows {
-    map: Mutex<HashMap<PathBuf, String>>,
-}
-
-impl FileWindows {
-    pub fn new() -> Self {
-        Self {
-            map: Mutex::new(HashMap::new()),
-        }
-    }
-
-    pub fn get(&self, path: &Path) -> Option<String> {
-        self.map.lock().unwrap().get(path).cloned()
-    }
-
-    pub fn insert(&self, path: PathBuf, label: String) {
-        self.map.lock().unwrap().insert(path, label);
-    }
-
-    pub fn remove_by_label(&self, label: &str) {
-        self.map.lock().unwrap().retain(|_, v| v != label);
-    }
-}
-
-pub fn open_file_in_new_window_inner(
-    app: &AppHandle,
-    path: String,
-    file_windows: &FileWindows,
-    config_state: &ConfigState,
-) -> Result<(), String> {
-    let canonical = canonicalize_or_same(&path);
-
-    if !canonical.exists() {
-        return Err(format!("File not found: {}", canonical.display()));
-    }
-    std::fs::read_to_string(&canonical)
-        .map_err(|e| format!("Cannot read file as UTF-8: {e}"))?;
-
-    if let Some(label) = file_windows.get(&canonical) {
-        if let Some(window) = app.get_webview_window(&label) {
-            let _ = window.set_focus();
-            return Ok(());
-        }
-        file_windows.remove_by_label(&label);
-    }
-
-    let canonical_lossy = canonical.to_string_lossy();
-    let encoded = urlencoding::encode(&canonical_lossy);
-    let url = format!("/file?path={encoded}");
-    let label = format!("file-{}", Uuid::new_v4().simple());
-
-    let canonical_str = canonical.to_string_lossy().into_owned();
-    let filename = canonical
-        .file_name()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "Untitled".to_string());
-
-    let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
-        .title(&filename)
-        .inner_size(800.0, 650.0)
-        .min_inner_size(400.0, 300.0);
-    let window = window_frame::build(builder.visible(false), SLIM_BAR_HEIGHT)
-        .map_err(|e| e.to_string())?;
-
-    crate::attach_drop_handler(&window);
-    {
-        let app_for_events = app.clone();
-        let label_for_events = label.clone();
-        window.on_window_event(move |event| {
-            match event {
-                tauri::WindowEvent::Destroyed => {
-                    let fw = app_for_events.state::<FileWindows>();
-                    fw.remove_by_label(&label_for_events);
-                }
-                _ => {}
-            }
-        });
-    }
-
-    file_windows.insert(canonical, label);
-
-    let mut config = config_state.config.lock().unwrap();
-    if push_recent(&mut config.recent_files, canonical_str, RECENT_CAP) {
-        config_io::save_config(&config).map_err(|e| e.to_string())?;
-        let _ = app.emit("config-changed", config.clone());
-    }
-
-    Ok(())
-}
-
-#[tauri::command]
-pub fn open_file_in_new_window(
-    app: AppHandle,
-    path: String,
-    file_windows: tauri::State<FileWindows>,
-    config_state: tauri::State<ConfigState>,
-) -> Result<(), String> {
-    open_file_in_new_window_inner(&app, path, &file_windows, &config_state)
-}
 
 /// Create the main window, as described in `tauri.conf.json`. The page shows it
 /// once its theme is ready.
@@ -153,63 +52,181 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .expect("tauri.conf.json describes the main window");
     let start = crate::remembered::start_script(&app.state::<ConfigState>().config.lock().unwrap());
     let builder = WebviewWindowBuilder::from_config(app, config)?.initialization_script(start);
-    window_frame::build(crate::full_screen::place(app, "main", builder), TOOLBAR_HEIGHT)
+    #[cfg(desktop)]
+    return crate::window_frame::build(crate::full_screen::place(app, "main", builder), crate::window_frame::TOOLBAR_HEIGHT);
+    #[cfg(mobile)]
+    builder.build()
 }
 
-#[tauri::command]
-pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String> {
-    let canonical = canonicalize_or_same(&path);
-    let parent = canonical
-        .parent()
-        .ok_or_else(|| "File has no parent directory".to_string())?
-        .to_string_lossy()
-        .into_owned();
-    let filename = canonical
-        .file_name()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
+/// Windows that show a single file, and opening files from elsewhere.
+#[cfg(desktop)]
+mod files {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
 
-    if let Some(main) = app.get_webview_window("main") {
-        let _ = main.set_focus();
-        let _ = app.emit(
-            "open-folder-with-file",
-            serde_json::json!({ "folder": parent, "file": filename }),
-        );
-        return Ok(());
+    use rustynotes_common::folders;
+    use tauri::{Emitter, WebviewUrl};
+    use uuid::Uuid;
+
+    use super::*;
+    use crate::config as config_io;
+    use crate::window_frame::{self, SLIM_BAR_HEIGHT};
+
+    pub struct FileWindows {
+        map: Mutex<HashMap<PathBuf, String>>,
     }
 
-    // No main window: create one, which opens with the last folders and note.
-    {
-        let config_state = app.state::<ConfigState>();
-        let mut config = config_state.config.lock().unwrap();
-        config.folders = folders::open_for_note(&config.open_folders(), &parent);
-        push_recent(&mut config.recent_folders, parent, RECENT_CAP);
-        let _ = config_io::save_config(&config);
-    }
-    crate::remembered::open_note_next(canonical.to_string_lossy().into_owned());
-    create_main_window(&app).map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
-#[tauri::command]
-pub fn open_file_dialog(app: AppHandle) -> Result<(), String> {
-    use tauri_plugin_dialog::DialogExt;
-
-    let app_clone = app.clone();
-    app.dialog()
-        .file()
-        .add_filter("Markdown", &["md", "markdown"])
-        .pick_file(move |file| {
-            if let Some(path) = file {
-                let path_str = path.to_string();
-                let fw = app_clone.state::<FileWindows>();
-                let cs = app_clone.state::<ConfigState>();
-                let _ = open_file_in_new_window_inner(&app_clone, path_str, &fw, &cs);
+    impl FileWindows {
+        pub fn new() -> Self {
+            Self {
+                map: Mutex::new(HashMap::new()),
             }
-        });
+        }
 
-    Ok(())
+        pub fn get(&self, path: &Path) -> Option<String> {
+            self.map.lock().unwrap().get(path).cloned()
+        }
+
+        pub fn insert(&self, path: PathBuf, label: String) {
+            self.map.lock().unwrap().insert(path, label);
+        }
+
+        pub fn remove_by_label(&self, label: &str) {
+            self.map.lock().unwrap().retain(|_, v| v != label);
+        }
+    }
+
+    pub fn open_file_in_new_window_inner(
+        app: &AppHandle,
+        path: String,
+        file_windows: &FileWindows,
+        config_state: &ConfigState,
+    ) -> Result<(), String> {
+        let canonical = canonicalize_or_same(&path);
+
+        if !canonical.exists() {
+            return Err(format!("File not found: {}", canonical.display()));
+        }
+        std::fs::read_to_string(&canonical)
+            .map_err(|e| format!("Cannot read file as UTF-8: {e}"))?;
+
+        if let Some(label) = file_windows.get(&canonical) {
+            if let Some(window) = app.get_webview_window(&label) {
+                let _ = window.set_focus();
+                return Ok(());
+            }
+            file_windows.remove_by_label(&label);
+        }
+
+        let canonical_lossy = canonical.to_string_lossy();
+        let encoded = urlencoding::encode(&canonical_lossy);
+        let url = format!("/file?path={encoded}");
+        let label = format!("file-{}", Uuid::new_v4().simple());
+
+        let canonical_str = canonical.to_string_lossy().into_owned();
+        let filename = canonical
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "Untitled".to_string());
+
+        let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
+            .title(&filename)
+            .inner_size(800.0, 650.0)
+            .min_inner_size(400.0, 300.0);
+        let window = window_frame::build(builder.visible(false), SLIM_BAR_HEIGHT)
+            .map_err(|e| e.to_string())?;
+
+        crate::attach_drop_handler(&window);
+        {
+            let app_for_events = app.clone();
+            let label_for_events = label.clone();
+            window.on_window_event(move |event| {
+                match event {
+                    tauri::WindowEvent::Destroyed => {
+                        let fw = app_for_events.state::<FileWindows>();
+                        fw.remove_by_label(&label_for_events);
+                    }
+                    _ => {}
+                }
+            });
+        }
+
+        file_windows.insert(canonical, label);
+
+        let mut config = config_state.config.lock().unwrap();
+        if push_recent(&mut config.recent_files, canonical_str, RECENT_CAP) {
+            config_io::save_config(&config).map_err(|e| e.to_string())?;
+            let _ = app.emit("config-changed", config.clone());
+        }
+
+        Ok(())
+    }
+
+    #[tauri::command]
+    pub fn open_file_in_new_window(
+        app: AppHandle,
+        path: String,
+        file_windows: tauri::State<FileWindows>,
+        config_state: tauri::State<ConfigState>,
+    ) -> Result<(), String> {
+        open_file_in_new_window_inner(&app, path, &file_windows, &config_state)
+    }
+
+    #[tauri::command]
+    pub fn open_folder_in_window(app: AppHandle, path: String) -> Result<(), String> {
+        let canonical = canonicalize_or_same(&path);
+        let parent = canonical
+            .parent()
+            .ok_or_else(|| "File has no parent directory".to_string())?
+            .to_string_lossy()
+            .into_owned();
+        let filename = canonical
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+
+        if let Some(main) = app.get_webview_window("main") {
+            let _ = main.set_focus();
+            let _ = app.emit(
+                "open-folder-with-file",
+                serde_json::json!({ "folder": parent, "file": filename }),
+            );
+            return Ok(());
+        }
+
+        // No main window: create one, which opens with the last folders and note.
+        {
+            let config_state = app.state::<ConfigState>();
+            let mut config = config_state.config.lock().unwrap();
+            config.folders = folders::open_for_note(&config.open_folders(), &parent);
+            push_recent(&mut config.recent_folders, parent, RECENT_CAP);
+            let _ = config_io::save_config(&config);
+        }
+        crate::remembered::open_note_next(canonical.to_string_lossy().into_owned());
+        create_main_window(&app).map_err(|e| e.to_string())?;
+
+        Ok(())
+    }
+
+    #[tauri::command]
+    pub fn open_file_dialog(app: AppHandle) -> Result<(), String> {
+        use tauri_plugin_dialog::DialogExt;
+
+        let app_clone = app.clone();
+        app.dialog()
+            .file()
+            .add_filter("Markdown", &["md", "markdown"])
+            .pick_file(move |file| {
+                if let Some(path) = file {
+                    let path_str = path.to_string();
+                    let fw = app_clone.state::<FileWindows>();
+                    let cs = app_clone.state::<ConfigState>();
+                    let _ = open_file_in_new_window_inner(&app_clone, path_str, &fw, &cs);
+                }
+            });
+
+        Ok(())
+    }
 }
 
 #[cfg(test)]

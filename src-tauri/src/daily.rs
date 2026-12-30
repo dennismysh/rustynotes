@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::commands::config::ConfigState;
 use crate::markdown_parser::with_images_at;
-use crate::{capture, fs_ops, history, images};
+use crate::{capture_note, fs_ops, history, images};
 
 const DAILY_NAME: &str = "Daily";
 const TEMPLATES_NAME: &str = "Templates";
@@ -27,7 +27,7 @@ fn folder(config: &AppConfig, chosen: &str, name: &str) -> Option<PathBuf> {
     if !chosen.is_empty() {
         return Some(PathBuf::from(chosen));
     }
-    Some(capture::note_named(&capture::home(config)?, name))
+    Some(capture_note::note_named(&capture_note::home(config)?, name))
 }
 
 fn daily_folder(config: &AppConfig) -> Option<PathBuf> {
@@ -61,7 +61,7 @@ fn moment(time: &str) -> Result<Moment, String> {
 /// The daily note of `time`, which is as in `2026-12-29 15:06`.
 pub fn path(config: &AppConfig, time: &str) -> Result<PathBuf, String> {
     let folder = daily_folder(config).ok_or("Open a folder for your notes first")?;
-    Ok(capture::note_named(&folder, &format!("{}.md", moment(time)?.date())))
+    Ok(capture_note::note_named(&folder, &format!("{}.md", moment(time)?.date())))
 }
 
 /// The same, once there is a folder for it, and what it starts with if it isn't
@@ -72,7 +72,7 @@ pub fn prepare(config: &AppConfig, time: &str) -> Result<(PathBuf, Option<String
         return Ok((path, None));
     }
     make_folder(path.parent().unwrap_or(Path::new("")), !config.daily_folder.is_empty())?;
-    let own = templates_folder(config).map(|folder| capture::note_named(&folder, DAILY_TEMPLATE));
+    let own = templates_folder(config).map(|folder| capture_note::note_named(&folder, DAILY_TEMPLATE));
     let start = match own.filter(|template| template.is_file()) {
         Some(template) => filled(&template, Some(&path), moment(time)?)?,
         None => template::fill(template::DAILY, &title(&path), moment(time)?),
@@ -129,7 +129,7 @@ fn own_template(config: &AppConfig, is_daily: bool) -> Result<PathBuf, String> {
     let folder = templates_folder(config).ok_or("Open a folder for your notes first")?;
     make_folder(&folder, !config.templates_folder.is_empty())?;
     let (name, content) = if is_daily { (DAILY_TEMPLATE, template::DAILY) } else { (EXAMPLE_NAME, template::EXAMPLE) };
-    let path = capture::note_named(&folder, name);
+    let path = capture_note::note_named(&folder, name);
     create(&path, content)?;
     Ok(path)
 }
@@ -150,7 +150,7 @@ pub fn open_daily_note(app: AppHandle, time: String) -> Result<String, String> {
 pub fn daily_info(app: AppHandle) -> DailyInfo {
     let config = config(&app);
     let templates = templates_folder(&config);
-    let template = templates.as_ref().map(|folder| capture::note_named(folder, DAILY_TEMPLATE)).filter(|path| path.is_file());
+    let template = templates.as_ref().map(|folder| capture_note::note_named(folder, DAILY_TEMPLATE)).filter(|path| path.is_file());
     DailyInfo { folder: daily_folder(&config).map(text), templates: templates.map(text), template: template.map(text) }
 }
 

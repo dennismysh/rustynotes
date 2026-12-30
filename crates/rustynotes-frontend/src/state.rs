@@ -8,7 +8,7 @@ use rustynotes_rich::outline::Heading;
 use crate::changes::Known;
 use crate::components::navigation::panel;
 use crate::components::note_panel::{self, Side};
-use crate::{history, inbox};
+use crate::{history, inbox, phone};
 use crate::review::Session;
 use crate::shortcuts::Press;
 use crate::tabs::Tabs;
@@ -166,6 +166,8 @@ pub struct AppState {
     pub history: RwSignal<Option<history::Session>>,
     /// Shown in place of the editor. Open it with `inbox::toggle`.
     pub inbox: inbox::State,
+    /// Which of these a phone shows. Change it with `phone::go`.
+    pub phone: phone::Phone,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
     /// The editor on screen. Preview has none.
@@ -216,6 +218,7 @@ impl AppState {
             review: RwSignal::new(None),
             history: RwSignal::new(None),
             inbox: inbox::State::new(),
+            phone: phone::Phone::new(),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
             editor: StoredValue::new_local(None),

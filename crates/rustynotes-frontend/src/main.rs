@@ -12,6 +12,7 @@ mod folders;
 mod history;
 mod inbox;
 mod note_links;
+mod phone;
 mod review;
 mod save;
 mod shortcuts;

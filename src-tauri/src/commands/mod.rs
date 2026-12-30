@@ -3,6 +3,7 @@ pub mod export;
 pub mod fs;
 pub mod markdown;
 pub mod unsaved;
+#[cfg(desktop)]
 pub mod update;
 pub mod window_mgmt;
 
