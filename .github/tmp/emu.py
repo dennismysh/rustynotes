@@ -78,5 +78,19 @@ def settings():
     tap('More',exact=True); tap('Tasks'); time.sleep(1); shot('17-tasks'); sh('input keyevent 4'); time.sleep(1)
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('18-landscape'); sh('settings put system user_rotation 0'); time.sleep(2)
     sh('input keyevent 4'); time.sleep(1); check('back leaves the app from the list',PK not in sh('dumpsys activity activities | grep -m1 topResumed'),sh('dumpsys activity activities | grep -m1 topResumed')); shot('19-home')
-for f in (install,welcome,new,typing,restart,dark,quick_leave,settings): print('==',f.__name__,flush=True);part(f)
+def top(): return (re.findall(r'topResumedActivity=.*? u0 (\S+)',sh('dumpsys activity activities')) or ['none'])[0]
+def leave():
+    st=lambda: sh(f'am start -W -n {PK}/com.dennis.rustynotes.MainActivity')
+    def back(n,wait=1):
+        sh('input keyevent 4');o=[]
+        for _ in range(5): time.sleep(wait);o.append('app' if PK in top() else 'left')
+        print('  ',n,o); check(n,o[-1]=='left'); st(); time.sleep(2)
+    back('from the list')
+    back('from the list again')
+    tap('Welcome'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); back('after a note')
+    tap('More',exact=True); tap('Settings'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); back('after settings')
+    tap('More',exact=True); tap('Tasks'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); back('after tasks')
+    sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); sh('settings put system user_rotation 0'); time.sleep(3); back('after turning')
+    print(sh('logcat -d | grep -iE "moveTaskToBack|OnBackInvoked|WindowOnBack|CoreBackPreview" | tail -40'))
+for f in ((install,leave) if os.path.exists('.github/tmp/leave') else (install,welcome,new,typing,restart,dark,quick_leave,settings)): print('==',f.__name__,flush=True);part(f)
 open('out/log.txt','w').write(sh('logcat -d -v brief | grep -iE "rustynotes|RustStdout|chromium|AndroidRuntime" | tail -400'))
