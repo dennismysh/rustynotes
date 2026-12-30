@@ -24,7 +24,7 @@ use serde_json::{json, Map, Value};
 
 use crate::markdown_parser::MarkdownParser;
 use crate::search::Query;
-use crate::{capture, config, fs_ops};
+use crate::{capture_note, config, fs_ops};
 
 pub const ARGUMENT: &str = "--mcp";
 
@@ -394,7 +394,7 @@ fn add_to_inbox(config: &AppConfig, input: Input, time: &str) -> Result<String, 
     if text.len() > MAX_ADDED {
         return Err(format!("This is too long. Keep it under {MAX_ADDED} characters"));
     }
-    let path = capture::note(config).ok_or("There is no inbox yet. The person has to open a folder in RustyNotes first")?;
+    let path = capture_note::note(config).ok_or("There is no inbox yet. The person has to open a folder in RustyNotes first")?;
     let entry = inbox::from_claude(text, time);
     // Showing a picture from the web tells its server what the address says, and
     // that could be something from a note. The picture can also come together
@@ -403,7 +403,7 @@ fn add_to_inbox(config: &AppConfig, input: Input, time: &str) -> Result<String, 
     if pictures(&entry) > 0 || pictures(&rustynotes_common::append_entry(&now, &entry)) > pictures(&now) {
         return Err("Pictures can't be added. Use a link instead".into());
     }
-    capture::add(&path, &entry, ChangedBy::Elsewhere)?;
+    capture_note::add(&path, &entry, ChangedBy::Elsewhere)?;
     Ok("Added to the inbox. The person can file it in RustyNotes.".into())
 }
 

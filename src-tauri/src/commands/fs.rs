@@ -42,6 +42,30 @@ pub fn write_file(
     Ok(outcome)
 }
 
+/// Make a note called `name` in `folder`. A blank name becomes one that isn't
+/// taken yet. Returns its path.
+#[tauri::command(async)]
+pub fn new_note(folder: String, name: String) -> Result<String, String> {
+    let name = name.trim().trim_end_matches(".md").trim();
+    if name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) {
+        return Err("A name can't start with a dot, or have / \\ or : in it".into());
+    }
+    let names: Vec<String> = match name {
+        "" => std::iter::once("Untitled".to_owned()).chain((2..1000).map(|n| format!("Untitled {n}"))).collect(),
+        name => vec![name.to_owned()],
+    };
+    for title in names {
+        let path = Path::new(&folder).join(format!("{title}.md"));
+        let content = if name.is_empty() { String::new() } else { format!("# {title}\n\n") };
+        match history::create(&path, &content) {
+            Ok(()) => return Ok(path.to_string_lossy().into_owned()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(format!("Could not make {title}: {e}")),
+        }
+    }
+    Err(format!("There is a note called {name} there already"))
+}
+
 /// Or they would take it for a change by another program.
 pub fn tell_other_windows(window: &tauri::WebviewWindow, path: &str, content: &str) {
     for label in window.webview_windows().into_keys().filter(|label| label != window.label()) {
@@ -162,4 +186,25 @@ pub fn search_notes(
 ) -> SearchResults {
     let open = open_path.as_deref().map(Path::new).zip(open_note.as_deref());
     search::search(&folders, &query, open)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_note_never_replaces_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let new = |name: &str| new_note(dir.path().to_str().unwrap().into(), name.into());
+        let read = |name: &str| std::fs::read_to_string(dir.path().join(name)).unwrap();
+        new(" Trip.md ").unwrap();
+        assert_eq!(read("Trip.md"), "# Trip\n\n");
+        assert_eq!(new("Trip").unwrap_err(), "There is a note called Trip there already");
+        new("").unwrap();
+        assert!(new(" ").unwrap().ends_with("Untitled 2.md"));
+        assert_eq!(read("Untitled.md"), "");
+        for name in ["../x", ".hidden", "a:b"] {
+            assert!(new(name).is_err(), "{name}");
+        }
+    }
 }

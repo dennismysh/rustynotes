@@ -84,7 +84,7 @@ struct Store {
 
 fn store() -> Option<Store> {
     // The tests of other modules have no place among the person's own notes.
-    let data = if cfg!(test) { std::env::temp_dir().join("rustynotes-tests") } else { dirs::data_dir()? };
+    let data = if cfg!(test) { std::env::temp_dir().join("rustynotes-tests") } else { crate::paths::data_dir()? };
     Some(Store { root: data.join("rustynotes/history") })
 }
 

@@ -12,7 +12,7 @@ const KEPT: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 fn dir(name: &str) -> Option<PathBuf> {
     // As in `history.rs`.
-    let data = if cfg!(test) { std::env::temp_dir().join("rustynotes-tests") } else { dirs::data_local_dir()? };
+    let data = if cfg!(test) { std::env::temp_dir().join("rustynotes-tests") } else { crate::paths::data_local_dir()? };
     Some(data.join("rustynotes").join(name))
 }
 
@@ -45,6 +45,7 @@ pub fn forget(path: &Path) {
     }
 }
 
+#[cfg(desktop)]
 /// Forget all pictures but these.
 pub fn keep_only(paths: &[String]) {
     for file in drafts().and_then(|dir| fs::read_dir(dir).ok()).into_iter().flatten().flatten() {

@@ -99,6 +99,18 @@ pub async fn note_versions(path: &str) -> Result<Vec<Version>, String> {
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("note_versions deser: {e}"))
 }
 
+/// Make a note in `folder`. Returns its path. A blank name becomes one that isn't
+/// taken yet.
+pub async fn new_note(folder: &str, name: &str) -> Result<String, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        folder: &'a str,
+        name: &'a str,
+    }
+    let val = tauri_invoke("new_note", &Args { folder, name }).await?;
+    val.as_string().ok_or_else(|| "new_note: expected string result".to_string())
+}
+
 pub async fn read_version(path: &str, version: Version) -> Result<String, String> {
     #[derive(Serialize)]
     struct Args<'a> {

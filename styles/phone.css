@@ -1,0 +1,141 @@
+/* The app on a phone: one pane at a time, and room for fingers. `phone.rs` has
+   which pane. The window itself keeps clear of the system's bars and of the
+   keyboard (see MainActivity.kt). */
+
+.phone { --text-side: 18px; --content-width: 0px; --text-share: 1; --text-max: 100%; --font-size: 16px; }
+.phone body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+
+/* ===== The Bar ===== */
+
+.phone .phone-bar { display: flex; gap: 0; height: 56px; min-height: 56px; padding: 0 4px; }
+.phone .phone-bar .toolbar-icon-btn { flex: none; width: 48px; height: 48px; border-radius: 24px; }
+.phone .phone-bar .toolbar-icon-btn .icon { width: 22px; height: 22px; }
+.phone .phone-bar .toolbar-icon-btn:active { background: var(--bg-tertiary); }
+.phone-title { flex: 1; min-width: 0; padding-left: 14px; font-size: 20px; font-weight: 600; }
+.toolbar-icon-btn + .phone-title { padding-left: 4px; }
+.phone .toolbar-filename { flex: 1; flex-direction: row-reverse; justify-content: flex-end; }
+.phone .toolbar-filename-text { margin-right: 0; font-size: 16px; }
+
+.phone .overflow-menu { top: 48px; right: 4px; min-width: 230px; padding: 6px; }
+.phone .overflow-menu .overflow-item { align-items: center; min-height: 48px; padding: 0 14px; font-size: 16px; }
+.phone .overflow-menu .overflow-item:active { background: var(--surface-hover); }
+
+/* ===== One Pane at a Time ===== */
+
+.phone .sidebar { width: 100%; padding: 0; border: 0; background: var(--bg-primary); transition: none; }
+.phone .sidebar-hidden .sidebar, .phone .app-shell:not(.sidebar-hidden) .note-area, .phone .resizer { display: none; }
+.phone .note-area { flex-direction: column; }
+.phone .note-column { min-height: 0; }
+.phone .note-panel { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--bg-primary); }
+.phone .note-column:has(~ .note-panel:not(.versions)) { display: none; }
+/* The copy above, and the list of them below. */
+.phone .note-panel.versions { flex: 0 0 38%; border-top: 1px solid var(--border); }
+
+/* ===== Lists ===== */
+
+.phone .sidebar-search { padding: 8px 12px; }
+.phone .sidebar-search input { height: 44px; padding: 0 14px; border-radius: 10px; font-size: 16px; }
+.phone .match-steps button { padding: 14px; }
+.phone .tree-item, .phone .tree-label { height: 48px; margin: 0 8px; font-size: 16px; } /* PHONE_ROW_HEIGHT in file_list.rs */
+.phone .tree-item { gap: 12px; border-radius: 10px; }
+.phone .tree-item:hover { background: none; }
+.phone .tree-item:active { background: var(--bg-tertiary); }
+.phone .tree-item.active { background: var(--accent-soft); }
+.phone .tree-item .icon { width: 20px; height: 20px; }
+.phone .tree-item.found-line, .phone .tree-item .location { font-size: 14px; }
+.phone .tree-label { font-size: 13px; line-height: 48px; }
+.phone .note-panel-heading { padding-top: 16px; font-size: 13px; }
+.phone .outline-item { min-height: 48px; font-size: 16px; }
+.phone .backlink { min-height: 48px; font-size: 14px; }
+.phone .version { min-height: 52px; font-size: 15px; }
+.phone .note-panel .context-heading > .note-panel-heading { display: none; }
+.phone .tasks-views { height: 44px; margin-top: 8px; }
+.phone .tasks-views button { font-size: 14px; }
+.phone .tasks-search input, .phone .todo-dates input { height: 44px; font-size: 16px; }
+.phone .tasks-note { font-size: 13px; }
+.phone .todo { padding-top: 4px; padding-bottom: 4px; }
+.phone .todo-box { padding: 13px; }
+.phone .todo-box > span { width: 20px; height: 20px; }
+.phone .todo-box .icon { width: 16px; height: 16px; }
+.phone .todo-open { min-height: 44px; padding: 10px 4px; font-size: 16px; }
+.phone .todo-due { min-height: 44px; padding: 10px; font-size: 14px; }
+.phone .todo-due.unset { opacity: 0.6; }
+.phone .todo-day { min-height: 40px; padding: 0 14px; font-size: 14px; }
+
+/* ===== The Note ===== */
+
+.phone .preview-container, .phone .wysiwyg-editor { padding-top: 20px; padding-bottom: 40vh; }
+/* A finger is wider than the box, so it can be a little beside it. */
+.phone .rich-text li.task > input { top: calc((var(--line-height) * 1em - 18px) / 2); left: -27px; width: 18px; height: 18px; }
+.phone .rich-text li.task > input::before { content: ""; position: absolute; inset: -13px; }
+.phone .markdown-content table, .phone .rich-text table { display: block; overflow-x: auto; }
+/* The line numbers would take a tenth of the screen. */
+.phone .rn-editor { --rn-gutter: 0px; }
+.phone .rn-margin { display: none; }
+.phone .rn-sheet { padding-top: 20px; padding-bottom: 40vh; background: none; }
+.phone .rn-popup { font-size: 15px; }
+.phone .rn-popup li { min-height: 44px; padding: 10px 14px; }
+.phone .rn-panel { padding: 8px 48px 8px 8px; font-size: 15px; }
+.phone .rn-panel .rn-field { flex: 1 1 100%; height: 40px; font-size: 16px; }
+.phone .rn-panel .rn-panel-row button { min-height: 40px; padding: 0 14px; }
+.phone .rn-panel .rn-close { width: 44px; height: 44px; right: 2px; font-size: 24px; }
+.phone .find-bar label { display: none; }
+.phone .copy-code { width: 36px; height: 36px; }
+
+/* ===== Reviewing ===== */
+
+.phone .review-bar { flex-wrap: wrap; height: auto; padding: 8px 12px; }
+.phone .review-button { min-height: 40px; font-size: 14px; }
+.phone .review-button kbd { display: none; }
+/* The bar at the top has the name and the way back. */
+.phone .review-bar-text { font-size: 0; }
+.phone .review-bar-text .review-hint { margin-left: 0; font-size: 13px; }
+.phone [aria-label="Earlier copy"] .review-button:last-child { display: none; }
+
+/* ===== Dialogs ===== */
+
+.phone .modal-overlay { align-items: flex-start; padding: 12vh 16px 16px; }
+.phone .modal-dialog { width: 100%; min-width: 0; border-radius: 14px; }
+.phone .modal-actions { flex-wrap: wrap; }
+.phone .modal-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; font-size: 15px; }
+.new-note label { display: block; color: var(--text-secondary); font-size: 14px; }
+.new-note input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 6px 0 12px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 16px/1.5 var(--font-body);
+}
+.new-note .capture-error:not(:empty) { margin-bottom: 12px; color: var(--error); }
+
+/* ===== Settings ===== */
+
+/* Under the bar, over the rest. */
+.phone .settings-window { position: fixed; z-index: 20; top: 56px; right: 0; bottom: 0; left: 0; height: auto; }
+.phone .settings-body { flex-direction: column; }
+.phone .settings-sidebar {
+  display: flex;
+  flex: none;
+  width: 100%;
+  padding: 8px;
+  overflow: auto hidden;
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+.phone .settings-sidebar-header { display: none; }
+.phone .settings-sidebar-item { flex: none; width: auto; height: 40px; margin: 0; padding: 0 14px; border-radius: 20px; font-size: 14px; white-space: nowrap; }
+.phone .settings-detail { padding: 20px 18px 40px; }
+.phone .setting-row { flex-wrap: wrap; gap: 10px; padding: 14px 0; }
+.phone .setting-info { flex: 1 1 200px; }
+.phone .setting-control { margin-left: 0; }
+.phone .setting-label { font-size: 15px; }
+.phone .setting-description { font-size: 13px; }
+.phone .setting-select, .phone .setting-text-input { height: 44px; font-size: 15px; }
+.phone .accent-swatches { gap: 18px; }
+.phone .accent-swatch { width: 34px; height: 34px; }

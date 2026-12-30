@@ -4,6 +4,8 @@ Local-first markdown editor built with Tauri 2 (Rust backend) + Leptos (Rust/WAS
 
 Notes are untrusted: their HTML goes through `src-tauri/src/sanitize.rs`, and the content security policy in `tauri.conf.json` is the second line of defence. `eval` does not work in the app. Never show a note's HTML another way. Diagrams (`src-tauri/src/diagrams.rs`) go into the page as images, never as SVG elements. What Rich draws (math, diagrams, pictures, note links) comes from the same sanitised HTML, through the `draw_pieces` command.
 
+The same app runs on Android (`src-tauri/gen/android`, `cargo tauri android build`). Its layout is `phone.rs`, `components/phone_bar.rs` and `styles/phone.css` in the frontend; its start is `src-tauri/src/phone.rs`. What only a desktop has is behind `#[cfg(desktop)]`, so mark new windows, menus, dialogs and shortcuts that way. `android.yml` builds an app file to try, signed with a test key.
+
 ## Design Context
 
 ### Users

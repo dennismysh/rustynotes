@@ -15,6 +15,7 @@ pub mod navigation;
 pub mod note_panel;
 pub mod notice;
 pub mod onboarding;
+pub mod phone_bar;
 pub mod place;
 pub mod preview;
 pub mod review_bar;

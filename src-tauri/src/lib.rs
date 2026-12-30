@@ -1,8 +1,13 @@
+#[cfg(desktop)]
 mod capture;
 mod capture_files;
+mod capture_note;
+mod clipboard;
 #[cfg(target_os = "macos")]
 mod capture_panel;
+#[cfg(desktop)]
 mod claude;
+#[cfg(desktop)]
 mod claude_setup;
 mod commands;
 mod config;
@@ -11,14 +16,21 @@ mod diagrams;
 mod export;
 mod fs_ops;
 mod history;
+#[cfg(desktop)]
 mod full_screen;
 mod images;
 mod inbox;
+#[cfg(desktop)]
 mod login;
 mod markdown_parser;
 mod math;
+#[cfg(desktop)]
 mod menu;
 mod note_links;
+mod paths;
+#[cfg(any(mobile, test))]
+mod phone;
+#[cfg(desktop)]
 mod print;
 mod remembered;
 mod sanitize;
@@ -29,17 +41,23 @@ mod selection;
 mod services;
 mod tasks;
 mod watcher;
+#[cfg(desktop)]
 mod window_frame;
+#[cfg(desktop)]
 mod updater;
+#[cfg(desktop)]
 mod binary_watcher;
 #[cfg(target_os = "macos")]
 mod macos_quit;
 
+#[cfg(desktop)]
 pub use claude::{serve as serve_claude, ARGUMENT as FOR_CLAUDE};
 
 use std::sync::Mutex;
+#[cfg(desktop)]
 use tauri::{Emitter, Manager};
 
+#[cfg(desktop)]
 pub fn attach_drop_handler(window: &tauri::WebviewWindow) {
     let target = window.clone();
     window.on_window_event(move |event| {
@@ -49,6 +67,7 @@ pub fn attach_drop_handler(window: &tauri::WebviewWindow) {
     });
 }
 
+#[cfg(desktop)]
 #[derive(Clone, serde::Serialize)]
 struct DroppedImages {
     paths: Vec<String>,
@@ -58,6 +77,7 @@ struct DroppedImages {
 }
 
 /// Files were dropped on `window`: pictures go in its note, and notes open.
+#[cfg(desktop)]
 pub fn dropped(window: &tauri::WebviewWindow, paths: &[std::path::PathBuf], at: tauri::PhysicalPosition<f64>) {
     if window.label() == capture::LABEL {
         return capture::dropped(window.app_handle(), paths);
@@ -96,10 +116,12 @@ fn watch_folders(
 }
 
 /// Whether there is any window but that of quick capture, hidden or not.
+#[cfg(desktop)]
 fn has_windows(app: &tauri::AppHandle) -> bool {
     app.webview_windows().keys().any(|label| label != capture::LABEL)
 }
 
+#[cfg(desktop)]
 fn show_main_if_none(app: &tauri::AppHandle) {
     if has_windows(app) {
         return;
@@ -112,8 +134,136 @@ fn show_main_if_none(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(WatcherState {
+            _watcher: Mutex::new(None),
+        })
+        .manage(commands::unsaved::DirtyWindows::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::fs::read_file,
+            commands::fs::open_note,
+            commands::fs::write_file,
+            commands::fs::new_note,
+            commands::fs::set_unreviewed,
+            commands::fs::note_versions,
+            commands::fs::read_version,
+            commands::fs::list_folders,
+            commands::fs::remember_note,
+            commands::fs::find_linked_note,
+            commands::fs::notes_linking_to,
+            commands::fs::search_notes,
+            commands::fs::list_tasks,
+            commands::fs::change_task,
+            commands::fs::save_image,
+            commands::fs::add_image,
+            commands::config::get_config,
+            commands::config::save_config_cmd,
+            commands::config::save_view,
+            commands::config::set_theme,
+            commands::config::set_folders,
+            #[cfg(desktop)]
+            menu::press_menu_item,
+            #[cfg(desktop)]
+            commands::config::open_settings,
+            #[cfg(desktop)]
+            commands::config::open_shortcuts,
+            #[cfg(desktop)]
+            commands::config::open_capture_settings,
+            #[cfg(desktop)]
+            commands::config::open_claude_settings,
+            #[cfg(desktop)]
+            claude_setup::claude_info,
+            #[cfg(desktop)]
+            claude_setup::allow_claude,
+            #[cfg(desktop)]
+            claude_setup::connect_claude,
+            #[cfg(desktop)]
+            capture::capture_ready,
+            capture_note::capture_info,
+            capture_note::save_capture,
+            #[cfg(desktop)]
+            capture::hide_capture,
+            capture_note::add_capture_picture,
+            capture_note::forget_capture_picture,
+            #[cfg(desktop)]
+            capture::allow_selection,
+            #[cfg(desktop)]
+            capture::set_capture_shortcut,
+            #[cfg(desktop)]
+            login::open_at_login,
+            #[cfg(desktop)]
+            login::set_open_at_login,
+            #[cfg(desktop)]
+            login::show_login_items,
+            daily::open_daily_note,
+            daily::daily_info,
+            daily::list_templates,
+            daily::make_template,
+            daily::fill_template,
+            daily::new_from_template,
+            inbox::read_inbox,
+            inbox::file_capture,
+            inbox::unfile_capture,
+            commands::export::export_file,
+            commands::export::pictures_to_draw,
+            commands::export::export_word,
+            commands::export::copy_markdown,
+            commands::export::copy_with_linked_notes,
+            commands::export::context_sizes,
+            commands::export::copy_context,
+            commands::export::context_links,
+            commands::export::copy_formatted,
+            commands::export::copy_text,
+            #[cfg(desktop)]
+            commands::export::print_window,
+            commands::markdown::parse_markdown,
+            commands::markdown::highlight_code,
+            commands::markdown::draw_pieces,
+            watch_folders,
+            commands::unsaved::set_window_dirty,
+            commands::unsaved::cancel_exit,
+            #[cfg(desktop)]
+            commands::update::check_for_update,
+            #[cfg(desktop)]
+            commands::update::apply_update,
+            #[cfg(desktop)]
+            commands::update::restart_after_update,
+            #[cfg(desktop)]
+            commands::update::get_update_status,
+            #[cfg(desktop)]
+            commands::update::get_current_version,
+            #[cfg(desktop)]
+            commands::update::dismiss_update,
+            #[cfg(desktop)]
+            commands::window_mgmt::open_file_in_new_window,
+            #[cfg(desktop)]
+            commands::window_mgmt::open_file_dialog,
+            #[cfg(desktop)]
+            commands::window_mgmt::open_folder_in_window,
+        ]);
+    #[cfg(desktop)]
+    let builder = on_desktop(builder);
+    #[cfg(mobile)]
+    let builder = builder
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .setup(|app| phone::setup(app.handle()));
+    builder
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            #[cfg(desktop)]
+            on_event(app, &event);
+            #[cfg(mobile)]
+            let _ = (app, event);
+        });
+}
+
+/// What only the app on a computer has: several windows, a menu, quick capture
+/// from any app, and updates of its own.
+#[cfg(desktop)]
+fn on_desktop(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             for arg in argv.iter().skip(1) {
@@ -143,95 +293,15 @@ pub fn run() {
                 .build(),
         )
         .manage(capture::Capture::default())
-        .manage(WatcherState {
-            _watcher: Mutex::new(None),
-        })
         .manage(commands::config::ConfigState {
             config: Mutex::new(config::load_config()),
         })
         .manage(commands::update::UpdateState::new())
         .manage(commands::window_mgmt::FileWindows::new())
-        .manage(commands::unsaved::DirtyWindows::default())
         .manage(full_screen::Windows::default())
         .on_window_event(commands::unsaved::handle_window_event)
         .on_window_event(full_screen::handle_window_event)
         .on_window_event(capture::handle_window_event)
-        .invoke_handler(tauri::generate_handler![
-            commands::fs::read_file,
-            commands::fs::open_note,
-            commands::fs::write_file,
-            commands::fs::set_unreviewed,
-            commands::fs::note_versions,
-            commands::fs::read_version,
-            commands::fs::list_folders,
-            commands::fs::remember_note,
-            commands::fs::find_linked_note,
-            commands::fs::notes_linking_to,
-            commands::fs::search_notes,
-            commands::fs::list_tasks,
-            commands::fs::change_task,
-            commands::fs::save_image,
-            commands::fs::add_image,
-            commands::config::get_config,
-            commands::config::save_config_cmd,
-            commands::config::save_view,
-            commands::config::set_theme,
-            commands::config::set_folders,
-            menu::press_menu_item,
-            commands::config::open_settings,
-            commands::config::open_shortcuts,
-            commands::config::open_capture_settings,
-            commands::config::open_claude_settings,
-            claude_setup::claude_info,
-            claude_setup::allow_claude,
-            claude_setup::connect_claude,
-            capture::capture_ready,
-            capture::capture_info,
-            capture::save_capture,
-            capture::hide_capture,
-            capture::add_capture_picture,
-            capture::forget_capture_picture,
-            capture::allow_selection,
-            capture::set_capture_shortcut,
-            login::open_at_login,
-            login::set_open_at_login,
-            login::show_login_items,
-            daily::open_daily_note,
-            daily::daily_info,
-            daily::list_templates,
-            daily::make_template,
-            daily::fill_template,
-            daily::new_from_template,
-            inbox::read_inbox,
-            inbox::file_capture,
-            inbox::unfile_capture,
-            commands::export::export_file,
-            commands::export::pictures_to_draw,
-            commands::export::export_word,
-            commands::export::copy_markdown,
-            commands::export::copy_with_linked_notes,
-            commands::export::context_sizes,
-            commands::export::copy_context,
-            commands::export::context_links,
-            commands::export::copy_formatted,
-            commands::export::copy_text,
-            commands::export::print_window,
-            commands::markdown::parse_markdown,
-            commands::markdown::highlight_code,
-            commands::markdown::draw_pieces,
-            watch_folders,
-            commands::unsaved::set_window_dirty,
-            commands::unsaved::cancel_exit,
-            commands::update::check_for_update,
-            commands::update::apply_update,
-            commands::update::restart_after_update,
-            commands::update::get_update_status,
-            commands::update::get_current_version,
-            commands::update::dismiss_update,
-            commands::window_mgmt::open_file_in_new_window,
-            commands::window_mgmt::open_file_dialog,
-            commands::window_mgmt::open_folder_in_window,
-        ])
         .setup(|app| {
             full_screen::load(app.handle());
 
@@ -339,37 +409,36 @@ pub fn run() {
 
             Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("error while building tauri application")
-        .run(|app, event| {
-            if let tauri::RunEvent::Exit = &event {
-                full_screen::save(app);
-            }
-            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = &event {
-                if capture::keeps_running(app) {
-                    api.prevent_exit();
+}
+
+#[cfg(desktop)]
+fn on_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
+    if let tauri::RunEvent::Exit = event {
+        full_screen::save(app);
+    }
+    if let tauri::RunEvent::ExitRequested { code: None, api, .. } = event {
+        if capture::keeps_running(app) {
+            api.prevent_exit();
+        }
+    }
+    // A click on the Dock icon.
+    #[cfg(target_os = "macos")]
+    if let tauri::RunEvent::Reopen { .. } = event {
+        show_main_if_none(app);
+    }
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    if let tauri::RunEvent::Opened { urls } = event {
+        for url in urls {
+            if url.scheme() == "file" {
+                if let Ok(path_buf) = url.to_file_path() {
+                    let path = path_buf.to_string_lossy().into_owned();
+                    let file_windows = app.state::<commands::window_mgmt::FileWindows>();
+                    let config_state = app.state::<commands::config::ConfigState>();
+                    let _ = commands::window_mgmt::open_file_in_new_window_inner(
+                        app, path, &file_windows, &config_state,
+                    );
                 }
             }
-            // A click on the Dock icon.
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = &event {
-                show_main_if_none(app);
-            }
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
-            if let tauri::RunEvent::Opened { urls } = &event {
-                for url in urls {
-                    if url.scheme() == "file" {
-                        if let Ok(path_buf) = url.to_file_path() {
-                            let path = path_buf.to_string_lossy().into_owned();
-                            let file_windows = app.state::<commands::window_mgmt::FileWindows>();
-                            let config_state = app.state::<commands::config::ConfigState>();
-                            let _ = commands::window_mgmt::open_file_in_new_window_inner(
-                                app, path, &file_windows, &config_state,
-                            );
-                        }
-                    }
-                }
-            }
-            let _ = event;
-        });
+        }
+    }
 }

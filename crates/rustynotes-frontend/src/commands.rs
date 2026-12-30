@@ -320,6 +320,10 @@ fn matching(typed: &str, can: impl Fn(When) -> bool) -> Vec<Listed> {
 /// The commands to list for what is typed in the search box, and how many more
 /// there are.
 pub fn search(state: &AppState, query: &str) -> (Vec<Listed>, usize) {
+    // They come from the menus and shortcuts of a computer.
+    if crate::phone::is_phone() {
+        return (Vec::new(), 0);
+    }
     if let Some(typed) = only(query) {
         return (matching(typed, now(state)), 0);
     }

@@ -4,13 +4,19 @@ use std::fs;
 use std::path::PathBuf;
 
 fn config_dir() -> PathBuf {
-    dirs::config_dir()
+    crate::paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("~/.config"))
         .join("rustynotes")
 }
 
 fn config_path() -> PathBuf {
     config_dir().join("config.json")
+}
+
+/// Whether the app was ever started here.
+#[cfg(mobile)]
+pub fn exists() -> bool {
+    config_path().exists()
 }
 
 pub fn load_config() -> AppConfig {
@@ -27,6 +33,7 @@ pub fn load_config() -> AppConfig {
 
 /// The config as it is on disk, for a process that doesn't own it. `None` if
 /// there is none, or the app is writing it right now.
+#[cfg(desktop)]
 pub fn read_config() -> Option<AppConfig> {
     serde_json::from_str(&fs::read_to_string(config_path()).ok()?).ok()
 }

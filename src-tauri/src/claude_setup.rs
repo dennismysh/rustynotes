@@ -11,7 +11,7 @@ use serde_json::{json, Map, Value};
 
 use crate::claude::ARGUMENT;
 use crate::commands::config::ConfigState;
-use crate::{capture, config};
+use crate::{capture_note, config};
 
 /// What the Claude apps call this program. Claude Code allows no spaces.
 const NAME: &str = "rustynotes";
@@ -151,7 +151,7 @@ pub fn claude_info(state: tauri::State<ConfigState>) -> Result<ClaudeInfo, Strin
         problem: app.as_ref().err().cloned(),
         app: app.unwrap_or(ClaudeApp::Off),
         command: format!("claude mcp add --scope user {NAME} -- {} {ARGUMENT}", quoted(&program)),
-        inbox: capture::note(&config).map(|path| path.display().to_string()),
+        inbox: capture_note::note(&config).map(|path| path.display().to_string()),
     })
 }
 

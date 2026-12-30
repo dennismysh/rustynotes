@@ -31,6 +31,21 @@ async fn sleep_ms(ms: i32) {
     let _ = JsFuture::from(promise).await;
 }
 
+/// Reset "Saved" status back to Idle after 1.5s
+pub fn forget_saved(save_status: RwSignal<SaveStatus>) {
+    Effect::new(move |_| {
+        if save_status.get() == SaveStatus::Saved {
+            leptos::task::spawn_local(async move {
+                sleep_ms(1500).await;
+                // Only reset if still in Saved state
+                if save_status.get_untracked() == SaveStatus::Saved {
+                    save_status.set(SaveStatus::Idle);
+                }
+            });
+        }
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Toolbar component
 // ---------------------------------------------------------------------------
@@ -146,19 +161,7 @@ pub fn Toolbar() -> impl IntoView {
         handler.forget();
     });
 
-    // Reset "Saved" status back to Idle after 1.5s
-    Effect::new(move |_| {
-        if save_status.get() == SaveStatus::Saved {
-            let save_status = save_status;
-            leptos::task::spawn_local(async move {
-                sleep_ms(1500).await;
-                // Only reset if still in Saved state
-                if save_status.get_untracked() == SaveStatus::Saved {
-                    save_status.set(SaveStatus::Idle);
-                }
-            });
-        }
-    });
+    forget_saved(save_status);
 
     // ---- search shortcut label ----
 

@@ -8,6 +8,9 @@
 //!
 //! A quit or restart held up this way is remembered and carried out once the
 //! last window with unsaved edits has closed, unless the user cancels it.
+//!
+//! Phones end apps without asking, so there the page saves by itself.
+#![cfg_attr(mobile, allow(dead_code, unused_imports))]
 
 use std::collections::HashSet;
 use std::sync::Mutex;
@@ -88,6 +91,7 @@ pub fn cancel_exit(state: tauri::State<DirtyWindows>) {
 }
 
 /// Ask one window to show its save prompt.
+#[cfg(desktop)]
 fn prompt_window(app: &AppHandle, label: &str) {
     let _ = app.emit_to(
         EventTarget::webview_window(label),
@@ -97,6 +101,7 @@ fn prompt_window(app: &AppHandle, label: &str) {
 }
 
 /// Window-event hook, registered for every window.
+#[cfg(desktop)]
 pub fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     let dirty = window.state::<DirtyWindows>();
     match event {
@@ -125,6 +130,7 @@ pub fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
 /// Call before exiting the process. If any window has unsaved edits, brings
 /// each one forward with its save prompt and returns true: do not exit. `exit`
 /// then happens by itself once those windows have closed.
+#[cfg(desktop)]
 pub fn blocks_exit(app: &AppHandle, exit: Exit) -> bool {
     let dirty = app.state::<DirtyWindows>();
     for label in dirty.labels() {

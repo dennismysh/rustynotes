@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use crate::history;
 
 fn dir() -> Option<PathBuf> {
-    Some(dirs::cache_dir()?.join("rustynotes"))
+    Some(crate::paths::cache_dir()?.join("rustynotes"))
 }
 
 fn path() -> Option<PathBuf> {
@@ -42,6 +42,7 @@ pub fn save_note(note: String, tabs: Vec<String>) {
     }
 }
 
+#[cfg(desktop)]
 /// Start with this note, in a tab beside the ones of last time.
 pub fn open_note_next(note: String) {
     let saved = note_path().and_then(|path| std::fs::read_to_string(path).ok());
@@ -71,6 +72,7 @@ fn write(path: &Path, content: &[u8]) -> std::io::Result<()> {
     std::fs::write(path, content)
 }
 
+#[cfg(desktop)]
 pub fn forget() {
     for path in [path(), note_path()].into_iter().flatten() {
         let _ = std::fs::remove_file(path);

@@ -3,7 +3,9 @@ use crate::config::{self, AppConfig};
 use rustynotes_common::{EditorMode, NavMode, OpenFolder};
 use std::path::Path;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, EventTarget, Manager};
+#[cfg(desktop)]
+use tauri::Manager;
+use tauri::{AppHandle, Emitter, EventTarget};
 
 pub struct ConfigState {
     pub config: Mutex<AppConfig>,
@@ -41,9 +43,7 @@ pub fn save_config_cmd(
         *config = config_data.clone();
     }
     let _ = app.emit("config-changed", config_data);
-    if let Ok(new_menu) = crate::menu::build_menu(&app) {
-        let _ = app.set_menu(new_menu);
-    }
+    update_menu(&app);
     Ok(())
 }
 
@@ -67,9 +67,7 @@ pub fn set_folders(
     // As in `save_view`.
     let _ = app.emit_to(EventTarget::webview_window("settings"), "view-changed", ());
     if is_recent_new {
-        if let Ok(new_menu) = crate::menu::build_menu(&app) {
-            let _ = app.set_menu(new_menu);
-        }
+        update_menu(&app);
     }
     Ok(())
 }
@@ -93,6 +91,16 @@ pub fn save_view(
     Ok(())
 }
 
+/// The menu lists the recent folders and files. Phones have none.
+fn update_menu(app: &AppHandle) {
+    #[cfg(desktop)]
+    if let Ok(new_menu) = crate::menu::build_menu(app) {
+        let _ = app.set_menu(new_menu);
+    }
+    #[cfg(mobile)]
+    let _ = app;
+}
+
 /// Switch to another theme from the main window.
 #[tauri::command]
 pub fn set_theme(app: AppHandle, active: String, state: tauri::State<ConfigState>) -> Result<(), String> {
@@ -108,17 +116,20 @@ pub fn set_theme(app: AppHandle, active: String, state: tauri::State<ConfigState
     Ok(())
 }
 
+#[cfg(desktop)]
 #[tauri::command]
 pub fn open_settings(app: AppHandle) -> Result<(), String> {
     open_settings_at(&app, "/settings")
 }
 
 /// Open the settings window at the list of keyboard shortcuts.
+#[cfg(desktop)]
 #[tauri::command]
 pub fn open_shortcuts(app: AppHandle) -> Result<(), String> {
     open_category(&app, "shortcuts")
 }
 
+#[cfg(desktop)]
 #[tauri::command]
 pub fn open_capture_settings(app: AppHandle) -> Result<(), String> {
     crate::capture::hide(&app);
@@ -126,11 +137,13 @@ pub fn open_capture_settings(app: AppHandle) -> Result<(), String> {
 }
 
 /// Open the settings window at what Claude may read.
+#[cfg(desktop)]
 #[tauri::command]
 pub fn open_claude_settings(app: AppHandle) -> Result<(), String> {
     open_category(&app, "claude")
 }
 
+#[cfg(desktop)]
 fn open_category(app: &AppHandle, category: &str) -> Result<(), String> {
     if app.get_webview_window("settings").is_some() {
         let _ = app.emit_to(EventTarget::webview_window("settings"), &format!("settings:{category}"), ());
@@ -139,6 +152,7 @@ fn open_category(app: &AppHandle, category: &str) -> Result<(), String> {
 }
 
 /// Focus the settings window, or create it at `url`.
+#[cfg(desktop)]
 fn open_settings_at(app: &AppHandle, url: &str) -> Result<(), String> {
     use tauri::WebviewWindowBuilder;
 
