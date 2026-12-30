@@ -15,7 +15,7 @@ use crate::components::note_panel::{self, NotePanel};
 use crate::components::notice::Notice;
 use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
 use crate::components::deleted_notes::DeletedNotes;
-use crate::components::phone_bar::{NewNote, PhoneBar, RenameNote};
+use crate::components::phone_bar::{FolderMenu, NewFolder, NewNote, PhoneBar, RenameNote};
 use crate::components::share_view::ShareView;
 use crate::components::preview::preview::Preview;
 use crate::components::review_bar::ReviewBar;
@@ -238,6 +238,12 @@ fn MainView() -> impl IntoView {
             </Show>
             <Show when=move || screen.get() == Screen::Naming>
                 <NewNote />
+            </Show>
+            <Show when=move || screen.get() == Screen::NamingFolder>
+                <NewFolder />
+            </Show>
+            <Show when=move || screen.get() == Screen::Folder>
+                <FolderMenu />
             </Show>
             <Show when=move || screen.get() == Screen::Renaming>
                 <RenameNote />

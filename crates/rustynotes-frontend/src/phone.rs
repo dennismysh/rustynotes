@@ -7,13 +7,17 @@ use wasm_bindgen::prelude::*;
 
 use crate::components::note_panel::Side;
 use crate::state::AppState;
-use crate::{history, inbox, save, share, tauri_ipc};
+use crate::{folders, history, inbox, save, share, tauri_ipc};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Screen {
     List,
     /// The list, asking for the name of a new note.
     Naming,
+    /// The list, asking for the name of a new folder.
+    NamingFolder,
+    /// The list, with what can be done with a folder in it.
+    Folder,
     Note,
     Outline,
     Versions,
@@ -32,6 +36,8 @@ pub enum Screen {
 #[derive(Clone, Copy)]
 pub struct Phone {
     screens: RwSignal<Vec<Screen>>,
+    /// The folder that the screens about one are for.
+    pub folder: RwSignal<String>,
 }
 
 /// Whether this is the app for phones.
@@ -41,7 +47,7 @@ pub fn is_phone() -> bool {
 
 impl Phone {
     pub fn new() -> Self {
-        Self { screens: RwSignal::new(vec![Screen::List]) }
+        Self { screens: RwSignal::new(vec![Screen::List]), folder: RwSignal::new(String::new()) }
     }
 
     pub fn screen(&self) -> Screen {
@@ -73,6 +79,12 @@ pub fn go(state: &AppState, to: Screen) {
     if old != new {
         state.phone.screens.set(new);
     }
+}
+
+/// Show a screen that is about the first of the open folders.
+pub fn go_at_top(state: &AppState, to: Screen) {
+    state.phone.folder.set(untrack(|| state.folder_paths()).into_iter().next().unwrap_or_default());
+    go(state, to);
 }
 
 /// Leave the screen for the one before, unless it is the first.
@@ -134,7 +146,7 @@ pub fn init(state: &AppState) {
     let screen = Memo::new(move |_| state.phone.screen());
     Effect::new(move |before: Option<Screen>| {
         let now = screen.get();
-        state.sidebar_hidden.set(!matches!(now, Screen::List | Screen::Naming));
+        state.sidebar_hidden.set(!matches!(now, Screen::List | Screen::Naming | Screen::NamingFolder | Screen::Folder));
         state.side.set((now == Screen::Tasks).then_some(Side::Tasks));
         state.note_panel.set(now == Screen::Outline);
         match now {
@@ -195,10 +207,10 @@ fn save_when_left(state: &AppState) {
     left.forget();
 }
 
-/// Make a note called `name` and open it, ready for typing.
-pub async fn new_note(state: &AppState, name: &str) -> Result<(), String> {
-    let folder = untrack(|| state.folder_paths()).into_iter().next().ok_or("There is no folder for notes")?;
-    let path = tauri_ipc::new_note(&folder, name).await?;
+/// Make a note called `name` in `folder` and open it, ready for typing.
+pub async fn new_note(state: &AppState, folder: &str, name: &str) -> Result<(), String> {
+    let path = tauri_ipc::new_note(folder, name).await?;
+    folders::load(state).await;
     save::guard_file_switch(state, path.clone());
     state.ready_to_type.set(Some((path, true)));
     Ok(())
@@ -218,6 +230,7 @@ mod tests {
         assert_eq!(after(&[List, Tasks], Note), [List, Note]);
         assert_eq!(after(&[List, Note], List), [List]);
         assert_eq!(after(&[List, Naming], Note), [List, Note]);
+        assert_eq!(after(&[List, Folder, NamingFolder], List), [List]);
         assert_eq!(after(&[List], List), [List]);
         assert_eq!(after(&[List, Note, Renaming], Note), [List, Note]);
         assert_eq!(after(&[List, Note], Share), [List, Note, Share]);

@@ -120,10 +120,10 @@ pub fn read_version(path: String, version: Version) -> Result<String, CommandErr
     Ok(history::read(Path::new(&path), version)?)
 }
 
-/// The notes in each of these folders.
+/// The notes in each of these folders. A phone also wants the folders without any.
 #[tauri::command(async)]
-pub fn list_folders(paths: Vec<String>) -> Vec<FolderNotes> {
-    let read = |folder: String| match fs_ops::list_directory(Path::new(&folder)) {
+pub fn list_folders(paths: Vec<String>, with_empty: bool) -> Vec<FolderNotes> {
+    let read = |folder: String| match fs_ops::list_directory(Path::new(&folder), with_empty) {
         Ok(notes) => FolderNotes { folder, notes, missing: false },
         Err(e) => {
             eprintln!("list {folder}: {e}");

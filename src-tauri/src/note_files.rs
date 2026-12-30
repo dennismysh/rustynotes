@@ -8,8 +8,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use rustynotes_common::{DeletedNote, Renamed};
 
 use crate::commands::fs::checked_name;
-use crate::markdown_parser::{with_links_at, Link};
-use crate::note_links::Notes;
+use crate::fs_ops::is_ignored;
+use crate::markdown_parser::{references, with_images_at, with_links_at, Link};
+use crate::note_links::{beside, Notes};
 use crate::{history, images};
 
 /// How long a deleted note can still be put back.
@@ -17,33 +18,33 @@ const KEPT: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 // ---- Renaming ----
 
-/// Call the note at `path` something else. The links to it in the notes under
-/// `folders` change with it, and so does its first line if that is its name.
+/// Call the note at `path` something else, and put it in `folder` if that is
+/// given. The links to it in the notes under `folders` change with it, and so
+/// does its first line if that is its name. Its own links and pictures still
+/// lead to where they did.
 #[tauri::command(async)]
-pub fn rename_note(path: String, name: String, folders: Vec<String>) -> Result<Renamed, String> {
+pub fn rename_note(path: String, name: String, folder: Option<String>, folders: Vec<String>) -> Result<Renamed, String> {
     let name = checked_name(&name)?;
     if name.is_empty() {
         return Err("Type a name for the note".into());
     }
     let old = Path::new(&path);
-    let new = old.with_file_name(format!("{name}.md"));
+    let new = folder.as_deref().map(Path::new).or(old.parent()).unwrap_or(Path::new("")).join(format!("{name}.md"));
+    if new == old {
+        return Ok(Renamed { note: history::open(old).map_err(|e| e.to_string())?, path, missed: 0 });
+    }
     let notes = Notes::in_folders(&folders);
-    let relink = |from: &Path, text: &str| with_links_at(text, |link| (notes.target(from, link)? == old).then(|| renamed(link, name)));
+    let links = Links { after: notes.after_move(old, &new), notes, old, new: &new };
 
     let mut linking = Vec::new();
-    for from in notes.mentioning(old) {
+    for from in links.notes.mentioning(old) {
         // A note that can't be read has no links.
         let Ok(text) = fs::read_to_string(&from) else { continue };
-        let mut has_wikilink = false;
-        let after = with_links_at(&text, |link| {
-            let is_it = notes.target(&from, link)? == old;
-            has_wikilink |= is_it && link.is_wikilink;
-            is_it.then(|| renamed(link, name))
-        });
-        if has_wikilink && name.contains(['#', '|', '[', ']']) {
-            return Err("Other notes link to this one, so its name can't have # | [ or ] in it".into());
+        let is_wikilink = |link: &Link| link.is_wikilink && links.notes.target(&from, link).as_deref() == Some(old);
+        if name.contains(['#', '|', '[', ']']) && references(&text).links.iter().any(is_wikilink) {
+            return Err("Notes link to this one, so its name can't have # | [ or ] in it".into());
         }
-        if after != text && from != old {
+        if from != old && links.update(&from, &text) != text {
             linking.push(from);
         }
     }
@@ -56,10 +57,10 @@ pub fn rename_note(path: String, name: String, folders: Vec<String>) -> Result<R
     let change = |path: &Path, change: &dyn Fn(&str) -> String| {
         history::edit(path, |text| Some(change(text)).filter(|new| new != text).map(|new| (new, ())))
     };
-    let missed = linking.iter().filter(|from| change(from, &|text| relink(from, text)).is_err()).count();
+    let missed = linking.iter().filter(|from| change(from, &|text| links.update(from, text)).is_err()).count();
     let heading = format!("# {}", old.file_stem().unwrap_or_default().to_string_lossy());
     let own = change(&new, &|text| {
-        let text = relink(old, text);
+        let text = links.update(old, text);
         match text.strip_prefix(&heading) {
             Some(rest) if rest.is_empty() || rest.starts_with(['\n', '\r']) => format!("# {name}{rest}"),
             _ => text,
@@ -72,14 +73,87 @@ pub fn rename_note(path: String, name: String, folders: Vec<String>) -> Result<R
     Ok(Renamed { path: new.to_string_lossy().into_owned(), note, missed })
 }
 
-/// What to write for `link` once its note is called `name`.
-fn renamed(link: &Link, name: &str) -> String {
-    let (path, part) = link.target.split_once('#').map_or((link.target.as_str(), None), |(path, part)| (path, Some(part)));
-    let (folder, file) = path.rfind('/').map_or(("", path), |at| path.split_at(at + 1));
-    let ending = if file.to_lowercase().ends_with(".md") { ".md" } else { "" };
-    let write = |text: &str| if link.is_wikilink { text.to_owned() } else { images::escaped(text) };
-    let part = part.map(|part| format!("#{}", write(part))).unwrap_or_default();
-    format!("{}{part}", write(&format!("{folder}{name}{ending}")))
+/// The links between the notes while the one at `old` goes to `new`.
+struct Links<'a> {
+    notes: Notes,
+    /// The notes as they are then.
+    after: Notes,
+    old: &'a Path,
+    new: &'a Path,
+}
+
+impl Links<'_> {
+    /// `text`, which the note at `from` says, with links that lead to the same
+    /// notes as before.
+    fn update(&self, from: &Path, text: &str) -> String {
+        let is_moved = from == self.old && self.old.parent() != self.new.parent();
+        let place = if from == self.old { self.new } else { from };
+        let text = with_links_at(text, |link| self.changed(from, place, is_moved, link));
+        if !is_moved {
+            return text;
+        }
+        with_images_at(&text, |address| Some(images::address(place, &images::find(from.parent(), address)?)))
+    }
+
+    /// What to write for `link`, unless it is still right.
+    fn changed(&self, from: &Path, place: &Path, is_moved: bool, link: &Link) -> Option<String> {
+        let target = self.notes.target(from, link);
+        let is_it = target.as_deref() == Some(self.old);
+        if !is_it && !is_moved {
+            return None;
+        }
+        let (path, part) = link.target.split_once('#').map_or((link.target.as_str(), None), |(path, part)| (path, Some(part)));
+        if !link.is_wikilink {
+            // It can be to another file than a note.
+            let target = if is_it { self.new.to_owned() } else { beside(from, &link.target).filter(|path| path.exists())? };
+            let part = part.map(|part| format!("#{}", images::escaped(part))).unwrap_or_default();
+            return Some(images::address(place, &target) + &part);
+        }
+        let target = if is_it { self.new } else { target.as_deref()? };
+        let leads_there = |path: &str| {
+            let link = Link { target: path.to_owned(), is_wikilink: true, line: 0 };
+            self.after.target(place, &link).as_deref() == Some(target)
+        };
+        if leads_there(path) {
+            return None;
+        }
+        let ending = if path.to_lowercase().ends_with(".md") { ".md" } else { "" };
+        let name = target.file_stem()?.to_string_lossy();
+        // As short as it was, if that is clear.
+        let folder = path.rfind('/').map_or("", |at| &path[..=at]);
+        let whole = self.after.place(target)?.with_extension("").to_string_lossy().into_owned();
+        let path = [format!("{folder}{name}"), name.into_owned(), whole].into_iter().find(|path| leads_there(path))?;
+        Some(format!("{path}{ending}{}", part.map(|part| format!("#{part}")).unwrap_or_default()))
+    }
+}
+
+// ---- Folders ----
+
+/// Make a folder called `name` in `parent`. Returns its path.
+#[tauri::command(async)]
+pub fn new_folder(parent: String, name: String) -> Result<String, String> {
+    let name = checked_name(&name)?;
+    if name.is_empty() {
+        return Err("Type a name for the folder".into());
+    }
+    if is_ignored(name) {
+        return Err(format!("Notes in a folder called {name} would not be shown"));
+    }
+    let path = Path::new(&parent).join(name);
+    match fs::create_dir(&path) {
+        Ok(()) => Ok(path.to_string_lossy().into_owned()),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Err(format!("There is a folder called {name} there already")),
+        Err(e) => Err(format!("Could not make {name}: {e}")),
+    }
+}
+
+/// Delete a folder that has nothing in it.
+#[tauri::command(async)]
+pub fn delete_folder(path: String) -> Result<(), String> {
+    fs::remove_dir(&path).map_err(|e| match e.kind() {
+        io::ErrorKind::DirectoryNotEmpty => "There are still other files in this folder, such as pictures".into(),
+        _ => format!("Could not delete it: {e}"),
+    })
 }
 
 // ---- Deleting ----
@@ -201,7 +275,7 @@ mod tests {
         write("Old Trips.md", "");
         write("Rome.md", "");
         let folders = vec![root.display().to_string()];
-        let rename = |from: &str, to: &str| rename_note(root.join(from).display().to_string(), to.into(), folders.clone());
+        let rename = |from: &str, to: &str| rename_note(root.join(from).display().to_string(), to.into(), None, folders.clone());
 
         for name in ["Rome", "", "a/b", ".x", "C#"] {
             assert!(rename("Old Trip.md", name).is_err(), "{name}");
@@ -222,6 +296,41 @@ mod tests {
         assert!(root.join("rome.md").exists() && !root.join("Rome.md").exists());
         rename("rome.md", "C#").unwrap();
         assert!(rename("gone.md", "x").is_err());
+    }
+
+    #[test]
+    fn a_moved_note_keeps_its_links_both_ways() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let text = |path: &Path| path.display().to_string();
+        let trips = new_folder(text(root), " Trips ".into()).unwrap();
+        for name in ["Trips", "", "a/b", ".x", "node_modules"] {
+            assert!(new_folder(text(root), name.into()).is_err(), "{name}");
+        }
+        let write = |name: &str, text: &str| fs::write(root.join(name), text).unwrap();
+        write("Oslo.md", "![x](Oslo-1.png) [b](b.md#c%20d) [[b]] [pdf](a.pdf) [gone](gone.md) [[Oslo]] ![](https://a.b/c.png)");
+        write("Oslo-1.png", "x");
+        write("a.pdf", "x");
+        write("b.md", "[[Oslo]] [o](Oslo.md)");
+        write("Trips/b.md", "[[Trips/b]]");
+        let folders = vec![text(root)];
+        let done = rename_note(text(&root.join("Oslo.md")), "Oslo".into(), Some(trips.clone()), folders.clone()).unwrap();
+        assert_eq!(done.path, text(&root.join("Trips/Oslo.md")));
+        // There is a `b` next to it now, and the other one can't be named.
+        assert_eq!(
+            done.note.content,
+            "![x](../Oslo-1.png) [b](../b.md#c%20d) [[b]] [pdf](../a.pdf) [gone](gone.md) [[Oslo]] ![](https://a.b/c.png)"
+        );
+        assert_eq!(read(root, "b.md"), "[[Oslo]] [o](Trips/Oslo.md)");
+        assert_eq!(images::find(Some(&root.join("Trips")), "../Oslo-1.png"), Some(root.join("Oslo-1.png")));
+
+        let back = rename_note(done.path, "b 2".into(), Some(text(root)), folders).unwrap();
+        assert_eq!(back.note.content.split(' ').next(), Some("![x](Oslo-1.png)"));
+        assert_eq!(read(root, "b.md"), "[[b 2]] [o](b%202.md)");
+        assert!(delete_folder(trips.clone()).is_err());
+        fs::remove_file(root.join("Trips/b.md")).unwrap();
+        delete_folder(trips.clone()).unwrap();
+        assert!(!Path::new(&trips).exists());
     }
 
     #[test]

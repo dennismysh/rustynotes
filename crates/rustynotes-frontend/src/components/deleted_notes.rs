@@ -8,7 +8,7 @@ use rustynotes_common::DeletedNote;
 use super::history_view::{clock, day};
 use crate::export::notice;
 use crate::state::use_app_state;
-use crate::{inbox, tauri_ipc};
+use crate::{folders, inbox, tauri_ipc};
 
 #[component]
 pub fn DeletedNotes() -> impl IntoView {
@@ -29,7 +29,10 @@ pub fn DeletedNotes() -> impl IntoView {
         spawn_local(async move {
             let folders = untrack(|| state.folder_paths());
             let text = match tauri_ipc::put_back_note(time, &folders).await {
-                Ok(path) => notice(&format!("{} is back", inbox::note_name(&path)), ""),
+                Ok(path) => {
+                    folders::load(&state).await;
+                    notice(&format!("{} is back", inbox::note_name(&path)), "")
+                }
                 Err(e) => notice(&e, ""),
             };
             state.notice.set(Some(text));

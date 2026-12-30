@@ -100,15 +100,38 @@ pub async fn note_versions(path: &str) -> Result<Vec<Version>, String> {
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("note_versions deser: {e}"))
 }
 
-/// Give a note another name, and change the links to it under `folders`.
-pub async fn rename_note(path: &str, name: &str, folders: &[String]) -> Result<Renamed, String> {
+/// Make a folder in `parent`. Returns its path.
+pub async fn new_folder(parent: &str, name: &str) -> Result<String, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        parent: &'a str,
+        name: &'a str,
+    }
+    let val = tauri_invoke("new_folder", &Args { parent, name }).await?;
+    val.as_string().ok_or_else(|| "new_folder: expected string result".to_string())
+}
+
+/// Delete an empty folder.
+pub async fn delete_folder(path: &str) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        path: &'a str,
+    }
+    tauri_invoke("delete_folder", &Args { path }).await?;
+    Ok(())
+}
+
+/// Give a note another name and folder, and change the links to it under
+/// `folders`.
+pub async fn rename_note(path: &str, name: &str, folder: &str, folders: &[String]) -> Result<Renamed, String> {
     #[derive(Serialize)]
     struct Args<'a> {
         path: &'a str,
         name: &'a str,
+        folder: &'a str,
         folders: &'a [String],
     }
-    let val = tauri_invoke("rename_note", &Args { path, name, folders }).await?;
+    let val = tauri_invoke("rename_note", &Args { path, name, folder, folders }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("rename_note deser: {e}"))
 }
 
@@ -204,8 +227,10 @@ pub async fn list_folders(paths: &[String]) -> Result<Vec<FolderNotes>, String> 
     #[derive(Serialize)]
     struct Args<'a> {
         paths: &'a [String],
+        #[serde(rename = "withEmpty")]
+        with_empty: bool,
     }
-    let val = tauri_invoke("list_folders", &Args { paths }).await?;
+    let val = tauri_invoke("list_folders", &Args { paths, with_empty: crate::phone::is_phone() }).await?;
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("list_folders deser: {e}"))
 }
 

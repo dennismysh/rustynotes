@@ -149,6 +149,8 @@ pub fn run() {
             commands::fs::write_file,
             commands::fs::new_note,
             note_files::rename_note,
+            note_files::new_folder,
+            note_files::delete_folder,
             note_files::delete_note,
             note_files::deleted_notes,
             note_files::put_back_note,

@@ -42,6 +42,8 @@
 .phone .tree-item:active { background: var(--bg-tertiary); }
 .phone .tree-item.active { background: var(--accent-soft); }
 .phone .tree-item .icon { width: 20px; height: 20px; }
+.phone .folder-more { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; margin-left: auto; border: 0; background: none; color: var(--text-muted); }
+.phone .folder-more .icon { transform: none; }
 .phone .tree-item.found-line, .phone .tree-item .location { font-size: 14px; }
 .phone .tree-label { font-size: 13px; line-height: 48px; }
 .phone .note-panel-heading { padding-top: 16px; font-size: 13px; }
@@ -135,7 +137,7 @@
 .phone .modal-actions { flex-wrap: wrap; }
 .phone .modal-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; font-size: 15px; }
 .new-note label { display: block; color: var(--text-secondary); font-size: 14px; }
-.new-note input {
+.new-note input, .new-note select {
   display: block;
   width: 100%;
   height: 48px;
@@ -147,6 +149,9 @@
   color: var(--text-primary);
   font: 16px/1.5 var(--font-body);
 }
+.phone .folder-menu { padding: 8px; }
+.folder-menu h2 { padding: 12px 14px 8px; font-size: 18px; }
+.phone .folder-menu .overflow-item { font-family: var(--font-body); display: block; border: 0; border-radius: 10px; background: none; color: var(--text-primary); width: 100%; min-height: 52px; padding: 0 14px; font-size: 16px; text-align: left; }
 .new-note .capture-error:not(:empty) { margin-bottom: 12px; color: var(--error); }
 
 /* ===== Settings ===== */

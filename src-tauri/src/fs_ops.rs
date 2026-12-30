@@ -38,10 +38,10 @@ pub fn write_file_content(
 }
 
 /// The notes under `path`, folders first. Folders without any notes are left
-/// out, and so are the ones that hold installed packages or build output:
+/// out unless `with_empty`, and so are the ones that hold installed packages or build output:
 /// `node_modules`, and folders marked with a `CACHEDIR.TAG` file
 /// (https://bford.info/cachedir/), as Cargo's `target` is.
-pub fn list_directory(path: &Path) -> Result<Vec<FileNode>, FsError> {
+pub fn list_directory(path: &Path, with_empty: bool) -> Result<Vec<FileNode>, FsError> {
     if !path.exists() {
         return Err(FsError::NotFound(path.display().to_string()));
     }
@@ -58,8 +58,8 @@ pub fn list_directory(path: &Path) -> Result<Vec<FileNode>, FsError> {
                 continue;
             }
             // A folder that can't be read is left out like an empty one.
-            let children = list_directory(&dir).unwrap_or_default();
-            if children.is_empty() {
+            let children = list_directory(&dir, with_empty).unwrap_or_default();
+            if children.is_empty() && !with_empty {
                 continue;
             }
             Some(children)
@@ -136,6 +136,15 @@ mod tests {
     }
 
     #[test]
+    fn empty_folders_are_listed_if_asked_for() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("a/b")).unwrap();
+        assert!(list_directory(dir.path(), false).unwrap().is_empty());
+        let found = list_directory(dir.path(), true).unwrap();
+        assert_eq!((found[0].name.as_str(), found[0].children.as_ref().unwrap()[0].name.as_str()), ("a", "b"));
+    }
+
+    #[test]
     fn test_read_file_content() {
         let dir = setup_test_dir();
         let content = read_file_content(&dir.path().join("hello.md")).unwrap();
@@ -189,7 +198,7 @@ mod tests {
     #[test]
     fn test_list_directory() {
         let dir = setup_test_dir();
-        let entries = list_directory(dir.path()).unwrap();
+        let entries = list_directory(dir.path(), false).unwrap();
         assert_eq!(entries.len(), 3);
         assert_eq!(entries[0].name, "subfolder");
         assert!(entries[0].is_dir);
@@ -200,14 +209,14 @@ mod tests {
     #[test]
     fn test_list_directory_skips_hidden() {
         let dir = setup_test_dir();
-        let entries = list_directory(dir.path()).unwrap();
+        let entries = list_directory(dir.path(), false).unwrap();
         assert!(!entries.iter().any(|e| e.name.starts_with('.')));
     }
 
     #[test]
     fn test_list_directory_only_markdown_files() {
         let dir = setup_test_dir();
-        let entries = list_directory(dir.path()).unwrap();
+        let entries = list_directory(dir.path(), false).unwrap();
         for entry in &entries {
             if !entry.is_dir {
                 assert!(entry.name.ends_with(".md"));
@@ -218,7 +227,7 @@ mod tests {
     #[test]
     fn test_list_directory_nested() {
         let dir = setup_test_dir();
-        let entries = list_directory(dir.path()).unwrap();
+        let entries = list_directory(dir.path(), false).unwrap();
         let subfolder = &entries[0];
         let children = subfolder.children.as_ref().unwrap();
         assert_eq!(children.len(), 1);
@@ -243,7 +252,7 @@ mod tests {
         fs::create_dir_all(base.join("target/doc")).unwrap();
         fs::write(base.join("target/CACHEDIR.TAG"), "").unwrap();
         fs::write(base.join("target/doc/notes.md"), "").unwrap();
-        let names: Vec<_> = list_directory(base).unwrap().into_iter().map(|e| e.name).collect();
+        let names: Vec<_> = list_directory(base, false).unwrap().into_iter().map(|e| e.name).collect();
         assert_eq!(names, ["subfolder", "hello.md", "notes.md"]);
     }
 }

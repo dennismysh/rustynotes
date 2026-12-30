@@ -4,6 +4,8 @@ use std::path::{Component, Path, PathBuf};
 
 use base64::Engine;
 
+use crate::note_links::normal;
+
 /// The media type of an image, from its name.
 fn media_type(path: &Path) -> Option<&'static str> {
     let extension = path.extension()?.to_str()?.to_lowercase();
@@ -36,8 +38,9 @@ pub fn find(folder: Option<&Path>, src: &str) -> Option<PathBuf> {
     let src = src.split(['?', '#']).next()?;
     let name = urlencoding::decode(src).ok()?;
     let path = Path::new(&*name);
+    // Without `..`, which the page can't load from.
     let path = if path.is_absolute() { path.to_path_buf() } else { folder?.join(path) };
-    (media_type(&path).is_some() && path.is_file()).then_some(path)
+    (media_type(&path).is_some() && path.is_file()).then(|| normal(&path))
 }
 
 /// The address by which the app's own pages can show `path`, once the asset

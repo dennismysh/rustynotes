@@ -7,6 +7,7 @@ use rustynotes_common::{LineMatch, NoteMatches};
 use crate::{fs_ops, markdown_parser::{self, Link}};
 
 /// The notes that a link can lead to.
+#[derive(Clone)]
 pub struct Notes {
     /// By folder, the ones closest to the top first.
     folders: Vec<(PathBuf, Vec<PathBuf>)>,
@@ -55,6 +56,24 @@ impl Notes {
             .or_else(|| own.chain(self.all()).find(fits))
     }
 
+    /// The same after the note at `old` went to `new`.
+    pub fn after_move(&self, old: &Path, new: &Path) -> Self {
+        let mut after = self.clone();
+        for (folder, notes) in &mut after.folders {
+            notes.retain(|path| path != old);
+            if new.starts_with(folder) {
+                notes.push(new.to_owned());
+                notes.sort_by_cached_key(|path| (path.components().count(), path.clone()));
+            }
+        }
+        after
+    }
+
+    /// The path of `note` from its open folder on.
+    pub fn place<'a>(&self, note: &'a Path) -> Option<&'a Path> {
+        self.folders.iter().find_map(|(folder, _)| note.strip_prefix(folder).ok())
+    }
+
     /// The ones that may link to `note`, which can be one of them.
     pub fn mentioning(&self, note: &Path) -> Vec<PathBuf> {
         let name = name_of(note).unwrap_or_default();
@@ -73,13 +92,13 @@ impl Notes {
 
 /// The file that a link in the note at `from` leads to, by its path. It need
 /// not exist.
-fn beside(from: &Path, link: &str) -> Option<PathBuf> {
+pub fn beside(from: &Path, link: &str) -> Option<PathBuf> {
     let link = link.split('#').next().filter(|link| !link.is_empty())?;
     Some(normal(&from.parent()?.join(link)))
 }
 
 /// `path` without `..`, as written rather than as on disk.
-fn normal(path: &Path) -> PathBuf {
+pub fn normal(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in path.components() {
         match part {
