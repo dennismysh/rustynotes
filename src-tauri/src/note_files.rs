@@ -293,7 +293,9 @@ mod tests {
         assert!(history::list(&root.join("New (1).md")).len() > 1);
 
         rename("Rome.md", "rome").unwrap();
-        assert!(root.join("rome.md").exists() && !root.join("Rome.md").exists());
+        // Asked by listing, because a Mac finds a file under either case.
+        let listed: Vec<_> = fs::read_dir(root).unwrap().map(|entry| entry.unwrap().file_name()).collect();
+        assert!(listed.contains(&"rome.md".into()) && !listed.contains(&"Rome.md".into()));
         rename("rome.md", "C#").unwrap();
         assert!(rename("gone.md", "x").is_err());
     }
