@@ -134,7 +134,7 @@ pub fn restart_after_update(app: AppHandle) -> Result<(), String> {
 
 /// Start the installed version and end this one, without checking for edits.
 pub fn restart() -> Result<(), String> {
-    updater::relaunch()?;
+    updater::relaunch(false)?;
     std::process::exit(0);
 }
 

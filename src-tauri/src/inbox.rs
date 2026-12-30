@@ -4,14 +4,16 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rustynotes_common::inbox::{self, Capture, Filed, FiledIn, Inbox, Leftover, Target, Unfiled, Written};
-use rustynotes_common::{append_entry, AppConfig};
+use rustynotes_common::folders::holding;
+use rustynotes_common::inbox::{self, Capture, Filed, FiledIn, Inbox, Leftover, MovedPicture, Target, Unfiled, Written};
+use rustynotes_common::{append_entry, AppConfig, OpenFolder};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::commands::config::ConfigState;
 use crate::commands::fs::tell_other_windows;
 use crate::fs_ops::FsError;
-use crate::{capture, history};
+use crate::markdown_parser::with_images_at;
+use crate::{capture, capture_files, history, images};
 
 const TASKS_NAME: &str = "Tasks.md";
 /// If that is the inbox itself.
@@ -27,7 +29,7 @@ fn written(path: &Path, content: String) -> Written {
 
 /// The note for tasks: in the first folder that isn't hidden, as the list of
 /// tasks leaves out hidden ones, or else next to the inbox.
-fn tasks_note(config: &AppConfig, inbox: &Path) -> Option<PathBuf> {
+pub fn tasks_note(config: &AppConfig, inbox: &Path) -> Option<PathBuf> {
     let open = config.open_folders();
     let shown = open.iter().filter(|folder| !folder.hidden).map(|folder| Path::new(&folder.path));
     let folder = shown.chain(inbox.parent()).find(|folder| folder.is_dir())?;
@@ -47,51 +49,141 @@ fn message(e: FsError) -> String {
 }
 
 /// Take `capture` out of the inbox and add it where it goes. `None` if it isn't
-/// in the inbox any more. `tasks` is the note for tasks.
-fn file(inbox: &Path, capture: Capture, to: &Target, tasks: Option<PathBuf>) -> Result<Option<Filed>, String> {
-    let is_there = fs::read_to_string(inbox).is_ok_and(|note| inbox::take(&note, &capture).is_some());
-    if !is_there {
-        return Ok(None);
-    }
-    // It is in both notes for a moment, so that it can't get lost.
-    let to = add(inbox, &capture, to, tasks)?;
-    let taken = history::edit(inbox, |note| inbox::take(note, &capture)).map_err(message);
-    if !matches!(taken, Ok(Some(_))) {
-        if let Some(to) = &to {
-            take_back(to)?;
-        }
-    }
-    Ok(taken?.map(|(content, index)| Filed { capture, index, inbox: written(inbox, content), to }))
-}
-
-fn add(inbox: &Path, capture: &Capture, to: &Target, tasks: Option<PathBuf>) -> Result<Option<FiledIn>, String> {
-    let (path, is_task) = match to {
-        Target::Note(path) | Target::New(path) => (PathBuf::from(path), false),
-        Target::TaskIn(path) => (PathBuf::from(path), true),
-        Target::Tasks => (tasks.ok_or("There is no folder for the tasks")?, true),
-        Target::Nowhere => return Ok(None),
-    };
-    if is_same(&path, inbox) {
+/// in the inbox any more. `tasks` is the note for tasks, and `folders` are the
+/// open ones.
+fn file(inbox: &Path, capture: Capture, to: &Target, tasks: Option<PathBuf>, folders: &[OpenFolder]) -> Result<Option<Filed>, String> {
+    let note = fs::read_to_string(inbox).ok();
+    let Some((rest, _)) = note.and_then(|note| inbox::take(&note, &capture)) else { return Ok(None) };
+    let place = Place::new(to, tasks)?;
+    if place.as_ref().is_some_and(|place| is_same(&place.path, inbox)) {
         return Err("It is in this note already".into());
     }
-    let entry = if is_task { inbox::as_task(&capture.text, &capture.time) } else { format!("{}\n", capture.text) };
-    let is_new = match to {
-        Target::New(_) => true,
-        Target::Tasks => !path.exists(),
-        _ => false,
+    // It is in both notes for a moment, so that it can't get lost.
+    let mut pictures = Vec::new();
+    let mut run = || -> Result<_, String> {
+        let text = bring_pictures(inbox, &capture, place.as_ref().map(|place| place.path.as_path()), folders, &rest, &mut pictures)?;
+        let to = place.as_ref().map(|place| add(place, &text, &capture.time)).transpose()?;
+        let taken = history::edit(inbox, |note| inbox::take(note, &capture)).map_err(message);
+        if !matches!(taken, Ok(Some(_))) {
+            if let Some(to) = &to {
+                take_back(to)?;
+            }
+        }
+        Ok(taken?.map(|(content, index)| (content, index, to)))
     };
-    let content = if is_new {
-        let title = path.file_stem().unwrap_or_default().to_string_lossy();
-        let content = if is_task { append_entry(&format!("# {title}\n"), &entry) } else { entry.clone() };
+    let result = run();
+    if !matches!(result, Ok(Some(_))) {
+        pictures.iter().filter(|picture| picture.is_new).for_each(|picture| remove(&picture.to));
+    }
+    let Some((content, index, to)) = result? else { return Ok(None) };
+    pictures.iter().filter(|picture| picture.is_gone).for_each(|picture| remove(&picture.from));
+    Ok(Some(Filed { capture, index, inbox: written(inbox, content), to, pictures }))
+}
+
+fn remove(path: &str) {
+    if let Err(e) = fs::remove_file(path) {
+        eprintln!("remove {path}: {e}");
+    }
+}
+
+/// The text of `capture` for `note`, once its pictures are where the note can
+/// show them. Those that quick capture saved go along with it, unless `rest`,
+/// what stays in the inbox, has them too. `moved` is what was done.
+fn bring_pictures(
+    inbox: &Path,
+    capture: &Capture,
+    note: Option<&Path>,
+    folders: &[OpenFolder],
+    rest: &str,
+    moved: &mut Vec<MovedPicture>,
+) -> Result<String, String> {
+    let folder = |path: &Path| path.parent().map(|folder| folder.canonicalize().unwrap_or(folder.to_owned()));
+    if note.is_some_and(|note| folder(note) == folder(inbox)) {
+        return Ok(capture.text.clone());
+    }
+    let open = |path: &Path| holding(folders, &path.to_string_lossy()).map(|folder| folder.path.clone());
+    let mut problem = None;
+    let mut bring = |address: &str| -> Result<Option<String>, String> {
+        let Some(path) = images::find(inbox.parent(), address) else { return Ok(None) };
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let is_own = images::is_from_capture(inbox, &path);
+        let is_gone = is_own && !rest.contains(&*name);
+        let Some(note) = note else {
+            if is_gone {
+                let to = capture_files::keep_deleted(&path)?;
+                moved.push(MovedPicture { from: path.display().to_string(), to: to.display().to_string(), is_new: true, is_gone });
+            }
+            return Ok(None);
+        };
+        if !is_own && open(&path).is_some_and(|folder| open(note) == Some(folder)) {
+            return Ok(Some(images::address(note, &path)));
+        }
+        let bytes = fs::read(&path).map_err(|e| format!("Could not read {name}: {e}"))?;
+        let extension = path.extension().unwrap_or_default().to_string_lossy();
+        let placed = images::place(note, None, &extension, &bytes)?;
+        let address = images::address(note, &placed.path);
+        moved.push(MovedPicture { from: path.display().to_string(), to: placed.path.display().to_string(), is_new: placed.is_new, is_gone });
+        Ok(Some(address))
+    };
+    let text = with_images_at(&capture.text, |address| match bring(address) {
+        Ok(address) => address,
+        Err(e) => {
+            problem = Some(e);
+            None
+        }
+    });
+    problem.map_or(Ok(text), Err)
+}
+
+/// Where a capture is added.
+pub struct Place {
+    pub path: PathBuf,
+    is_task: bool,
+    is_new: bool,
+}
+
+impl Place {
+    /// `None` if it is to be deleted. `tasks` is the note for tasks.
+    pub fn new(to: &Target, tasks: Option<PathBuf>) -> Result<Option<Self>, String> {
+        let (path, is_task, is_new) = match to {
+            Target::Note(path) => (PathBuf::from(path), false, false),
+            Target::New(path) => (PathBuf::from(path), false, true),
+            Target::TaskIn(path) => (PathBuf::from(path), true, false),
+            Target::Tasks => {
+                let path = tasks.ok_or("There is no folder for the tasks")?;
+                let is_new = !path.exists();
+                (path, true, is_new)
+            }
+            Target::Nowhere => return Ok(None),
+        };
+        if matches!(to, Target::New(_)) && path.exists() {
+            return Err(taken(&path));
+        }
+        Ok(Some(Self { path, is_task, is_new }))
+    }
+}
+
+fn title(path: &Path) -> String {
+    path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+}
+
+fn taken(path: &Path) -> String {
+    format!("There is a note called {} there already", title(path))
+}
+
+/// Add `text`, which was written at `time`.
+pub fn add(Place { path, is_task, is_new }: &Place, text: &str, time: &str) -> Result<FiledIn, String> {
+    let entry = if *is_task { inbox::as_task(text, time) } else { format!("{text}\n") };
+    let content = if *is_new {
+        let content = if *is_task { append_entry(&format!("# {}\n", title(path)), &entry) } else { entry.clone() };
         let exists = |e: &std::io::Error| e.kind() == std::io::ErrorKind::AlreadyExists;
-        history::create(&path, &content)
-            .map_err(|e| if exists(&e) { format!("There is a note called {title} there already") } else { format!("Could not save: {e}") })?;
+        history::create(path, &content).map_err(|e| if exists(&e) { taken(path) } else { format!("Could not save: {e}") })?;
         content
     } else {
-        let added = history::edit(&path, |note| Some((append_entry(note, &entry), ()))).map_err(message)?;
+        let added = history::edit(path, |note| Some((append_entry(note, &entry), ()))).map_err(message)?;
         added.map(|(content, ())| content).unwrap_or_default()
     };
-    Ok(Some(FiledIn { note: written(&path, content), entry, is_new }))
+    Ok(FiledIn { note: written(path, content), entry, is_new: *is_new })
 }
 
 /// Take what was added out of its note again. A note that was made for it, and
@@ -113,6 +205,9 @@ fn take_back(to: &FiledIn) -> Result<Leftover, String> {
 /// Undo `file`.
 fn unfile(filed: &Filed) -> Result<Unfiled, String> {
     let path = Path::new(&filed.inbox.path);
+    for picture in filed.pictures.iter().filter(|picture| picture.is_gone && !Path::new(&picture.from).exists()) {
+        fs::copy(&picture.to, &picture.from).map_err(|e| format!("Could not put the picture back: {e}"))?;
+    }
     let back = if path.exists() {
         let back = history::edit(path, |note| Some((inbox::put_back(note, &filed.capture, filed.index), ())));
         back.map_err(message)?.map(|(content, ())| content).unwrap_or_default()
@@ -122,6 +217,9 @@ fn unfile(filed: &Filed) -> Result<Unfiled, String> {
         content
     };
     let note = filed.to.as_ref().map_or(Ok(Leftover::Nothing), take_back)?;
+    if note != Leftover::Edited {
+        filed.pictures.iter().filter(|picture| picture.is_new).for_each(|picture| remove(&picture.to));
+    }
     Ok(Unfiled { inbox: written(path, back), note })
 }
 
@@ -138,8 +236,8 @@ pub fn read_inbox(app: AppHandle) -> Inbox {
 #[tauri::command(async)]
 pub fn file_capture(window: WebviewWindow, inbox: String, capture: Capture, to: Target) -> Result<Option<Filed>, String> {
     let inbox = Path::new(&inbox);
-    let tasks = tasks_note(&config(window.app_handle()), inbox);
-    let filed = file(inbox, capture, &to, tasks)?;
+    let config = config(window.app_handle());
+    let filed = file(inbox, capture, &to, tasks_note(&config, inbox), &config.open_folders())?;
     if let Some(filed) = &filed {
         tell(&window, filed.to.as_ref().map(|to| &to.note).into_iter().chain([&filed.inbox]));
     }
@@ -161,7 +259,6 @@ fn tell<'a>(window: &WebviewWindow, notes: impl Iterator<Item = &'a Written>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rustynotes_common::OpenFolder;
 
     const INBOX: &str = "# Inbox\n\n## 2026-12-28 09:00\n\nCall Ann\n\n## 2026-12-28 09:01\n\nMilk\n";
 
@@ -186,7 +283,7 @@ mod tests {
         /// File the first capture.
         fn file(&self, to: Target) -> Result<Option<Filed>, String> {
             let first = inbox::captures(INBOX).remove(0);
-            file(&self.path("Inbox.md"), first, &to, Some(self.path("Tasks.md")))
+            file(&self.path("Inbox.md"), first, &to, Some(self.path("Tasks.md")), &[OpenFolder::new(self.string(""))])
         }
 
         fn string(&self, name: &str) -> String {
@@ -212,6 +309,38 @@ mod tests {
             unfile(&filed).unwrap();
             assert_eq!((notes.read(name), notes.read("Inbox.md").as_deref()), (before, Some(INBOX)));
         }
+    }
+
+    #[test]
+    fn pictures_go_along_and_come_back() {
+        let notes = Notes::new();
+        fs::create_dir_all(notes.path("sub")).unwrap();
+        fs::write(notes.path("sub/Trip.md"), "Trip\n").unwrap();
+        fs::write(notes.path("sub/Trip-1.png"), "other").unwrap();
+        let own = "Inbox-2026-12-28-0900.png";
+        fs::write(notes.path(own), "own").unwrap();
+        fs::write(notes.path("cat.png"), "cat").unwrap();
+        let inbox = format!("## 2026-12-28 09:00\n\n![a]({own}) ![](cat.png) ![](gone.png)\n");
+        fs::write(notes.path("Inbox.md"), &inbox).unwrap();
+        let run = |to| {
+            let folders = [OpenFolder::new(notes.0.path().display().to_string())];
+            file(&notes.path("Inbox.md"), inbox::captures(&inbox).remove(0), &to, None, &folders).unwrap().unwrap()
+        };
+        let filed = run(Target::Note(notes.string("sub/Trip.md")));
+        assert_eq!(notes.read("sub/Trip.md").unwrap(), "Trip\n\n![a](Trip-2.png) ![](../cat.png) ![](gone.png)\n");
+        assert_eq!((notes.read("sub/Trip-2.png").as_deref(), notes.read(own)), (Some("own"), None));
+        unfile(&filed).unwrap();
+        assert_eq!((notes.read("sub/Trip-2.png"), notes.read(own).as_deref()), (None, Some("own")));
+        assert_eq!((notes.read("sub/Trip.md").as_deref(), notes.read("Inbox.md")), (Some("Trip\n"), Some(inbox.clone())));
+        // In the same folder they can stay.
+        let filed = run(Target::Note(notes.string("Trip.md")));
+        assert!(filed.pictures.is_empty() && notes.read("Trip.md").unwrap().contains(own));
+        unfile(&filed).unwrap();
+        // Another capture shows it too.
+        let more = format!("{inbox}\n## 2026-12-28 09:01\n\n![]({own})\n");
+        fs::write(notes.path("Inbox.md"), &more).unwrap();
+        run(Target::Note(notes.string("sub/Trip.md")));
+        assert_eq!(notes.read(own).as_deref(), Some("own"));
     }
 
     #[test]

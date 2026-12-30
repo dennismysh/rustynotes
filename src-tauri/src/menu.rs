@@ -319,7 +319,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "window.close-tab" | "window.close" => {
             if crate::capture::is_focused(app) {
-                crate::capture::hide(app);
+                crate::capture::dismiss(app);
                 return;
             }
             let Some((label, window)) = focused_window(app) else { return };

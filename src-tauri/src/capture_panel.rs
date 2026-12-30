@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use objc2::rc::Retained;
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSBackingStoreType, NSFloatingWindowLevel, NSPanel, NSScreen, NSWindow, NSWindowCollectionBehavior,
+    NSApplication, NSBackingStoreType, NSFloatingWindowLevel, NSPanel, NSScreen, NSWindow, NSWindowCollectionBehavior,
     NSWindowStyleMask, NSWindowTitleVisibility,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
@@ -49,6 +49,14 @@ pub fn show(window: &WebviewWindow) {
 pub fn hide() {
     if let Some(panel) = panel() {
         panel.orderOut(None);
+    }
+}
+
+/// Let the app that was in front have the keyboard, when there is nothing of
+/// ours to see. Making the page took it away.
+pub fn give_way() {
+    if let Some(mtm) = MainThreadMarker::new() {
+        NSApplication::sharedApplication(mtm).deactivate();
     }
 }
 

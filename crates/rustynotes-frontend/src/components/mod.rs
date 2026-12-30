@@ -1,3 +1,4 @@
+pub mod capture_picker;
 pub mod capture_window;
 pub mod context_tray;
 pub mod copy_code;

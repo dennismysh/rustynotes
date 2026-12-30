@@ -143,6 +143,35 @@ pub fn references(markdown: &str) -> References {
     found
 }
 
+/// `markdown` with other addresses for its images. `new` gets each address and
+/// can return another one, for which only what markdown needs is escaped.
+pub fn with_images_at(markdown: &str, mut new: impl FnMut(&str) -> Option<String>) -> String {
+    let arena = Arena::new();
+    let root = parse_document(&arena, markdown, &MarkdownParser::default_options());
+    let starts: Vec<usize> = std::iter::once(0).chain(markdown.match_indices('\n').map(|(at, _)| at + 1)).collect();
+    let at = |line: usize, column: usize| Some(starts.get(line.checked_sub(1)?)? + column.checked_sub(1)?);
+    let mut changes = Vec::new();
+    for node in root.descendants() {
+        let node = node.data.borrow();
+        let NodeValue::Image(image) = &node.value else { continue };
+        let (from, to) = (node.sourcepos.start, node.sourcepos.end);
+        let range = at(from.line, from.column).zip(at(to.line, to.column + 1));
+        // Images by reference have their address elsewhere.
+        let source = range.and_then(|(from, to)| Some((from, to, markdown.get(from..to)?)));
+        let Some((from, to, source)) = source.filter(|(_, _, source)| source.starts_with("![") && source.ends_with(')')) else { continue };
+        let Some(open) = source.rfind("](") else { continue };
+        if let Some(address) = new(&image.url) {
+            changes.push((from + open + 2..to - 1, address));
+        }
+    }
+    let mut markdown = markdown.to_owned();
+    changes.sort_by_key(|(range, _)| range.start);
+    for (range, address) in changes.into_iter().rev() {
+        markdown.replace_range(range, &address);
+    }
+    markdown
+}
+
 /// The `title` in the front matter, or else the first top-level heading.
 pub fn title(markdown: &str) -> Option<String> {
     let arena = Arena::new();
@@ -256,6 +285,14 @@ fn class_of(stack: &ScopeStack) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gives_images_other_addresses() {
+        let change = |markdown| with_images_at(markdown, |url| url.strip_suffix(".png").map(|name| format!("{name}2.png")));
+        assert_eq!(change("é ![a [b]](x.png \"t\") `![](x.png)`\n\n> ![](y%20z.png)\n- ![](w.jpg)"), "é ![a [b]](x2.png) `![](x.png)`\n\n> ![](y%20z2.png)\n- ![](w.jpg)");
+        assert_eq!(change("![a][b]\n\n[b]: x.png"), "![a][b]\n\n[b]: x.png");
+        assert_eq!(change("![](a.png)![](b.png)"), "![](a2.png)![](b2.png)");
+    }
 
     #[test]
     fn test_code_colours_cover_the_code() {

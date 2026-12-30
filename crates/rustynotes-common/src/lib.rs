@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+pub mod clip;
 pub mod folders;
 pub mod inbox;
 
@@ -254,6 +255,9 @@ pub struct AppConfig {
     /// of the open folders.
     #[serde(default)]
     pub capture_note: String,
+    /// Start quick capture with what is selected in the app in front.
+    #[serde(default = "default_true")]
+    pub capture_selection: bool,
 }
 
 impl AppConfig {
@@ -266,6 +270,19 @@ impl AppConfig {
     }
 }
 
+/// Something that the app can only do if the Mac lets it.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Access {
+    /// Not on this system.
+    #[default]
+    Unavailable,
+    Off,
+    /// It is on, but has to be allowed in System Settings.
+    Blocked,
+    On,
+}
+
 /// Where quick capture saves, for its window and the settings.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct CaptureInfo {
@@ -273,6 +290,8 @@ pub struct CaptureInfo {
     pub note: Option<String>,
     /// Why the shortcut doesn't work, if it doesn't.
     pub problem: Option<String>,
+    /// Reading what is selected in other apps.
+    pub selection: Access,
 }
 
 /// `note` with `entry` at its end, after an empty line unless it goes on with a
@@ -389,6 +408,7 @@ impl Default for AppConfig {
             dismissed_version: None,
             capture_shortcut: default_capture_shortcut(),
             capture_note: String::new(),
+            capture_selection: true,
         }
     }
 }

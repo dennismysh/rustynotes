@@ -1,4 +1,5 @@
 mod capture;
+mod capture_files;
 #[cfg(target_os = "macos")]
 mod capture_panel;
 mod commands;
@@ -10,6 +11,7 @@ mod history;
 mod full_screen;
 mod images;
 mod inbox;
+mod login;
 mod markdown_parser;
 mod math;
 mod menu;
@@ -18,6 +20,10 @@ mod print;
 mod remembered;
 mod sanitize;
 mod search;
+#[cfg(target_os = "macos")]
+mod selection;
+#[cfg(target_os = "macos")]
+mod services;
 mod tasks;
 mod watcher;
 mod window_frame;
@@ -48,6 +54,9 @@ struct DroppedImages {
 
 /// Files were dropped on `window`: pictures go in its note, and notes open.
 pub fn dropped(window: &tauri::WebviewWindow, paths: &[std::path::PathBuf], at: tauri::PhysicalPosition<f64>) {
+    if window.label() == capture::LABEL {
+        return capture::dropped(window.app_handle(), paths);
+    }
     let files = paths.iter().filter(|path| !path.is_dir()).take(10);
     let (pictures, others): (Vec<_>, Vec<_>) = files.partition(|path| images::is_image(path));
     if !pictures.is_empty() {
@@ -169,7 +178,13 @@ pub fn run() {
             capture::capture_info,
             capture::save_capture,
             capture::hide_capture,
+            capture::add_capture_picture,
+            capture::forget_capture_picture,
+            capture::allow_selection,
             capture::set_capture_shortcut,
+            login::open_at_login,
+            login::set_open_at_login,
+            login::show_login_items,
             inbox::read_inbox,
             inbox::file_capture,
             inbox::unfile_capture,
@@ -218,12 +233,18 @@ pub fn run() {
             }
 
             // No file to show, or none that could be opened
-            if app.webview_windows().is_empty() {
+            let in_background = login::is_background_start() && capture::keeps_running(app.handle());
+            if app.webview_windows().is_empty() && !in_background {
                 let main = commands::window_mgmt::create_main_window(app.handle())?;
                 attach_drop_handler(&main);
             }
 
             capture::start(app.handle());
+            if app.webview_windows().is_empty() {
+                capture::create_in_background(app.handle());
+            }
+            #[cfg(target_os = "macos")]
+            services::install(app.handle());
 
             let app_handle = app.handle().clone();
 
@@ -279,7 +300,7 @@ pub fn run() {
                         if relaunch_pending
                             && app_handle2.state::<commands::unsaved::DirtyWindows>().is_empty()
                         {
-                            let _ = updater::relaunch();
+                            let _ = updater::relaunch(!has_windows(&app_handle2));
                             std::process::exit(0);
                         }
                         std::thread::sleep(std::time::Duration::from_millis(250));

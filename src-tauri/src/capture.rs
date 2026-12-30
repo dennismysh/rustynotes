@@ -6,30 +6,41 @@
 //! Mac, so that is done while the app is there already. On a Mac the page is shown
 //! in a panel instead (see `capture_panel.rs`), and the app keeps running
 //! without windows so that the shortcut goes on working.
+//!
+//! What is selected in the app in front comes along (see `selection.rs`), and
+//! so does what that app hands over through the Services menu.
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use rustynotes_common::inbox::without_empty_lines;
-use rustynotes_common::{AppConfig, CaptureInfo};
+use base64::Engine;
+use rustynotes_common::clip::{compose, Clip, Grabbed, Picture};
+use rustynotes_common::inbox::{without_empty_lines, Target};
+use rustynotes_common::{Access, AppConfig, CaptureInfo};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::commands::config::ConfigState;
-use crate::{config, history};
+use crate::{capture_files, config, history, images, inbox};
 
 pub const LABEL: &str = "capture";
 const NOTE_NAME: &str = "Inbox.md";
 pub const WIDTH: f64 = 560.0;
-pub const HEIGHT: f64 = 210.0;
+pub const HEIGHT: f64 = 250.0;
 
 #[derive(Default)]
 pub struct Capture {
     /// Why the shortcut doesn't work, if it doesn't.
     problem: Mutex<Option<String>>,
     page: Mutex<Page>,
+    /// What to show with the window, once it is there.
+    grabbed: Mutex<Option<Grabbed>>,
+    /// Reading what is selected.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    is_grabbing: AtomicBool,
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -108,7 +119,7 @@ pub fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     match event {
         tauri::WindowEvent::CloseRequested { api, .. } if window.label() == LABEL => {
             api.prevent_close();
-            hide(app);
+            dismiss(app);
         }
         tauri::WindowEvent::Focused(true) if window.label() != LABEL && app.get_webview_window(LABEL).is_none() => {
             let app = app.clone();
@@ -132,10 +143,48 @@ pub fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
 
 fn toggle(app: &AppHandle) {
     if is_focused(app) {
-        hide(app);
+        dismiss(app);
     } else {
-        show(app);
+        grab_and_show(app);
     }
+}
+
+/// Open the window with what is selected in the app in front. That has to be
+/// read before, as the window takes the keyboard.
+#[cfg(target_os = "macos")]
+fn grab_and_show(app: &AppHandle) {
+    use std::sync::atomic::Ordering;
+    let is_grabbing = &app.state::<Capture>().is_grabbing;
+    if !config(app).capture_selection || !crate::selection::is_allowed() {
+        return show(app);
+    }
+    if is_grabbing.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let grabbed = crate::selection::grab(&app);
+        app.state::<Capture>().is_grabbing.store(false, Ordering::Release);
+        let _ = app.clone().run_on_main_thread(move || show_with(&app, grabbed));
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn grab_and_show(app: &AppHandle) {
+    show(app);
+}
+
+/// Call on the main thread.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn show_with(app: &AppHandle, new: Grabbed) {
+    {
+        let capture = app.state::<Capture>();
+        let mut grabbed = capture.grabbed.lock().unwrap();
+        let grabbed = grabbed.get_or_insert_default();
+        grabbed.clips.extend(new.clips);
+        grabbed.page = new.page;
+    }
+    show(app);
 }
 
 /// Call on the main thread, as for the ones below.
@@ -157,7 +206,8 @@ pub fn show(app: &AppHandle) {
         let _ = window.show();
         let _ = window.set_focus();
     }
-    let _ = window.emit_to(EventTarget::webview_window(LABEL), "capture-shown", ());
+    let grabbed = app.state::<Capture>().grabbed.lock().unwrap().take().unwrap_or_default();
+    let _ = window.emit_to(EventTarget::webview_window(LABEL), "capture-shown", grabbed);
 }
 
 fn create_ahead(app: &AppHandle) {
@@ -168,7 +218,19 @@ fn create_ahead(app: &AppHandle) {
     }
 }
 
+/// The app has just started without windows of its own. This way the window
+/// isn't in the way when it is first needed.
+pub fn create_in_background(app: &AppHandle) {
+    create(app);
+    #[cfg(target_os = "macos")]
+    crate::capture_panel::give_way();
+}
+
 fn create(app: &AppHandle) -> Option<WebviewWindow> {
+    if let Some(drafts) = capture_files::drafts() {
+        // The page shows the pictures in there.
+        let _ = app.asset_protocol_scope().allow_directory(drafts, false);
+    }
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("/capture".into()))
         .title("Quick Capture")
         .inner_size(WIDTH, HEIGHT)
@@ -180,7 +242,49 @@ fn create(app: &AppHandle) -> Option<WebviewWindow> {
         .visible(false)
         .focused(false)
         .build();
-    window.inspect_err(|e| eprintln!("quick capture: {e}")).ok()
+    let window = window.inspect_err(|e| eprintln!("quick capture: {e}")).ok()?;
+    crate::attach_drop_handler(&window);
+    Some(window)
+}
+
+/// Files were dropped on the window.
+pub fn dropped(app: &AppHandle, paths: &[PathBuf]) {
+    let clips = paths.iter().filter_map(|path| picture_clip(path)).map(|clip| Clip { added: true, ..clip });
+    let grabbed = Grabbed { clips: clips.collect(), page: None };
+    let _ = app.emit_to(EventTarget::webview_window(LABEL), "capture-added", grabbed);
+}
+
+/// The picture in the file at `path`, if it is one.
+pub fn picture_clip(path: &Path) -> Option<Clip> {
+    if !images::is_image(path) {
+        return None;
+    }
+    let part = |part: Option<&std::ffi::OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
+    let bytes = fs::read(path).ok()?;
+    let picture = capture_files::draft(&part(path.file_stem()), &part(path.extension()).to_lowercase(), &bytes);
+    Some(Clip { picture: Some(picture.inspect_err(|e| eprintln!("quick capture: {e}")).ok()?), ..Default::default() })
+}
+
+/// Take a picture that was pasted. `data` is in base64.
+#[tauri::command(async)]
+pub fn add_capture_picture(extension: String, data: String) -> Result<Picture, String> {
+    if !images::is_image(Path::new(&format!("x.{extension}"))) {
+        return Err("This kind of picture is not supported".into());
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data).map_err(|e| e.to_string())?;
+    capture_files::draft("", &extension, &bytes)
+}
+
+/// The picture isn't needed any more.
+#[tauri::command(async)]
+pub fn forget_capture_picture(path: String) {
+    capture_files::forget(Path::new(&path));
+}
+
+/// The person closed the window without its page knowing.
+pub fn dismiss(app: &AppHandle) {
+    hide(app);
+    let _ = app.emit_to(EventTarget::webview_window(LABEL), "capture-dismissed", ());
 }
 
 /// The app that was in front gets the keyboard back.
@@ -206,8 +310,13 @@ pub fn is_focused(app: &AppHandle) -> bool {
     app.get_webview_window(LABEL).is_some_and(|window| window.is_focused().unwrap_or(false))
 }
 
+/// `pictures` are the ones that the page still has from last time.
 #[tauri::command]
-pub fn capture_ready(app: AppHandle) {
+pub fn capture_ready(app: AppHandle, mut pictures: Vec<String>) {
+    if let Some(grabbed) = &*app.state::<Capture>().grabbed.lock().unwrap() {
+        pictures.extend(grabbed.clips.iter().filter_map(|clip| Some(clip.picture.as_ref()?.path.clone())));
+    }
+    capture_files::keep_only(&pictures);
     let page = std::mem::replace(&mut *app.state::<Capture>().page.lock().unwrap(), Page::Ready);
     if page == Page::Wanted {
         show(&app);
@@ -224,20 +333,95 @@ pub fn hide_capture(app: AppHandle) {
 #[tauri::command(async)]
 pub fn capture_info(app: AppHandle) -> CaptureInfo {
     let note = note(&config(&app)).map(|path| path.to_string_lossy().into_owned());
-    CaptureInfo { note, problem: app.state::<Capture>().problem.lock().unwrap().clone() }
+    CaptureInfo { note, problem: app.state::<Capture>().problem.lock().unwrap().clone(), selection: selection(&app) }
 }
 
-/// Add `text` to the note, under the `time` that it was written.
+/// Whether the window starts with what is selected.
+fn selection(app: &AppHandle) -> Access {
+    #[cfg(target_os = "macos")]
+    return match (config(app).capture_selection, crate::selection::is_allowed()) {
+        (false, _) => Access::Off,
+        (true, false) => Access::Blocked,
+        (true, true) => Access::On,
+    };
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        Access::Unavailable
+    }
+}
+
+/// Have macOS ask to let the app read what is selected.
+#[tauri::command]
+pub fn allow_selection() {
+    #[cfg(target_os = "macos")]
+    crate::selection::ask();
+}
+
+/// Save what was typed, and the `clips` with it, at the `time` it was written.
+/// It goes to the inbox unless `to` says otherwise.
 #[tauri::command(async)]
-pub fn save_capture(app: AppHandle, text: String, time: String) -> Result<(), String> {
-    let path = note(&config(&app)).ok_or("Choose a note to save to in Settings first")?;
-    let content = add(&path, &text, &time)?;
+pub fn save_capture(app: AppHandle, text: String, clips: Vec<Clip>, time: String, to: Option<Target>) -> Result<(), String> {
+    let config = config(&app);
+    let inbox = note(&config);
+    let (path, content) = save(inbox.as_deref(), &text, &clips, &time, to, |inbox| inbox::tasks_note(&config, inbox))?;
+    clips.iter().filter_map(|clip| clip.picture.as_ref()).for_each(|picture| capture_files::forget(Path::new(&picture.path)));
     let path = path.to_string_lossy().into_owned();
     // Or they would take it for a change by another program.
     for label in app.webview_windows().into_keys().filter(|label| label != LABEL) {
         let _ = app.emit_to(EventTarget::webview_window(label), "note-saved", (&path, &content));
     }
     Ok(())
+}
+
+/// Returns the note that it was added to, and what that says now. `tasks` gives
+/// the note for tasks.
+fn save(
+    inbox: Option<&Path>,
+    text: &str,
+    clips: &[Clip],
+    time: &str,
+    to: Option<Target>,
+    tasks: impl Fn(&Path) -> Option<PathBuf>,
+) -> Result<(PathBuf, String), String> {
+    let place = match &to {
+        Some(to) => Some(inbox::Place::new(to, tasks(inbox.unwrap_or(Path::new(""))))?.ok_or("There is no note to save to")?),
+        None => None,
+    };
+    let note = match &place {
+        Some(place) => place.path.as_path(),
+        None => inbox.ok_or("Choose a note to save to in Settings first")?,
+    };
+    if !note.parent().is_some_and(Path::is_dir) {
+        return Err(format!("The folder of {} isn't there", note.display()));
+    }
+    let mut pictures = Vec::new();
+    let mut run = || {
+        let text = compose(text, clips, |picture| {
+            let path = Path::new(&picture.path);
+            if !capture_files::is_draft(path) {
+                return Err("The picture isn't there any more".to_owned());
+            }
+            let bytes = fs::read(path).map_err(|e| format!("Could not read the picture: {e}"))?;
+            let extension = path.extension().unwrap_or_default().to_string_lossy();
+            // The date tells the ones that go along when their capture is filed.
+            let placed = images::place(note, place.is_none().then_some(time), &extension, &bytes)?;
+            let name = placed.path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            pictures.push(placed);
+            Ok(images::markdown(&picture.name, &name))
+        })?;
+        match &place {
+            Some(place) => inbox::add(place, &text, time).map(|added| added.note.content),
+            None => add(note, &text, time),
+        }
+    };
+    let result = run();
+    if result.is_err() {
+        for picture in pictures.iter().filter(|picture| picture.is_new) {
+            let _ = fs::remove_file(&picture.path);
+        }
+    }
+    Ok((note.to_owned(), result?))
 }
 
 pub fn note(config: &AppConfig) -> Option<PathBuf> {
@@ -259,9 +443,6 @@ pub fn note_named(folder: &Path, wanted: &str) -> PathBuf {
 }
 
 fn add(path: &Path, text: &str, time: &str) -> Result<String, String> {
-    if !path.parent().is_some_and(Path::is_dir) {
-        return Err(format!("The folder of {} isn't there", path.display()));
-    }
     let entry = format!("## {time}\n\n{}\n", without_empty_lines(text));
     let title = path.file_stem().unwrap_or_default().to_string_lossy();
     history::append(path, &entry, &format!("# {title}\n")).map_err(|e| format!("Could not save: {e}"))
@@ -290,6 +471,33 @@ mod tests {
         assert_eq!(note(&config), Some(dir.path().join("inbox.md")));
         config.capture_note = "/notes/Ideas.md".into();
         assert_eq!(note(&config), Some(PathBuf::from("/notes/Ideas.md")));
+    }
+
+    #[test]
+    fn saves_pictures_next_to_the_note() {
+        let dir = tempfile::tempdir().unwrap();
+        let inbox = dir.path().join("Inbox.md");
+        fs::write(dir.path().join("Trip.md"), "Trip\n").unwrap();
+        let picture = || Clip { picture: Some(capture_files::draft("a [cat]", "png", b"x").unwrap()), ..Default::default() };
+        let run = |text: &str, clips: &[Clip], to| save(Some(&inbox), text, clips, "2026-12-29 15:06", to, |_| Some(dir.path().join("Tasks.md")));
+        let trip = || dir.path().join("Trip.md").display().to_string();
+        let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap_or_default();
+
+        assert_eq!(run("Look", &[picture()], None).unwrap().0, inbox);
+        assert_eq!(read("Inbox.md"), "# Inbox\n\n## 2026-12-29 15:06\n\nLook\n\n![a \\[cat\\]](Inbox-2026-12-29-1506.png)\n");
+        assert_eq!(read("Inbox-2026-12-29-1506.png"), "x");
+        run("", &[picture()], Some(Target::Note(trip()))).unwrap();
+        assert_eq!(read("Trip.md"), "Trip\n\n![a \\[cat\\]](Trip-1.png)\n");
+        run("Call", &[], Some(Target::Tasks)).unwrap();
+        assert_eq!(read("Tasks.md"), "# Tasks\n\n- [ ] Call\n");
+
+        // Nothing is left behind if it doesn't work.
+        let gone = dir.path().join("Gone.md").display().to_string();
+        assert!(run("a", &[picture()], Some(Target::Note(gone))).is_err());
+        assert!(run("a", &[picture()], Some(Target::New(trip()))).is_err());
+        assert!(!dir.path().join("Gone-1.png").exists() && !dir.path().join("Trip-2.png").exists());
+        let other = Clip { picture: Some(Picture { path: trip(), name: String::new() }), ..Default::default() };
+        assert!(run("a", &[other], None).is_err());
     }
 
     #[test]

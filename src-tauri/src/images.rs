@@ -63,7 +63,45 @@ pub fn is_image(path: &Path) -> bool {
 pub fn save_new(note: &Path, extension: &str, bytes: &[u8]) -> Result<String, String> {
     let stem = note.file_stem().map_or_else(|| "image".into(), |stem| stem.to_string_lossy().replace(' ', "-"));
     let name = (1..).map(|n| format!("{stem}-{n}.{extension}"));
-    write_new(note, name, bytes).map(|name| markdown("", &name))
+    write_new(note, name, bytes).map(|(name, _)| markdown("", &name))
+}
+
+/// A picture that is next to a note now.
+pub struct Placed {
+    pub path: PathBuf,
+    /// Not if the same picture was there before.
+    pub is_new: bool,
+}
+
+/// Write a picture next to `note`, named after the note. `time` is part of the
+/// name, if there is one.
+pub fn place(note: &Path, time: Option<&str>, extension: &str, bytes: &[u8]) -> Result<Placed, String> {
+    let stem = note.file_stem().unwrap_or_default().to_string_lossy().replace(' ', "-");
+    let first = time.map(|time| format!("{stem}-{}", time.replace(' ', "-").replace(':', "")));
+    let start = first.clone().unwrap_or(stem);
+    let numbered = (if first.is_some() { 2 } else { 1 }..).map(|n| format!("{start}-{n}"));
+    let names = first.into_iter().chain(numbered).map(|name| format!("{name}.{extension}"));
+    let (name, is_new) = write_new(note, names, bytes)?;
+    Ok(Placed { path: note.with_file_name(name), is_new })
+}
+
+/// Whether `place` made the picture at `path` for a capture in `inbox`.
+pub fn is_from_capture(inbox: &Path, path: &Path) -> bool {
+    const PATTERN: &str = "-0000-00-00-0000";
+    let stem = inbox.file_stem().unwrap_or_default().to_string_lossy().replace(' ', "-");
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let fits = |(c, wanted): (u8, u8)| if wanted == b'0' { c.is_ascii_digit() } else { c == wanted };
+    let Some(rest) = name.strip_prefix(&stem) else { return false };
+    let is_number = |rest: &[u8]| rest.is_empty() || rest[0] == b'-' && rest.len() > 1 && rest[1..].iter().all(u8::is_ascii_digit);
+    path.parent() == inbox.parent()
+        && rest.len() >= PATTERN.len()
+        && rest.bytes().zip(PATTERN.bytes()).all(fits)
+        && is_number(&rest.as_bytes()[PATTERN.len()..])
+}
+
+/// What to write in `note` as the address of the picture at `path`.
+pub fn address(note: &Path, path: &Path) -> String {
+    escaped(&relative(note.parent().unwrap_or(Path::new("")), path))
 }
 
 /// What to put in `note` to show the picture at `path`. It is copied next to
@@ -82,22 +120,22 @@ pub fn add(note: &Path, folder: Option<&Path>, path: &Path) -> Result<String, St
     let extension = path.extension().unwrap_or_default().to_string_lossy().into_owned();
     let first = std::iter::once(format!("{stem}.{extension}"));
     let names = first.chain((2..).map(|n| format!("{stem}-{n}.{extension}")));
-    write_new(note, names, &bytes).map(|name| markdown(&stem, &name))
+    write_new(note, names, &bytes).map(|(name, _)| markdown(&stem, &name))
 }
 
 /// Write `bytes` next to `note` under the first of `names` that is free, or
-/// that already is the same picture.
-fn write_new(note: &Path, names: impl Iterator<Item = String>, bytes: &[u8]) -> Result<String, String> {
+/// that already is the same picture. Returns the name, and whether it is new.
+fn write_new(note: &Path, names: impl Iterator<Item = String>, bytes: &[u8]) -> Result<(String, bool), String> {
     use std::io::{ErrorKind, Write};
     let folder = note.parent().ok_or("This note has no folder")?;
     for name in names {
         let path = folder.join(&name);
         match std::fs::File::options().write(true).create_new(true).open(&path) {
-            Ok(mut file) => return file.write_all(bytes).map(|()| name).map_err(|e| e.to_string()),
+            Ok(mut file) => return file.write_all(bytes).map(|()| (name, true)).map_err(|e| e.to_string()),
             Err(e) if e.kind() == ErrorKind::AlreadyExists => {
                 let same_size = std::fs::metadata(&path).is_ok_and(|file| file.len() == bytes.len() as u64);
                 if same_size && std::fs::read(&path).is_ok_and(|old| old == bytes) {
-                    return Ok(name);
+                    return Ok((name, false));
                 }
             }
             Err(e) => return Err(e.to_string()),
@@ -115,8 +153,12 @@ fn relative(folder: &Path, path: &Path) -> String {
     up.chain(down).collect::<Vec<_>>().join("/")
 }
 
-fn markdown(text: &str, address: &str) -> String {
+pub fn markdown(text: &str, address: &str) -> String {
     let text: String = text.chars().flat_map(|c| ['\\'].into_iter().filter(move |_| "[]\\".contains(c)).chain([c])).collect();
+    format!("![{text}]({})", escaped(address))
+}
+
+fn escaped(address: &str) -> String {
     // Only what would end the address or mean something in it, to keep it
     // readable.
     let mut escaped = String::new();
@@ -127,7 +169,7 @@ fn markdown(text: &str, address: &str) -> String {
             escaped.push(c);
         }
     }
-    format!("![{text}]({escaped})")
+    escaped
 }
 
 #[cfg(test)]
@@ -158,6 +200,22 @@ mod tests {
         // Pasted again.
         assert_eq!(save_new(&note, "png", b"a").unwrap(), "![](My-day-1.png)");
         assert_eq!(std::fs::read(dir.path().join("My-day-2.png")).unwrap(), b"b");
+    }
+
+    #[test]
+    fn pictures_of_captures_are_known_by_their_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let inbox = dir.path().join("My inbox.md");
+        let time = Some("2026-12-29 15:06");
+        let name = |bytes| place(&inbox, time, "png", bytes).unwrap().path;
+        assert_eq!(name(b"a"), dir.path().join("My-inbox-2026-12-29-1506.png"));
+        assert_eq!(name(b"b"), dir.path().join("My-inbox-2026-12-29-1506-2.png"));
+        assert!(!place(&inbox, time, "png", b"b").unwrap().is_new);
+        assert!(is_from_capture(&inbox, &name(b"a")) && is_from_capture(&inbox, &name(b"b")));
+        for other in ["My-inbox-1.png", "cat.png", "My-inbox-2026-12-29-1506-b.png", "My-inbox-2026-12-29.png", "in/My-inbox-2026-12-29-1506.png"] {
+            assert!(!is_from_capture(&inbox, &dir.path().join(other)), "{other}");
+        }
+        assert_eq!(address(&dir.path().join("a/b.md"), &dir.path().join("c d.png")), "../c%20d.png");
     }
 
     #[test]

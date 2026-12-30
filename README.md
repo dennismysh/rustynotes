@@ -34,6 +34,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
 - **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
 - **Quick capture:** press Ctrl+Option+Cmd+N in any app, type a thought and press Enter. It goes at the end of `Inbox.md`, or another note you choose, with the date and time. You can change the keys in Settings
+- **Capture text, links and pictures:** what you have selected in the other app comes along: text with a link to its web page, a picture, or a picture file. macOS asks you to allow this once under Accessibility. Without it, use Services > Capture in RustyNotes in the other app's menu, or paste. Cmd+Enter saves to another note, a new one or your tasks instead of the inbox, and RustyNotes can open at login so the shortcut always works
 - **Inbox:** Cmd+Option+I goes through what you captured, one at a time, with a key to file each: A adds it to a note, N makes it a new note, T turns it into a task and Delete deletes it. Cmd+Z puts it back
 - **Themes:** dark, light or following the system, with eight accent colours or your own, each tuned for light and dark, and your choice of font and line height
 - **Reviewing AI edits:** when Claude Code or any other app changes a note, also while RustyNotes is closed, see what changed in red and green, and accept or reject each change. Your unsaved edits are kept
@@ -160,6 +161,10 @@ src-tauri/              Tauri backend (Rust)
     history.rs          Earlier copies of notes, and what is left to review
     capture.rs          Quick capture: its shortcut, window and note
     capture_panel.rs    The Mac panel that shows it over other apps
+    capture_files.rs    Pictures that it hasn't saved yet
+    selection.rs        Reads what is selected in the app in front (macOS)
+    services.rs         "Capture in RustyNotes" in the Services menu (macOS)
+    login.rs            Opening the app at login
     config.rs           Config load/save
     watcher.rs          File system watcher
     updater.rs          Updates from GitHub Releases
@@ -184,6 +189,7 @@ crates/
       theme.rs          Theme resolution + CSS variable injection
       components/
         capture_window.rs  The window of quick capture
+        capture_picker.rs  Picks another note to save it to
         place.rs        Scrolling to a search match in Rich and Preview
         find_bar.rs     Find bar of Rich and Preview
         focus.rs        Focus mode
