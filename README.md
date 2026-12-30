@@ -21,6 +21,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Source editor:** folding, multiple cursors, find and replace, wrapped lines
 - **Rich editor:** markdown turns into formatting as you type, and blocks you don't edit are saved exactly as they were
 - **Rendering:** tables, task lists, footnotes, alerts, LaTeX math, highlighted code and Mermaid diagrams, drawn in the colours of your theme
+- **Several folders at once:** keep Work and Personal side by side. Search, tasks and note links cover them all, and you can hide a folder until you need it
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
 - **Panes your size:** drag the edge between any two panes to resize them, and double-click it to go back
 - **Tables:** add, delete and align columns and rows in Rich, from the button beside the row or the keyboard
@@ -42,7 +43,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Copying for AI chats and other apps:** as Markdown, with the notes it links to, formatted for Mail and Word, or just the file path. Each code block has its own copy button
 - **Export and print:** a Word document with real equations, tables and footnotes, a single HTML file with its images built in, or print and save as PDF
 - **Safe to open:** scripts in a note never run
-- **Picks up where you left off:** window size, position, folder and tabs
+- **Picks up where you left off:** window size, position, folders and tabs
 
 Settings are kept in `~/Library/Application Support/rustynotes/config.json`, and earlier copies of notes as text files in the `history` folder next to it. Copies thin out as they get older: one a minute for the last hour, then one every ten minutes for a day, one an hour for a week, one a day for a year, and one a week after that.
 
@@ -170,7 +171,8 @@ crates/
       app.rs            Router, main view, settings view
       state.rs          Reactive signals (AppState)
       tabs.rs           Which notes have a tab, and their unsaved edits
-      save.rs           Save logic, file loading, folder opening
+      save.rs           Save logic, file loading
+      folders.rs        The open folders and the list of their notes
       changes.rs        Comparing and merging notes, accepting and rejecting changes
       review.rs         Reviewing what another app changed in the open note
       history.rs        Going back to an earlier copy of the open note

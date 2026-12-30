@@ -17,19 +17,25 @@ pub struct FileChangeEvent {
     pub kind: String,
 }
 
-/// Watch a folder. Emits `file-changed` for every change to a note, and
+/// Watch the folders that are there. Emits `file-changed` for every change to a note, and
 /// `tree-changed` when notes or folders were added, removed or renamed.
 pub fn start_watcher(
     app_handle: tauri::AppHandle,
-    path: &Path,
+    folders: &[String],
 ) -> Result<RecommendedWatcher, notify::Error> {
     let (tx, rx) = mpsc::channel::<Result<Event, notify::Error>>();
 
     let mut watcher = RecommendedWatcher::new(tx, Config::default())?;
-    watcher.watch(path, RecursiveMode::Recursive)?;
-
-    // Events carry real paths, and the folder may have been opened by a link.
-    let roots = [path.to_path_buf(), path.canonicalize().unwrap_or_else(|_| path.to_path_buf())];
+    let mut roots = Vec::new();
+    for folder in folders.iter().map(Path::new) {
+        if let Err(e) = watcher.watch(folder, RecursiveMode::Recursive) {
+            eprintln!("watch {}: {e}", folder.display());
+            continue;
+        }
+        // Events carry real paths, and the folder may have been opened by a link.
+        roots.extend(folder.canonicalize());
+        roots.push(folder.to_path_buf());
+    }
     std::thread::spawn(move || {
         // When the first unreported change to the tree happened, and the last.
         let mut pending: Option<(Instant, Instant)> = None;

@@ -105,6 +105,17 @@ pub fn notes_in(folder: &Path, depth: usize) -> Vec<PathBuf> {
     notes
 }
 
+/// Every note under `folders`, the ones closest to the top of theirs first.
+pub fn notes_in_all(folders: &[String]) -> Vec<PathBuf> {
+    let mut notes = Vec::new();
+    for folder in folders.iter().map(Path::new) {
+        let top = folder.components().count();
+        notes.extend(notes_in(folder, usize::MAX).into_iter().map(|path| (path.components().count() - top, path)));
+    }
+    notes.sort_by_key(|(depth, _)| *depth);
+    notes.into_iter().map(|(_, path)| path).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,6 +223,14 @@ mod tests {
         let children = subfolder.children.as_ref().unwrap();
         assert_eq!(children.len(), 1);
         assert_eq!(children[0].name, "nested.md");
+    }
+
+    #[test]
+    fn notes_of_several_folders_are_mixed_by_depth() {
+        let (one, two) = (setup_test_dir(), setup_test_dir());
+        let folders = [&one, &two].map(|dir| dir.path().display().to_string());
+        let names: Vec<_> = notes_in_all(&folders).iter().map(|p| p.file_name().unwrap().to_owned()).collect();
+        assert_eq!(names, ["hello.md", "notes.md", "hello.md", "notes.md", "nested.md", "nested.md"]);
     }
 
     #[test]

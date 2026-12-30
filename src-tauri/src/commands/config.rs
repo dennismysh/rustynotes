@@ -1,5 +1,7 @@
+use crate::commands::window_mgmt::{push_recent, RECENT_CAP};
 use crate::config::{self, AppConfig};
-use rustynotes_common::{EditorMode, NavMode};
+use rustynotes_common::{EditorMode, NavMode, OpenFolder};
+use std::path::Path;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, EventTarget, Manager};
 
@@ -12,7 +14,13 @@ pub fn get_config(state: tauri::State<ConfigState>) -> AppConfig {
     let mut config = state.config.lock().unwrap();
     let changed = crate::commands::window_mgmt::prune_missing(&mut config.recent_files)
         | crate::commands::window_mgmt::prune_missing(&mut config.recent_folders);
-    if changed {
+    // Several stay, as one can be on a disk that isn't connected. A single one
+    // makes way for the folder before it.
+    let is_gone = matches!(&config.folders[..], [only] if !Path::new(&only.path).is_dir());
+    if is_gone {
+        config.folders.clear();
+    }
+    if changed || is_gone {
         let _ = crate::config::save_config(&config);
     }
     config.clone()
@@ -21,14 +29,46 @@ pub fn get_config(state: tauri::State<ConfigState>) -> AppConfig {
 #[tauri::command]
 pub fn save_config_cmd(
     app: AppHandle,
-    config_data: AppConfig,
+    mut config_data: AppConfig,
     state: tauri::State<ConfigState>,
 ) -> Result<(), String> {
-    config::save_config(&config_data)?;
-    *state.config.lock().unwrap() = config_data.clone();
+    {
+        let mut config = state.config.lock().unwrap();
+        // The window that saves this may have read them a while ago.
+        config_data.folders = config.folders.clone();
+        config::save_config(&config_data)?;
+        *config = config_data.clone();
+    }
     let _ = app.emit("config-changed", config_data);
     if let Ok(new_menu) = crate::menu::build_menu(&app) {
         let _ = app.set_menu(new_menu);
+    }
+    Ok(())
+}
+
+/// Keep which folders are open. `opened` is the one that was opened just now.
+#[tauri::command]
+pub fn set_folders(
+    app: AppHandle,
+    folders: Vec<OpenFolder>,
+    opened: Option<String>,
+    state: tauri::State<ConfigState>,
+) -> Result<(), String> {
+    let is_recent_new;
+    let config = {
+        let mut config = state.config.lock().unwrap();
+        config.folders = folders;
+        is_recent_new = opened.is_some_and(|opened| push_recent(&mut config.recent_folders, opened, RECENT_CAP));
+        config::save_config(&config)?;
+        config.clone()
+    };
+    let _ = app.emit("config-changed", config);
+    // As in `save_view`.
+    let _ = app.emit_to(EventTarget::webview_window("settings"), "view-changed", ());
+    if is_recent_new {
+        if let Ok(new_menu) = crate::menu::build_menu(&app) {
+            let _ = app.set_menu(new_menu);
+        }
     }
     Ok(())
 }

@@ -7,6 +7,7 @@ use rustynotes_common::EditorMode;
 
 use crate::components::context_tray::ContextToggle;
 use crate::components::export_menu::ExportButton;
+use crate::components::folder_menu::FolderButton;
 use crate::components::history_view::HistoryToggle;
 use crate::components::icon::{Icon, IconName};
 use crate::components::navigation::panel::PanelToggle;
@@ -65,19 +66,6 @@ pub fn Toolbar() -> impl IntoView {
         }
     });
 
-    // menu:open-folder
-    {
-        let state = state.clone();
-        tauri_ipc::listen_window_event("menu:open-folder", move || {
-            let state = state.clone();
-            leptos::task::spawn_local(async move {
-                if let Ok(Some(folder)) = tauri_ipc::open_folder_dialog().await {
-                    crate::save::open_folder(&state, folder).await;
-                }
-            });
-        });
-    }
-
     let handle_update_click = move |ev: web_sys::MouseEvent| {
         ev.stop_propagation();
         leptos::task::spawn_local(async move {
@@ -102,31 +90,11 @@ pub fn Toolbar() -> impl IntoView {
     };
 
     // Pull out the signals we need — RwSignal is Copy so these are cheap.
-    let current_folder = state.current_folder;
-    let file_tree = state.file_tree;
     let show_search = state.show_search;
     let save_status = state.save_status;
     let editor_mode = state.editor_mode;
 
     // ---- handlers ----
-
-    let state_for_folder = state.clone();
-    let handle_open_folder = move |_| {
-        let state = state_for_folder.clone();
-        leptos::task::spawn_local(async move {
-            match tauri_ipc::open_folder_dialog().await {
-                Ok(Some(folder)) => {
-                    crate::save::open_folder(&state, folder).await;
-                }
-                Ok(None) => { /* user cancelled */ }
-                Err(e) => {
-                    web_sys::console::error_1(
-                        &format!("open_folder_dialog failed: {e}").into(),
-                    );
-                }
-            }
-        });
-    };
 
     let handle_search_toggle = move |_| {
         if show_search.get_untracked() {
@@ -214,14 +182,7 @@ pub fn Toolbar() -> impl IntoView {
         <div class="toolbar" on:mousedown=handle_drag on:dblclick=handle_dblclick>
             <div class="toolbar-group">
                 <PanelToggle shortcut=if is_mac { "\u{2318}\\" } else { "Ctrl+\\" } />
-                <button
-                    class="toolbar-icon-btn"
-                    on:click=handle_open_folder
-                    title="Open Folder"
-                    aria-label="Open Folder"
-                >
-                    <Icon name=IconName::FolderOpen />
-                </button>
+                <FolderButton />
                 // Update banner
                 <Show when=move || {
                     let s = update_status.get();

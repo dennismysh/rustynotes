@@ -78,7 +78,7 @@ fn RecentSection(
                                             if is_first_run.get_untracked() {
                                                 mark_welcomed(set_first_run);
                                             }
-                                            crate::save::open_folder(&state, folder).await;
+                                            crate::folders::open(&state, folder).await;
                                         });
                                     };
                                     let display_name = folder_name(&folder_for_name).to_string();
@@ -199,17 +199,7 @@ pub fn WelcomeEmptyState() -> impl IntoView {
             if is_first_run.get_untracked() {
                 mark_welcomed(set_first_run);
             }
-            match tauri_ipc::open_folder_dialog().await {
-                Ok(Some(folder)) => {
-                    crate::save::open_folder(&state, folder).await;
-                }
-                Ok(None) => { /* user cancelled */ }
-                Err(e) => {
-                    web_sys::console::error_1(
-                        &format!("open_folder_dialog failed: {e}").into(),
-                    );
-                }
-            }
+            crate::folders::pick_and_open(&state);
         });
     };
 

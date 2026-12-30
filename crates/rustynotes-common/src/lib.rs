@@ -1,6 +1,10 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+pub mod folders;
+
+pub use folders::OpenFolder;
+
 // ---------------------------------------------------------------------------
 // File tree types
 // ---------------------------------------------------------------------------
@@ -17,9 +21,12 @@ pub struct FileNode {
 
 /// The notes that were in a folder when it was last read.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct RememberedList {
+pub struct FolderNotes {
     pub folder: String,
     pub notes: Vec<FileNode>,
+    /// The folder isn't there, or can't be read.
+    #[serde(default)]
+    pub missing: bool,
 }
 
 /// The note that the main window opens with.
@@ -223,6 +230,9 @@ pub struct AppConfig {
     pub text_width: String,
     #[serde(default)]
     pub rendering: RenderingToggles,
+    /// The folders that are open. Read them with `open_folders`.
+    #[serde(default)]
+    pub folders: Vec<OpenFolder>,
     #[serde(default)]
     pub recent_folders: Vec<String>,
     #[serde(default)]
@@ -239,10 +249,20 @@ pub struct AppConfig {
     /// modifiers in this order, then the `code` of a key event. Blank for none.
     #[serde(default = "default_capture_shortcut")]
     pub capture_shortcut: String,
-    /// The note that quick capture adds to. Blank for `Inbox.md` in the folder
-    /// that was opened last.
+    /// The note that quick capture adds to. Blank for `Inbox.md` in the first
+    /// of the open folders.
     #[serde(default)]
     pub capture_note: String,
+}
+
+impl AppConfig {
+    /// The folders to open. Versions before 0.14 kept only the recent ones.
+    pub fn open_folders(&self) -> Vec<OpenFolder> {
+        if self.folders.is_empty() {
+            return self.recent_folders.first().map(OpenFolder::new).into_iter().collect();
+        }
+        self.folders.clone()
+    }
 }
 
 /// Where quick capture saves, for its window and the settings.
@@ -357,6 +377,7 @@ impl Default for AppConfig {
             line_height: default_line_height(),
             text_width: default_text_width(),
             rendering: RenderingToggles::default(),
+            folders: Vec::new(),
             recent_folders: Vec::new(),
             recent_files: Vec::new(),
             save_mode: SaveMode::default(),
@@ -594,6 +615,14 @@ mod tests {
         assert_eq!(config.capture_shortcut, default_capture_shortcut());
         let off: AppConfig = serde_json::from_str(r#"{"capture_shortcut":""}"#).unwrap();
         assert_eq!(off.capture_shortcut, "");
+    }
+
+    #[test]
+    fn a_config_from_before_several_folders_opens_the_last_one() {
+        let mut config: AppConfig = serde_json::from_str(r#"{"recent_folders":["/a","/b"]}"#).unwrap();
+        assert_eq!(config.open_folders(), [OpenFolder::new("/a")]);
+        config.folders = vec![OpenFolder::new("/c"), OpenFolder::new("/a")];
+        assert_eq!(config.open_folders(), config.folders);
     }
 
     #[test]

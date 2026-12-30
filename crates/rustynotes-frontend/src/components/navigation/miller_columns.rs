@@ -1,14 +1,15 @@
 use leptos::html;
 use leptos::prelude::*;
-use rustynotes_common::FileNode;
+use rustynotes_common::{FileNode, OpenFolder};
 use wasm_bindgen::prelude::*;
 use web_sys::{HtmlElement, KeyboardEvent};
 
 use super::file_list::{on_note_opened, request_animation_frame, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
 use super::found::{follow_search, open_row, text_search};
-use super::tree::{contents, search, Query, Row};
+use super::tree::{contents, folders_to, search, Query, Row};
 use crate::components::context_tray::PickButton;
+use crate::components::folder_menu::{HiddenFolders, HideButton};
 use crate::components::icon::{Icon, IconName};
 use crate::components::resizer::{Pane, Resizer};
 use crate::{context_tray, save};
@@ -30,6 +31,10 @@ fn focus_column(panel: NodeRef<html::Div>, index: usize) {
     }
 }
 
+fn last_part(path: &str) -> String {
+    path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
+}
+
 /// One column: the contents of the last folder in `folders`.
 #[component]
 fn Column(
@@ -39,13 +44,18 @@ fn Column(
     panel: NodeRef<html::Div>,
 ) -> impl IntoView {
     let state = use_app_state();
-    let current_folder = state.current_folder;
 
     let index = folders.len();
     let folder = folders.last().cloned();
     let title = move || {
-        let path = folder.clone().or_else(|| current_folder.get()).unwrap_or_default();
-        path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
+        match &folder {
+            Some(folder) if state.is_open_folder(folder) => state.file_tree.with(|tree| {
+                tree.iter().find(|entry| entry.path == *folder).map(|entry| entry.name.clone()).unwrap_or_default()
+            }),
+            Some(folder) => last_part(folder),
+            None if state.has_several_folders() => "Folders".to_owned(),
+            None => state.folder_paths().first().map(|path| last_part(path)).unwrap_or_default(),
+        }
     };
     let label = title.clone();
     // The innermost column is the selected folder. The heading of any other
@@ -126,6 +136,7 @@ fn Column(
         view! {
             <div
                 class="miller-item"
+                class:root=untrack(|| state.is_open_folder(&path.get_value()))
                 class:open=is_open
                 class:active=is_active
                 on:click=move |_| activate(&path.get_value(), is_dir)
@@ -136,6 +147,7 @@ fn Column(
                 aria-label=format!("{}: {}", if is_dir { "Folder" } else { "File" }, name)
             >
                 <span class="name" title=name.clone()>{name.clone()}</span>
+                <HideButton path=path.get_value() />
                 <PickButton path=path.get_value() is_dir />
                 {is_dir.then(|| view! { <Icon name=IconName::ChevronRight /> })}
             </div>
@@ -176,7 +188,7 @@ pub fn MillerColumns() -> impl IntoView {
     // place of the columns.
     let filtering = is_filtering(&state);
     let cursor: RwSignal<Option<String>> = RwSignal::new(None);
-    let in_notes = text_search(&state, state.search_query.into(), state.current_folder.into());
+    let in_notes = text_search(&state, state.search_query.into(), Signal::derive(move || state.shown_folders()));
     let found = Memo::new(move |_| {
         if !filtering.get() {
             return Vec::new();
@@ -203,6 +215,17 @@ pub fn MillerColumns() -> impl IntoView {
 
     // Show where the open note is, whichever way it was opened.
     on_note_opened(&state, move |folders, _| open.set(folders));
+
+    // The first column is another one when a second folder opens, or closes.
+    Effect::new(move |before: Option<Vec<OpenFolder>>| {
+        let folders = state.folders.get();
+        if before.is_some_and(|before| before != folders) {
+            let note = state.active_file_path.get_untracked();
+            let to_note = note.and_then(|note| tree.with_untracked(|tree| folders_to(tree, &note)));
+            open.set(to_note.unwrap_or_default());
+        }
+        folders
+    });
 
     // Keep the innermost column in view, also when the columns come back.
     Effect::new(move || {
@@ -242,6 +265,7 @@ pub fn MillerColumns() -> impl IntoView {
                     />
                 </div>
             </Show>
+            <HiddenFolders />
         </div>
         // One column and two each have their own width.
         {move || view! { <Resizer pane=if is_wide.get() { Pane::Columns } else { Pane::Sidebar } /> }}

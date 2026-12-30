@@ -19,6 +19,8 @@ pub fn is_filtering(state: &AppState) -> Memo<bool> {
 pub fn empty_message(state: &AppState, filtering: bool, searching: bool) -> &'static str {
     if !state.tree_loaded.get() {
         "Reading folder\u{2026}"
+    } else if state.shown_folders().is_empty() {
+        "All folders are hidden"
     } else if filtering && searching {
         "Searching\u{2026}"
     } else if filtering {

@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use rustynotes_common::FileNode;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 
@@ -10,7 +11,10 @@ use crate::components::icon::{Icon, IconName};
 use crate::save::{self, FILTER_INPUT_ID};
 use crate::state::{use_app_state, Matches};
 
-/// The open menu: the folder it lists, and how far from the left it is.
+/// In place of a folder, when several are open: the list of them.
+const ALL: &str = "";
+
+/// The open menu: the folder it lists, or `ALL`, and how far from the left it is.
 #[derive(Clone, PartialEq)]
 struct Menu {
     folder: String,
@@ -27,7 +31,10 @@ fn last_part(path: &str) -> String {
 #[component]
 pub fn Breadcrumb() -> impl IntoView {
     let state = use_app_state();
-    let current_folder = state.current_folder;
+    // What the menu can't go up from.
+    let top = Memo::new(move |_| {
+        if state.has_several_folders() { Some(ALL.to_owned()) } else { state.folder_paths().pop() }
+    });
     let show_search = state.show_search;
 
     let menu: RwSignal<Option<Menu>> = RwSignal::new(None);
@@ -36,15 +43,18 @@ pub fn Breadcrumb() -> impl IntoView {
     // Where the keyboard was before the menu opened, usually the editor.
     let focused_before: StoredValue<Option<HtmlElement>, LocalStorage> = StoredValue::new_local(None);
 
-    let folder = Signal::derive(move || menu.with(|m| m.as_ref().map(|m| m.folder.clone())));
-    let in_notes = text_search(&state, query.into(), folder);
+    let searched = Signal::derive(move || match menu.with(|m| m.as_ref().map(|m| m.folder.clone())) {
+        Some(folder) if folder == ALL => state.shown_folders(),
+        folder => folder.into_iter().collect(),
+    });
+    let in_notes = text_search(&state, query.into(), searched);
     let searching = Signal::derive(move || {
         menu.with(Option::is_some) && query.with(|q| !q.trim().is_empty())
     });
     let rows = Memo::new(move |_| {
         let Some(Menu { folder, .. }) = menu.get() else { return Vec::new() };
         let query = query.with(|q| Query::new(q));
-        let is_root = current_folder.with(|root| root.as_ref() == Some(&folder));
+        let is_root = top.with(|top| top.as_ref() == Some(&folder));
         state.file_tree.with(|tree| {
             let entries = if is_root { tree } else { contents(tree, &folder) };
             if query.is_empty() {
@@ -94,7 +104,7 @@ pub fn Breadcrumb() -> impl IntoView {
     Effect::new(move |was_open: Option<bool>| {
         let open = show_search.get();
         if open {
-            if let Some(root) = current_folder.get_untracked() {
+            if let Some(root) = top.get_untracked() {
                 show_folder(root, 0, None);
             }
         } else if was_open == Some(true) {
@@ -105,8 +115,11 @@ pub fn Breadcrumb() -> impl IntoView {
 
     let go_up = move || {
         let Some(Menu { folder, left }) = menu.get_untracked() else { return };
-        let is_root = current_folder.with_untracked(|root| root.as_ref() == Some(&folder));
-        if let (false, Some((parent, _))) = (is_root, folder.rsplit_once('/')) {
+        if top.with_untracked(|top| top.as_ref() == Some(&folder)) {
+            return;
+        }
+        let parent = if untrack(|| state.is_open_folder(&folder)) { Some(ALL) } else { folder.rsplit_once('/').map(|(parent, _)| parent) };
+        if let Some(parent) = parent {
             show_folder(parent.to_string(), left, Some(folder.clone()));
         }
     };
@@ -173,11 +186,26 @@ pub fn Breadcrumb() -> impl IntoView {
     // Clicking here leaves the keyboard where it is.
     let keep_focus = |ev: MouseEvent| ev.prevent_default();
 
-    let root_name = move || current_folder.with(|f| f.as_deref().map(last_part).unwrap_or_default());
+    let name_of = move |folder: &str| match folder {
+        ALL => "All folders".to_string(),
+        folder if state.is_open_folder(folder) => {
+            let entry = |tree: &Vec<FileNode>| tree.iter().find(|entry| entry.path == folder).map(|entry| entry.name.clone());
+            state.file_tree.with(entry).unwrap_or_else(|| last_part(folder))
+        }
+        folder => last_part(folder),
+    };
+    // The folder that the path starts from: the one that the note is in, unless
+    // that is hidden or somewhere else.
+    let root = Memo::new(move |_| {
+        let top = top.get()?;
+        let own = state.current_note().and_then(|note| state.folder_of(&note));
+        Some(own.filter(|own| top == ALL && state.shown_folders().contains(own)).unwrap_or(top))
+    });
+    let root_name = move || root.get().map(|root| name_of(&root)).unwrap_or_default();
     // The name of each step, the folder its menu lists, the row that is on the
     // way to the note there, and whether the step is the last.
     let steps = move || {
-        let (Some(root), Some(note)) = (current_folder.get(), state.current_note()) else {
+        let (Some(root), Some(note)) = (root.get(), state.current_note()) else {
             return Vec::new();
         };
         let steps = path_steps(&root, &note);
@@ -189,7 +217,11 @@ pub fn Breadcrumb() -> impl IntoView {
         steps.iter().enumerate().map(step).collect()
     };
     let menu_folder = move || menu.with(|m| m.as_ref().map(|m| m.folder.clone()).unwrap_or_default());
-    let at_root = move || current_folder.with(|root| root.as_ref() == Some(&menu_folder()));
+    let at_top = move || top.with(|top| top.as_ref() == Some(&menu_folder()));
+    let find_in = move || {
+        let folder = menu_folder();
+        if folder == ALL { "Find in all folders".to_owned() } else { format!("Find in {}", name_of(&folder)) }
+    };
     let empty_message = move || empty_message(&state, searching.get(), in_notes.busy.get());
 
     view! {
@@ -199,9 +231,9 @@ pub fn Breadcrumb() -> impl IntoView {
                 aria-label=move || format!("Root folder: {}", root_name())
                 on:mousedown=keep_focus
                 on:click=move |ev| {
-                    if let Some(root) = current_folder.get_untracked() {
+                    if let Some(root) = root.get_untracked() {
                         let next = untrack(steps).into_iter().next();
-                        let on_the_way = next.map(|(name, ..)| format!("{root}/{name}"));
+                        let on_the_way = next.filter(|_| root != ALL).map(|(name, ..)| format!("{root}/{name}"));
                         toggle(ev, root, on_the_way);
                     }
                 }
@@ -239,7 +271,7 @@ pub fn Breadcrumb() -> impl IntoView {
                     }
                 >
                     <div class="breadcrumb-search">
-                        <Show when=move || !at_root()>
+                        <Show when=move || !at_top()>
                             <button
                                 class="breadcrumb-up"
                                 title="Up one folder"
@@ -253,8 +285,8 @@ pub fn Breadcrumb() -> impl IntoView {
                         <input
                             id=FILTER_INPUT_ID
                             type="text"
-                            placeholder=move || format!("Find in {}", last_part(&menu_folder()))
-                            aria-label=move || format!("Find in {}", last_part(&menu_folder()))
+                            placeholder=move || find_in()
+                            aria-label=move || find_in()
                             aria-activedescendant=move || cursor.with(|c| c.as_deref().map(row_id))
                             autocomplete="off"
                             spellcheck="false"

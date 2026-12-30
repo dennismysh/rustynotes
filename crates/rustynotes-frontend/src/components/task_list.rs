@@ -1,7 +1,7 @@
 //! The list of unticked tasks in all notes, in place of the outline.
 
 use leptos::prelude::*;
-use rustynotes_common::NoteTasks;
+use rustynotes_common::{folders, NoteTasks};
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, KeyboardEvent};
 
@@ -27,7 +27,7 @@ pub fn TasksToggle() -> impl IntoView {
         <button
             class="toolbar-icon-btn"
             class:active=shown
-            prop:disabled=move || state.current_folder.with(Option::is_none)
+            prop:disabled=move || !state.has_folder()
             on:click=move |_| tasks::toggle(&state)
             title=move || format!("{} ({})", label(), tasks::shortcut())
             aria-label=label
@@ -41,17 +41,28 @@ pub fn TasksToggle() -> impl IntoView {
 /// A line of the list.
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Item {
+    /// The notes after it are in this folder.
+    Folder(String),
     Note { path: String, name: String },
     Task(Row),
 }
 
-fn items(notes: Vec<NoteTasks>) -> Vec<Item> {
+/// `folders` are the open ones.
+fn items(notes: Vec<NoteTasks>, folders: &[String]) -> Vec<Item> {
+    let folder_names = folders::names(folders.iter().map(String::as_str));
+    let folder_of = |path: &str| folders.iter().position(|folder| folders::is_inside(path, folder));
+    let mut last = None;
     let paths: Vec<String> = notes.iter().map(|note| note.path.clone()).collect();
     let mut left = MAX_ROWS;
     let mut items = Vec::new();
     for (note, name) in notes.into_iter().zip(names(&paths)) {
         if left == 0 {
             break;
+        }
+        let folder = folder_of(&note.path).filter(|_| folders.len() > 1);
+        if folder != last {
+            items.extend(folder.map(|at| Item::Folder(folder_names[at].clone())));
+            last = folder;
         }
         items.push(Item::Note { path: note.path.clone(), name });
         let tasks = note.tasks.into_iter().take(left);
@@ -89,10 +100,10 @@ pub fn TaskList() -> impl IntoView {
     let query = RwSignal::new(String::new());
     let searching = Memo::new(move |_| query.with(|query| !query.trim().is_empty()));
     let found = Memo::new(move |_| {
-        let folder = state.current_folder.get().unwrap_or_default();
-        list.notes.with(|notes| query.with(|query| search(notes, query, &folder)))
+        let folders = state.folder_paths();
+        list.notes.with(|notes| query.with(|query| search(notes, query, &folders)))
     });
-    let rows = Memo::new(move |_| items(found.get()));
+    let rows = Memo::new(move |_| items(found.get(), &state.folder_paths()));
     let hidden = move || {
         let count: usize = found.with(|notes| notes.iter().map(|note| note.tasks.len()).sum());
         count.saturating_sub(MAX_ROWS) + list.more.get()
@@ -157,6 +168,7 @@ pub fn TaskList() -> impl IntoView {
         }
     };
     let item = move |item: Item| match item {
+        Item::Folder(name) => view! { <li class="tasks-folder">{name}</li> }.into_any(),
         Item::Note { path, name } => view! { <li class="tasks-note" title=path>{name}</li> }.into_any(),
         Item::Task(task) => row(task).into_any(),
     };

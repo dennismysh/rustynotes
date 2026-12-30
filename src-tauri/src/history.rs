@@ -7,7 +7,7 @@
 //!
 //! A copy is made when the app saves a note, and when it finds that another
 //! program changed one. For the latter there has to be a copy from before, so
-//! the notes in the open folder are all copied once.
+//! the notes in the open folders are all copied once.
 //!
 //! What another program changed is up for review until the person has gone
 //! through it. `UNREVIEWED` holds the note without those changes meanwhile.
@@ -230,14 +230,14 @@ impl Store {
         all.is_empty() || all.len() == 1 && age(&all[0]).is_some_and(|age| age < Duration::from_secs(60))
     }
 
-    /// The histories of notes in `root` that aren't there any more, with the
+    /// The histories of notes in `roots` that aren't there any more, with the
     /// last copy of each.
-    fn orphans(&self, root: &Path) -> Vec<(PathBuf, String)> {
+    fn orphans(&self, roots: &[PathBuf]) -> Vec<(PathBuf, String)> {
         let folders = fs::read_dir(&self.root).into_iter().flatten().flatten().map(|entry| entry.path());
         let orphan = |folder: PathBuf| {
             let path = PathBuf::from(fs::read_to_string(folder.join(PATH)).ok()?);
             // One that is elsewhere may just be on a disk that isn't connected.
-            if !path.starts_with(root) || path.exists() {
+            if !roots.iter().any(|root| path.starts_with(root)) || path.exists() {
                 return None;
             }
             let last = *versions(&folder).last()?;
@@ -246,11 +246,13 @@ impl Store {
         folders.filter_map(orphan).collect()
     }
 
-    /// Copy what changed in the folder at `root`. A note that is new and says
-    /// the same as one that has gone was renamed, and keeps its history.
-    fn scan(&self, root: &Path) {
+    /// Copy what changed in the folders at `roots`. A note that is new and says
+    /// the same as one that has gone was renamed or moved, and keeps its history.
+    fn scan(&self, roots: &[PathBuf]) {
+        // Notes haven't gone just because their disk isn't connected.
+        let roots: Vec<PathBuf> = roots.iter().filter(|root| root.is_dir()).cloned().collect();
         let mut orphans = None;
-        for path in fs_ops::notes_in(root, usize::MAX) {
+        for path in roots.iter().flat_map(|root| fs_ops::notes_in(root, usize::MAX)) {
             let is_behind = self.is_behind(&path);
             let is_new = fs::metadata(&path).is_ok_and(|note| (1..=MAX_SIZE).contains(&note.len())) && self.is_new(&path);
             if !is_behind && !is_new {
@@ -260,7 +262,7 @@ impl Store {
             let Ok(text) = fs::read_to_string(&path) else { continue };
             let result = (|| {
                 if is_new {
-                    let orphans = orphans.get_or_insert_with(|| self.orphans(root));
+                    let orphans = orphans.get_or_insert_with(|| self.orphans(&roots));
                     if let Some(at) = orphans.iter().position(|(_, last)| *last == text) {
                         self.adopt(&path, &orphans.swap_remove(at).0)?;
                     }
@@ -389,9 +391,9 @@ pub fn read(path: &Path, version: Version) -> Result<String, FsError> {
 // ---- Keeping up with other programs ----
 
 enum News {
-    /// This folder was opened.
-    Folder(PathBuf),
-    /// Notes were added, removed or renamed in it.
+    /// These folders are open now.
+    Folders(Vec<PathBuf>),
+    /// Notes were added, removed or renamed in them.
     Tree,
     Changed(PathBuf),
 }
@@ -420,8 +422,8 @@ fn tell(news: News) {
     }
 }
 
-pub fn folder_opened(folder: &Path) {
-    tell(News::Folder(folder.to_owned()));
+pub fn folders_opened(folders: &[String]) {
+    tell(News::Folders(folders.iter().map(PathBuf::from).collect()));
 }
 
 pub fn tree_changed() {
@@ -433,16 +435,16 @@ pub fn note_changed(path: &Path) {
 }
 
 fn work(store: &Store, news: &mpsc::Receiver<News>) {
-    let mut root: Option<PathBuf> = None;
+    let mut roots: Vec<PathBuf> = Vec::new();
     while let Ok(first) = news.recv() {
         let mut next = Some(first);
         let due = Instant::now() + MAX_WAIT;
         let (mut scan, mut changed) = (false, HashSet::new());
         while let Some(event) = next {
             match event {
-                News::Folder(folder) => {
+                News::Folders(folders) => {
                     std::thread::sleep(START);
-                    (root, scan) = (Some(real(&folder)), true);
+                    (roots, scan) = (folders.iter().map(|folder| real(folder)).collect(), true);
                 }
                 News::Tree => scan = true,
                 News::Changed(path) => {
@@ -470,8 +472,8 @@ fn work(store: &Store, news: &mpsc::Receiver<News>) {
                 report(store.found(&path, &text));
             }
         }
-        if let Some(root) = root.as_ref().filter(|_| scan) {
-            store.scan(root);
+        if scan {
+            store.scan(&roots);
         }
     }
 }
@@ -513,26 +515,26 @@ mod tests {
     fn a_change_by_another_program_is_up_for_review() {
         let s = setup();
         let path = s.write("a.md", "one");
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         assert_eq!((s.texts(&path), s.store.unreviewed(&path)), (vec![("one".into(), Elsewhere)], None));
 
         // It isn't when the app saved it.
         s.write("a.md", "mine");
         s.store.add(&path, "mine", Here, now()).unwrap();
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         assert_eq!((s.texts(&path).len(), s.store.unreviewed(&path)), (2, None));
 
         // Until it is reviewed, it is compared with what was there first.
         for text in ["theirs", "theirs 2"] {
             s.write("a.md", text);
-            s.store.scan(&s.notes);
+            s.store.scan(std::slice::from_ref(&s.notes));
             assert_eq!(s.store.unreviewed(&path).as_deref(), Some("mine"));
         }
         assert_eq!(s.texts(&path).last().unwrap(), &("theirs 2".to_owned(), Elsewhere));
         assert!(s.texts(&path).contains(&("mine".into(), Here)));
         s.store.set_unreviewed(&path, None).unwrap();
         s.store.set_unreviewed(&path, None).unwrap();
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         assert_eq!(s.store.unreviewed(&path), None);
     }
 
@@ -541,10 +543,10 @@ mod tests {
         let s = setup();
         let path = s.write("a.md", "one");
         assert!(s.store.is_behind(&path));
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         assert!(!s.store.is_behind(&path));
         s.write("a.md", "one");
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         assert!(!s.store.is_behind(&path));
         assert_eq!(s.texts(&path).len(), 1);
         // One that is empty for now can't be told from one being written.
@@ -554,24 +556,40 @@ mod tests {
     }
 
     #[test]
+    fn a_note_moved_to_another_open_folder_keeps_its_history() {
+        let s = setup();
+        let path = s.write("a.md", "one");
+        let other = s.notes.with_file_name("other");
+        fs::create_dir(&other).unwrap();
+        let roots = [s.notes.clone(), other.clone(), "/gone".into()];
+        s.store.scan(&roots);
+        s.store.add(&path, "two", Here, now()).unwrap();
+        fs::write(&path, "two").unwrap();
+        let new = other.join("a.md");
+        fs::rename(&path, &new).unwrap();
+        s.store.scan(&roots);
+        assert_eq!(s.texts(&new).len(), 2);
+    }
+
+    #[test]
     fn a_renamed_note_keeps_its_history() {
         let s = setup();
         let path = s.write("a.md", "one");
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         s.write("a.md", "two");
         s.store.add(&path, "two", Here, now()).unwrap();
         let new = s.notes.join("b.md");
         fs::rename(&path, &new).unwrap();
         // It may have been opened before the scan.
         s.store.found(&new, "two").unwrap();
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         assert_eq!(s.texts(&new), [("one".into(), Elsewhere), ("two".into(), Here)]);
         assert!(s.texts(&path).is_empty());
         assert_eq!(s.store.unreviewed(&new), None);
 
         // A copy starts anew.
         let copy = s.write("c.md", "two");
-        s.store.scan(&s.notes);
+        s.store.scan(std::slice::from_ref(&s.notes));
         assert_eq!((s.texts(&copy).len(), s.texts(&new).len()), (1, 2));
     }
 

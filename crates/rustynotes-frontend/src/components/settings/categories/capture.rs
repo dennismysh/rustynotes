@@ -128,7 +128,7 @@ pub fn CaptureSettings() -> impl IntoView {
                 <Show when=is_chosen>
                     <button
                         class="setting-btn"
-                        title="Save to Inbox.md in the folder you opened last"
+                        title="Save to Inbox.md in your first folder"
                         on:click=move |_| use_note(String::new())
                     >
                         "Reset"

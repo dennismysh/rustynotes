@@ -23,7 +23,7 @@ use crate::components::tab_bar::{self, TabBar};
 use crate::components::titlebar::TitleBar;
 use crate::components::toolbar::Toolbar;
 use crate::components::unsaved_prompt::UnsavedPrompt;
-use crate::save;
+use crate::{folders, save};
 use crate::state::{provide_app_state, use_app_state, AppState};
 use crate::tauri_ipc;
 
@@ -98,7 +98,7 @@ fn MainView() -> impl IntoView {
     let state = use_app_state();
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
-    save::init_tree_refresh(&state);
+    folders::init(&state);
     tab_bar::init_menu();
     crate::export::init_menu(&state);
     note_panel::restore_side(&state);
@@ -126,15 +126,10 @@ fn MainView() -> impl IntoView {
                         // Apply theme before showing window to prevent flash
                         crate::theme::apply_config(&config);
                         sync_modes_from_config(&state, &config);
-                        // Auto-open last folder if available
-                        let last_folder = config.recent_folders.first().cloned();
+                        let open = config.open_folders();
                         state.app_config.set(Some(config));
-                        if let Some(folder) = last_folder {
-                            // The window doesn't wait for the disk.
-                            leptos::task::spawn_local(async move {
-                                save::open_folder(&state, folder).await;
-                            });
-                        }
+                        // The window doesn't wait for the disk.
+                        leptos::task::spawn_local(async move { folders::start(&state, open).await });
                         tauri_ipc::show_current_window();
                     }
                     Err(e) => {
@@ -165,12 +160,16 @@ fn MainView() -> impl IntoView {
                 save::guard_file_switch(&state, format!("{folder}/{file}"));
             }
             leptos::task::spawn_local(async move {
-                save::open_folder(&state, folder).await;
+                if file.is_empty() {
+                    folders::open(&state, folder).await;
+                } else {
+                    folders::open_for_note(&state, folder).await;
+                }
             });
         });
     }
 
-    let has_folder = move || state.current_folder.get().is_some();
+    let has_folder = Memo::new(move |_| state.has_folder());
     let nav_mode = state.nav_mode;
     let editor_mode = state.editor_mode;
     let in_history = Memo::new(move |_| state.history.with(Option::is_some));
@@ -184,7 +183,7 @@ fn MainView() -> impl IntoView {
             class:focus-mode=state.focus_mode
         >
             <Toolbar />
-            <div class="app-body" style:display=move || if has_folder() { "flex" } else { "none" }>
+            <div class="app-body" style:display=move || if has_folder.get() { "flex" } else { "none" }>
                 {move || match nav_mode.get() {
                     NavMode::Sidebar => view! { <Sidebar /><Resizer pane=Pane::Sidebar /> }.into_any(),
                     NavMode::Miller => view! { <MillerColumns /> }.into_any(),
@@ -210,7 +209,7 @@ fn MainView() -> impl IntoView {
                 <NotePanel />
                 </div>
             </div>
-            <Show when=move || !has_folder()>
+            <Show when=move || !has_folder.get()>
                 <WelcomeEmptyState />
             </Show>
             <CopyCode />

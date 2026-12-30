@@ -1,13 +1,13 @@
 use super::CommandError;
 use base64::Engine;
-use crate::fs_ops::{self, FileNode};
+use crate::fs_ops;
 use crate::history;
 use crate::images;
 use crate::markdown_parser::Link;
 use crate::note_links;
 use crate::search;
 use crate::tasks;
-use rustynotes_common::{ChangedBy, NoteMatches, OpenedNote, SearchResults, TaskList, Version, WriteOutcome};
+use rustynotes_common::{ChangedBy, FolderNotes, NoteMatches, OpenedNote, SearchResults, TaskList, Version, WriteOutcome};
 use std::path::Path;
 use tauri::{Emitter, Manager};
 
@@ -49,10 +49,10 @@ fn tell_other_windows(window: &tauri::WebviewWindow, path: &str, content: &str) 
     }
 }
 
-/// The unticked tasks in the notes under `folder`.
+/// The unticked tasks in the notes under `folders`.
 #[tauri::command(async)]
-pub fn list_tasks(folder: String) -> TaskList {
-    tasks::list(Path::new(&folder))
+pub fn list_tasks(folders: Vec<String>) -> TaskList {
+    tasks::list(&folders)
 }
 
 /// Tick the task that is on `line` of a note, where it says `source`, or untick
@@ -90,13 +90,21 @@ pub fn read_version(path: String, version: Version) -> Result<String, CommandErr
     Ok(history::read(Path::new(&path), version)?)
 }
 
+/// The notes in each of these folders.
 #[tauri::command(async)]
-pub fn list_directory(path: String) -> Result<Vec<FileNode>, CommandError> {
-    let notes = fs_ops::list_directory(std::path::Path::new(&path))?;
-    let list = notes.clone();
+pub fn list_folders(paths: Vec<String>) -> Vec<FolderNotes> {
+    let read = |folder: String| match fs_ops::list_directory(Path::new(&folder)) {
+        Ok(notes) => FolderNotes { folder, notes, missing: false },
+        Err(e) => {
+            eprintln!("list {folder}: {e}");
+            FolderNotes { folder, notes: Vec::new(), missing: true }
+        }
+    };
+    let lists: Vec<FolderNotes> = paths.into_iter().map(read).collect();
+    let remembered = lists.clone();
     // The page doesn't wait for this.
-    std::thread::spawn(move || crate::remembered::save(path, list));
-    Ok(notes)
+    std::thread::spawn(move || crate::remembered::save(&remembered));
+    lists
 }
 
 /// Open the main window with this note next time, and these tabs.
@@ -105,23 +113,24 @@ pub fn remember_note(path: String, tabs: Vec<String>) {
     crate::remembered::save_note(path, tabs);
 }
 
-/// The note that a link in the note at `note_path` leads to.
+/// The note that a link in the note at `note_path` leads to. If several fit, the
+/// ones in its own folder come first, then as `folders` are in order.
 #[tauri::command(async)]
 pub fn find_linked_note(
     note_path: Option<String>,
-    folder: Option<String>,
+    folders: Vec<String>,
     target: String,
     is_wikilink: bool,
 ) -> Option<String> {
     let link = Link { target, is_wikilink, line: 0 };
-    let path = note_links::follow(note_path.as_deref().map(Path::new), folder.as_deref().map(Path::new), &link)?;
+    let path = note_links::follow(note_path.as_deref().map(Path::new), &folders, &link)?;
     Some(path.display().to_string())
 }
 
-/// The notes under `folder` that link to the one at `note_path`.
+/// The notes under `folders` that link to the one at `note_path`.
 #[tauri::command(async)]
-pub fn notes_linking_to(note_path: String, folder: String) -> Vec<NoteMatches> {
-    note_links::linking_to(Path::new(&note_path), Path::new(&folder))
+pub fn notes_linking_to(note_path: String, folders: Vec<String>) -> Vec<NoteMatches> {
+    note_links::linking_to(Path::new(&note_path), &folders)
 }
 
 /// Save a picture that was pasted into the note at `note_path`. Returns the
@@ -142,15 +151,15 @@ pub fn add_image(note_path: String, folder: Option<String>, path: String) -> Res
     images::add(Path::new(&note_path), folder.as_deref().map(Path::new), Path::new(&path))
 }
 
-/// The notes under `folder` whose text matches `query`. `open_path` is the open
+/// The notes under `folders` whose text matches `query`. `open_path` is the open
 /// note and `open_note` its text, which may not be saved yet.
 #[tauri::command(async)]
 pub fn search_notes(
-    folder: String,
+    folders: Vec<String>,
     query: String,
     open_path: Option<String>,
     open_note: Option<String>,
 ) -> SearchResults {
     let open = open_path.as_deref().map(Path::new).zip(open_note.as_deref());
-    search::search(Path::new(&folder), &query, open)
+    search::search(&folders, &query, open)
 }
