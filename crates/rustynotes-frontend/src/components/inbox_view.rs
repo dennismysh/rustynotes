@@ -227,7 +227,7 @@ pub fn InboxView() -> impl IntoView {
             </div>
             <div class="inbox-page" node_ref=scroller>
                 {move || shown.get().map(|Shown { capture, html }| view! {
-                    <div class="inbox-time">{when(&capture.time)}</div>
+                    <div class="inbox-time">{when(&capture.time)}{capture.from_claude.then_some(", from Claude")}</div>
                     <div class="markdown-content" inner_html=html on:click=move |event| follow_link(&state, &event) />
                 })}
                 <Show when=move || count.get() == 0>

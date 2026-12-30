@@ -2,5 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some(rustynotes_lib::FOR_CLAUDE) {
+        return rustynotes_lib::serve_claude();
+    }
     rustynotes_lib::run()
 }

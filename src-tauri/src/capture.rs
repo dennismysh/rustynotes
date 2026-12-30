@@ -20,7 +20,7 @@ use base64::Engine;
 use rustynotes_common::clip::{compose, Clip, Grabbed, Picture};
 use rustynotes_common::inbox::{without_empty_lines, Target};
 use rustynotes_common::template::Moment;
-use rustynotes_common::{Access, AppConfig, CaptureInfo};
+use rustynotes_common::{Access, AppConfig, CaptureInfo, ChangedBy};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -414,7 +414,7 @@ fn save(config: &AppConfig, text: &str, clips: &[Clip], time: &str, to: Option<T
                 inbox::add(place, &text, time).map(|added| added.note.content)
             }
             Some(place) => inbox::add(place, &text, time).map(|added| added.note.content),
-            None => add(note, &text, time),
+            None => add(note, &format!("## {time}\n\n{}\n", without_empty_lines(&text)), ChangedBy::Here),
         }
     };
     let result = run();
@@ -449,10 +449,10 @@ pub fn note_named(folder: &Path, wanted: &str) -> PathBuf {
     folder.join(name.map_or(wanted.as_ref(), |name| name.as_os_str()))
 }
 
-fn add(path: &Path, text: &str, time: &str) -> Result<String, String> {
-    let entry = format!("## {time}\n\n{}\n", without_empty_lines(text));
+/// Add an `entry` to the inbox at `path`. Returns what that says now.
+pub fn add(path: &Path, entry: &str, by: ChangedBy) -> Result<String, String> {
     let title = path.file_stem().unwrap_or_default().to_string_lossy();
-    history::append(path, &entry, &format!("# {title}\n")).map_err(|e| format!("Could not save: {e}"))
+    history::append(path, entry, &format!("# {title}\n"), by).map_err(|e| format!("Could not save: {e}"))
 }
 
 #[cfg(test)]
