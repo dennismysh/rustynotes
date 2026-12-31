@@ -230,22 +230,18 @@ fn init_external_change_reload(state: &AppState) {
     look.forget();
 }
 
-/// The DOM id of the search box, in the sidebar or breadcrumb menu.
+/// The DOM id of the search box in the list of a phone, or in the breadcrumb menu.
 pub const FILTER_INPUT_ID: &str = "file-filter";
 
-/// Show the search box of the current navigation style.
-pub fn open_file_filter(state: &AppState) {
-    // It would be out of sight.
-    state.focus_mode.set(false);
-    let has_panel = state.nav_mode.get_untracked() != NavMode::Breadcrumb;
-    if !state.show_search.get_untracked() {
-        state.search_showed_panel.set(has_panel && state.sidebar_hidden.get_untracked());
-    }
-    if has_panel {
-        panel::set_hidden(state, false);
+/// Search the notes: over the window, or on a phone in the list.
+pub fn open_search(state: &AppState) {
+    if !untrack(|| state.has_folder()) {
+        return;
     }
     state.show_search.set(true);
-    focus_filter_input();
+    if phone::is_phone() {
+        focus_filter_input();
+    }
 }
 
 /// Focus the search box once it has rendered.
@@ -375,10 +371,9 @@ fn init_keyboard_shortcuts(state: &AppState) {
                 state.editor_mode.set(EditorMode::Preview);
             }
             "f" if !ke.alt_key() && find_bar::open(&state) => ke.prevent_default(),
-            // Search: only meaningful with a folder open.
-            "k" if untrack(|| state.has_folder()) => {
+            "k" => {
                 ke.prevent_default();
-                open_file_filter(&state);
+                open_search(&state);
             }
             _ => {}
         }
@@ -724,7 +719,12 @@ pub fn run_action(state: &AppState, action: PendingAction) {
             let discard = state.is_dirty.get_untracked();
             load_file(state, path, Load::Here { discard });
         }
-        PendingAction::NewFile => show_empty(state),
+        PendingAction::NewFile => {
+            show_empty(state);
+            state.start_page.set(false);
+            // Once the start page is gone.
+            request_animation_frame(focus_editor);
+        }
         PendingAction::CloseTab(id) => {
             // Another tab may have been picked while this one was being saved.
             if state.tabs.with_untracked(Tabs::current) == id {
@@ -764,6 +764,7 @@ fn show_empty(state: &AppState) {
     inbox::close(state);
     state.opening_file.set(None);
     show(state, None, None, String::new());
+    state.start_page.set(true);
     state.rendered_html.set(String::new());
 }
 

@@ -194,6 +194,16 @@ body, #root, main {
 }
 
 .toolbar .toolbar-filename-text { margin-right: 22px; }
+.toolbar-folder {
+  flex-shrink: 1000;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolbar-folder::after { content: "/"; margin-left: 6px; }
 
 .toolbar-filename .dirty-indicator {
   width: 7px;
@@ -212,7 +222,7 @@ body, #root, main {
   white-space: nowrap;
 }
 
-.toolbar .toolbar-icon-btn {
+:is(.toolbar, .place-buttons, .panel-foot) .toolbar-icon-btn {
   background: none;
   border: none;
   border-radius: 6px;
@@ -225,9 +235,9 @@ body, #root, main {
   cursor: pointer;
 }
 
-.toolbar .toolbar-icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-.toolbar .toolbar-icon-btn:disabled { opacity: 0.4; pointer-events: none; }
-.toolbar .toolbar-icon-btn.active { color: var(--accent); }
+:is(.toolbar, .place-buttons, .panel-foot) .toolbar-icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+:is(.toolbar, .place-buttons, .panel-foot) .toolbar-icon-btn:disabled { opacity: 0.4; pointer-events: none; }
+:is(.toolbar, .place-buttons, .panel-foot) .toolbar-icon-btn.active { color: var(--accent); }
 
 /* Mode Switcher — overrides generic .toolbar button styles */
 .mode-switcher {
@@ -317,7 +327,7 @@ body, #root, main {
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: var(--space-sm) 0;
+  padding: var(--space-sm) 0 0;
 }
 
 /* It slides out to the left. Once it is gone, nothing in it can be focused. */
@@ -400,7 +410,7 @@ body, #root, main {
 .focus-mode .toolbar > *, .focus-mode .slim-titlebar > * { opacity: 0; transition: opacity 0.2s; }
 .focus-mode .toolbar:hover > *, .focus-mode .toolbar:focus-within > *,
 .focus-mode .slim-titlebar:hover > *, .focus-mode .slim-titlebar:focus-within > * { opacity: 1; }
-.focus-mode .sidebar, .focus-mode .miller-columns, .focus-mode .breadcrumb-bar, .focus-mode .tab-bar, .focus-mode .note-panel { display: none; }
+.focus-mode .sidebar, .focus-mode .miller-columns, .focus-mode .breadcrumb-bar, .focus-mode .tab-bar, .focus-mode .side-panel { display: none; }
 .focus-shade {
   position: absolute;
   right: 0;
@@ -418,7 +428,7 @@ body, #root, main {
 /* The note, and beside it the panel about it. */
 .note-area { display: flex; flex: 1; min-width: 0; min-height: 0; }
 
-.note-panel {
+.side-panel {
   width: min(var(--pane-note-panel, min(230px, 26vw)), 50%);
   flex-shrink: 0;
   display: flex;
@@ -426,6 +436,23 @@ body, #root, main {
   background: var(--bg-secondary);
   border-left: 1px solid var(--border);
 }
+.note-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+
+.panel-tabs { display: flex; flex-shrink: 0; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.panel-tabs button {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 26px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.panel-tabs button:hover { color: var(--text-primary); }
+.panel-tabs button.active { background: var(--bg-tertiary); color: var(--text-primary); }
+.panel-tabs button:disabled { opacity: 0.4; pointer-events: none; }
 
 .note-panel-heading {
   padding: 14px 16px 6px;
@@ -745,7 +772,9 @@ body, #root, main {
 }
 
 .sidebar-search input:focus,
-.breadcrumb-search input:focus {
+.breadcrumb-search input:focus,
+.tasks-search input:focus {
+  outline: none;
   border-color: var(--accent);
 }
 
@@ -792,14 +821,16 @@ body, #root, main {
 
 .tree-item:hover { background: var(--bg-tertiary); }
 .sidebar-search:focus-within + .file-tree .tree-item.cursor,
-.breadcrumb-dropdown .tree-item.cursor { background: var(--bg-tertiary); }
-.tree-item.active { background: var(--accent-soft); font-weight: 500; }
+:is(.breadcrumb-dropdown, .palette) .tree-item.cursor { background: var(--bg-tertiary); }
+.tree-item.active { background: var(--bg-tertiary); font-weight: 500; }
 .sidebar-search:focus-within + .file-tree .tree-item.active.cursor,
-.breadcrumb-dropdown .tree-item.active.cursor { box-shadow: inset 0 0 0 1px var(--accent); }
+:is(.breadcrumb-dropdown, .palette) .tree-item.active.cursor { box-shadow: inset 0 0 0 1px var(--accent); }
 .tree-item .icon { color: var(--text-muted); }
-.tree-item.active .icon { color: var(--accent); }
 .tree-item.folder.open > .icon { transform: rotate(90deg); }
 :is(.tree-item, .miller-item).root .name { font-weight: 600; }
+/* Notes line up with the names of the folders, which have an arrow. */
+.sidebar .tree-item.file > .icon { display: none; }
+.sidebar .tree-item.file > .name { padding-left: 22px; }
 .tree-item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-item.found-line { color: var(--text-secondary); font-size: 12px; }
 .tree-item mark {
@@ -833,6 +864,122 @@ body, #root, main {
   font-size: 12px;
   font-weight: 400;
 }
+
+/* ===== Around the File List ===== */
+
+.places { flex: none; margin: 0 6px 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.place, .start-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.place:hover, .place.active, .start-row:hover { background: var(--bg-tertiary); }
+.place.active { font-weight: 500; }
+.place .icon, .start-row .icon { color: var(--text-muted); }
+.place-more {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 6px 4px 6px;
+  border-top: 1px solid var(--border);
+}
+.panel-foot .overflow-menu-wrapper { min-width: 0; }
+.folder-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 var(--space-sm);
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-secondary);
+  font: 12px/1.5 var(--font-body);
+  cursor: pointer;
+}
+.folder-button:hover, .folder-button.active { background: var(--bg-tertiary); color: var(--text-primary); }
+.folder-button .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-button .icon { width: 12px; height: 12px; }
+.panel-foot .folder-menu { top: auto; bottom: 32px; }
+
+/* In the breadcrumb. */
+.place-buttons { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; }
+.place-buttons .folder-menu { right: 0; left: auto; }
+
+/* ===== Search ===== */
+
+.palette-veil { position: fixed; z-index: 110; inset: 0; background: color-mix(in srgb, var(--bg-secondary) 45%, transparent); }
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 48px));
+  margin: min(84px, 10vh) auto 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 12px 40px var(--shadow-color);
+}
+.palette-input { display: flex; align-items: center; gap: 10px; padding: 0 var(--space-md) 0 14px; border-bottom: 1px solid var(--border); }
+.palette-input .icon { color: var(--text-muted); }
+.palette-input input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text-primary);
+  font: 16px/1.5 var(--font-body);
+}
+.palette-input input::placeholder { color: var(--text-muted); }
+.palette .file-list { max-height: min(416px, 58vh); padding: 6px 0; }
+.palette-foot { display: flex; gap: var(--space-lg); padding: 8px var(--space-md) 8px 18px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; }
+.palette-foot kbd { color: var(--text-secondary); font: inherit; }
+
+/* It lies over the note, where the find bar would be. */
+.match-bar {
+  position: absolute;
+  z-index: 6;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 4px 12px var(--shadow-color);
+}
+.match-bar .match-steps { padding: 0 0 0 var(--space-sm); }
+.match-bar .match-steps span { margin-right: var(--space-sm); font-variant-numeric: tabular-nums; }
+.match-bar > button { display: flex; padding: 3px; border: none; border-radius: 4px; background: none; color: var(--text-muted); cursor: pointer; }
+.match-bar > button:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 
 .hidden-folders {
   display: flex;
@@ -969,6 +1116,24 @@ body, #root, main {
   height: 13px;
   margin: 0 4px 0 -21px;
   vertical-align: -1px;
+  /* Drawn here, as the system fades the ones in Preview, which can't be ticked. */
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  border: 1px solid var(--text-muted);
+  border-radius: 3px;
+}
+.markdown-content li > input[type="checkbox"]:checked, .rich-text li.task > input:checked { border-color: var(--accent); background: var(--accent); }
+.markdown-content li > input[type="checkbox"]:checked::after, .rich-text li.task > input:checked::after {
+  content: "";
+  position: absolute;
+  top: 8%;
+  left: 32%;
+  width: 28%;
+  height: 58%;
+  border: solid var(--accent-fg);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
 .markdown-content li > input[type="checkbox"] + p { display: inline; }
 
@@ -1054,7 +1219,7 @@ body, #root, main {
 }
 .empty-state-more:hover { text-decoration: underline; }
 
-.empty-state kbd, .no-file-hint kbd {
+.empty-state kbd {
   display: inline-block;
   background: var(--bg-tertiary);
   border: 1px solid var(--border);
@@ -1067,18 +1232,19 @@ body, #root, main {
   text-align: center;
 }
 
-.no-file-hint {
+.start-page {
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  font-size: 13px;
-  color: var(--text-secondary);
+  padding: var(--space-lg);
+  overflow-y: auto;
   pointer-events: none;
 }
+.start-rows { width: min(400px, 100%); margin: auto; padding-bottom: 6vh; }
+.start-rows h1 { padding: 0 var(--space-sm); margin-bottom: var(--space-md); font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.start-rows h2 { padding: var(--space-lg) var(--space-sm) var(--space-xs); color: var(--text-muted); font-size: 12px; font-weight: 400; }
+.start-row { gap: 10px; height: 32px; font-size: 14px; pointer-events: auto; }
+.start-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== Onboarding ===== */
 
@@ -1241,14 +1407,12 @@ body, #root, main {
   position: relative;
   min-height: 100%;
   padding: var(--space-xl) 0 var(--space-lg);
-  background: linear-gradient(var(--border), var(--border)) no-repeat calc(var(--rn-gutter) - 1px) 0 / 1px 100%,
-    linear-gradient(var(--bg-secondary), var(--bg-secondary)) no-repeat 0 0 / var(--rn-gutter) 100%;
 }
 .rn-margin {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--rn-gutter);
-  color: var(--text-muted);
+  color: color-mix(in srgb, var(--text-muted) 75%, transparent);
   pointer-events: none;
 }
 .rn-margin > div { position: absolute; }
@@ -1256,6 +1420,8 @@ body, #root, main {
 .rn-number.rn-current { color: var(--text-primary); }
 .rn-fold { right: 2px; width: 15px; text-align: center; cursor: pointer; pointer-events: auto; }
 .rn-fold:hover { color: var(--text-primary); }
+/* What can be folded shows it with the mouse over the text. */
+.rn-editor:not(:hover) .rn-foldable { opacity: 0; }
 /* Positioned to be over the selections. */
 .rn-rows { position: relative; padding-left: var(--rn-gutter); }
 /* Lines wrap in the same column as Rich and Preview. The line numbers take
@@ -1296,8 +1462,7 @@ body, #root, main {
 .rn-active {
   left: 0;
   right: 0;
-  background: linear-gradient(color-mix(in srgb, var(--accent) 12%, transparent) 0 0) no-repeat 0 0 / var(--rn-gutter) 100%,
-    color-mix(in srgb, var(--accent) 7%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 .rn-selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .rn-lookalike { background: color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -1580,8 +1745,7 @@ body, #root, main {
 .miller-panel { padding: 0; overflow: hidden; }
 .miller-panel.two { --panel-width: min(var(--pane-columns, min(400px, 45vw)), 50%); }
 
-.miller-panel .sidebar-search { padding: var(--space-sm) var(--space-sm) 0; }
-.miller-panel .file-tree { padding-top: 6px; }
+.miller-panel .places { margin: var(--space-sm) 6px 0; }
 
 .miller-columns {
   display: flex;
@@ -1648,7 +1812,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 .miller-item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .miller-item .icon { color: var(--text-muted); }
 .miller-item:hover, .miller-item.open { background: var(--bg-tertiary); }
-.miller-item.active { background: var(--accent-soft); font-weight: 500; }
+.miller-item.active { background: var(--bg-tertiary); font-weight: 500; }
 
 /* ===== Breadcrumb ===== */
 
@@ -1656,7 +1820,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 6px 16px;
+  padding: 3px var(--space-md) 3px 16px;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
   font-size: 13px;
@@ -2116,7 +2280,7 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 
 /* ===== Inbox ===== */
 
-.toolbar .inbox-toggle { position: relative; }
+.inbox-toggle { position: relative; }
 .inbox-count {
   position: absolute;
   top: 0;

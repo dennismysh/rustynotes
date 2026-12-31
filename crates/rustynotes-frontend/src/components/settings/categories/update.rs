@@ -23,12 +23,12 @@ pub fn UpdateSettings() -> impl IntoView {
         });
     });
 
-    let update = move |updater: Box<dyn FnOnce(&mut AppConfig)>| {
+    let update = move |updater: Box<dyn Fn(&mut AppConfig)>| {
         if let Some(mut c) = config.get_untracked() {
             updater(&mut c);
-            config.set(Some(c.clone()));
+            config.set(Some(c));
             leptos::task::spawn_local(async move {
-                if let Err(e) = tauri_ipc::save_config_cmd(c).await {
+                if let Err(e) = tauri_ipc::change_config(updater).await {
                     web_sys::console::error_1(&format!("save_config: {e}").into());
                 }
             });

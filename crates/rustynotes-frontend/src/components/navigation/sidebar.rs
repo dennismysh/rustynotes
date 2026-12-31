@@ -4,8 +4,10 @@ use web_sys::KeyboardEvent;
 use super::file_list::{move_cursor, on_note_opened, pick_at, row_at, row_id, FileList};
 use super::filter::{empty_message, is_filtering, FilterBox};
 use super::found::{command_rows, follow_search, open_row, text_search, Found};
+use super::places::{PanelFoot, Places};
 use super::tree::{matching_rows, tree_rows, Query, Row};
 use crate::components::folder_menu::HiddenFolders;
+use crate::phone::is_phone;
 use crate::state::use_app_state;
 
 #[component]
@@ -111,7 +113,11 @@ pub fn Sidebar() -> impl IntoView {
 
     view! {
         <div class="sidebar">
-            <FilterBox rows cursor activate=Callback::new(activate) />
+            {if is_phone() {
+                view! { <FilterBox rows cursor activate=Callback::new(activate) /> }.into_any()
+            } else {
+                view! { <Places /> }.into_any()
+            }}
             <Show
                 when=move || rows.with(|r| !r.is_empty())
                 fallback=move || view! { <div class="file-list-empty">{move || search_query.with(|query| empty_message(&state, query, in_notes.busy.get()))}</div> }
@@ -128,6 +134,7 @@ pub fn Sidebar() -> impl IntoView {
                 </div>
             </Show>
             <HiddenFolders />
+            {(!is_phone()).then(|| view! { <PanelFoot /> })}
         </div>
     }
 }

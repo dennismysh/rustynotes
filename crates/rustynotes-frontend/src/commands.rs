@@ -107,7 +107,11 @@ const COMMANDS: &[Command] = {
         c("Open File…", "note", "⌘O", Always, Menu("file.open-file")),
         c("Open Folder…", "", "⇧⌘O", Always, Run(folders::pick_and_open)),
         c("Add Folder…", "open another", "", Always, Run(folders::pick_and_add)),
-        c("Hide or Show Folders", "remove choose", "", SeveralFolders, Run(|state| state.folder_menu.set(true))),
+        c("Hide or Show Folders", "remove choose", "", SeveralFolders, Run(|state| {
+            state.focus_mode.set(false);
+            panel::set_hidden(state, false);
+            state.folder_menu.set(true);
+        })),
         c("Save", "", "⌘S", Note, Run(|state| {
             let state = *state;
             spawn_local(async move {
@@ -341,9 +345,6 @@ pub fn search(state: &AppState, query: &str) -> (Vec<Listed>, usize) {
 pub fn run(state: &AppState, index: usize) {
     let Some(command) = COMMANDS.get(index) else { return };
     state.show_search.set(false);
-    if state.search_showed_panel.get_untracked() {
-        panel::set_hidden(state, true);
-    }
     if let Some(editor) = state.editor.get_value() {
         (editor.focus)();
     }

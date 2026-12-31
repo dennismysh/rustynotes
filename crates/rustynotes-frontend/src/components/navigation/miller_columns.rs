@@ -4,10 +4,10 @@ use rustynotes_common::{FileNode, OpenFolder};
 use wasm_bindgen::prelude::*;
 use web_sys::{HtmlElement, KeyboardEvent};
 
-use super::file_list::{on_note_opened, request_animation_frame, FileList};
-use super::filter::{empty_message, is_filtering, FilterBox};
-use super::found::{command_rows, follow_search, open_row, text_search};
-use super::tree::{contents, folders_to, search, Query, Row};
+use super::file_list::{on_note_opened, request_animation_frame};
+use super::filter::empty_message;
+use super::places::{PanelFoot, Places};
+use super::tree::{contents, folders_to, without_ending};
 use crate::components::context_tray::PickButton;
 use crate::components::folder_menu::{HiddenFolders, HideButton};
 use crate::components::icon::{Icon, IconName};
@@ -146,7 +146,7 @@ fn Column(
                 aria-selected=move || (is_open.get() || is_active.get()).to_string()
                 aria-label=format!("{}: {}", if is_dir { "Folder" } else { "File" }, name)
             >
-                <span class="name" title=name.clone()>{name.clone()}</span>
+                <span class="name" title=name.clone()>{if is_dir { &name } else { without_ending(&name) }.to_owned()}</span>
                 <HideButton path=path.get_value() />
                 <PickButton path=path.get_value() is_dir />
                 {is_dir.then(|| view! { <Icon name=IconName::ChevronRight /> })}
@@ -184,36 +184,7 @@ pub fn MillerColumns() -> impl IntoView {
     let open: RwSignal<Vec<String>> = RwSignal::new(Vec::new());
     let panel: NodeRef<html::Div> = NodeRef::new();
 
-    // While something is typed in the filter, the notes that match are listed in
-    // place of the columns.
-    let filtering = is_filtering(&state);
-    let cursor: RwSignal<Option<String>> = RwSignal::new(None);
-    let in_notes = text_search(&state, state.search_query.into(), Signal::derive(move || state.shown_folders()));
-    let commands = command_rows(&state, state.search_query.into());
-    let found = Memo::new(move |_| {
-        if !filtering.get() {
-            return Vec::new();
-        }
-        let query = state.search_query.with(|q| Query::new(q));
-        let mut rows = tree.with(|tree| search(tree, &query));
-        commands.with(|commands| rows.extend_from_slice(commands));
-        in_notes.rows.with(|found| rows.extend_from_slice(found));
-        rows
-    });
-    follow_search(&state, found, cursor, filtering.into());
-    // Opening a note from the matches opens its folders too, but the panel keeps
-    // its width until the columns are back, so that the note doesn't move.
-    let is_wide = Memo::new(move |was: Option<&bool>| match was {
-        Some(was) if filtering.get() => *was,
-        _ => open.with(|o| !o.is_empty()),
-    });
-    let is_empty = move || {
-        if filtering.get() { found.with(Vec::is_empty) } else { tree.with(Vec::is_empty) }
-    };
-    let activate = move |row: Row| {
-        cursor.set(Some(row.path.clone()));
-        open_row(&state, row);
-    };
+    let is_wide = Memo::new(move |_| open.with(|o| !o.is_empty()));
 
     // Show where the open note is, whichever way it was opened.
     on_note_opened(&state, move |folders, _| open.set(folders));
@@ -229,10 +200,9 @@ pub fn MillerColumns() -> impl IntoView {
         folders
     });
 
-    // Keep the innermost column in view, also when the columns come back.
+    // Keep the innermost column in view.
     Effect::new(move || {
         open.track();
-        filtering.track();
         request_animation_frame(move || {
             if let Some(panel) = panel.get_untracked() {
                 panel.set_scroll_left(panel.scroll_width());
@@ -242,16 +212,11 @@ pub fn MillerColumns() -> impl IntoView {
 
     view! {
         <div class="sidebar miller-panel" class:two=is_wide>
-            <FilterBox rows=found cursor activate=Callback::new(activate) />
-            <Show when=move || filtering.get() && found.with(|f| !f.is_empty())>
-                <div class="file-tree" role="listbox" aria-label="Matching files">
-                    <FileList rows=found cursor item_role="option" activate=Callback::new(activate) />
-                </div>
-            </Show>
-            <Show when=is_empty>
-                <div class="file-list-empty">{move || state.search_query.with(|query| empty_message(&state, query, in_notes.busy.get()))}</div>
-            </Show>
-            <Show when=move || !filtering.get() && tree.with(|t| !t.is_empty())>
+            <Places />
+            <Show
+                when=move || tree.with(|t| !t.is_empty())
+                fallback=move || view! { <div class="file-list-empty">{empty_message(&state, "", false)}</div> }
+            >
                 <div class="miller-columns" role="group" aria-label="Column file browser" node_ref=panel>
                     // Keyed by folder, so that opening another folder draws its own column.
                     <For
@@ -268,6 +233,7 @@ pub fn MillerColumns() -> impl IntoView {
                 </div>
             </Show>
             <HiddenFolders />
+            <PanelFoot />
         </div>
         // One column and two each have their own width.
         {move || view! { <Resizer pane=if is_wide.get() { Pane::Columns } else { Pane::Sidebar } /> }}

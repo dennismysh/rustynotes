@@ -8,7 +8,7 @@ use leptos::prelude::*;
 use wasm_bindgen::prelude::*;
 
 use super::found::{snippet, Found};
-use super::tree::Row;
+use super::tree::{without_ending, Row};
 use crate::components::context_tray::PickButton;
 use crate::components::folder_menu::HideButton;
 use crate::components::icon::{Icon, IconName};
@@ -198,6 +198,7 @@ pub fn FileList(
                 class:root=is_root
                 class:found-line=is_line
                 class:command=is_command
+                class:file=!is_dir && row.found.is_none()
                 class:open=open
                 class:active=is_current
                 class:cursor=is_cursor
@@ -212,7 +213,8 @@ pub fn FileList(
                 {(!is_line).then(|| view! { <Icon name=if is_dir { IconName::ChevronRight } else if is_command { IconName::Terminal } else { IconName::File } /> })}
                 <span class="name" title=name.clone()>
                     {match line {
-                        None => name.clone().into_any(),
+                        None if is_dir => name.clone().into_any(),
+                        None => without_ending(&name).to_owned().into_any(),
                         Some(pieces) => {
                             let draw = |(text, is_match): (String, bool)| {
                                 if is_match { view! { <mark>{text}</mark> }.into_any() } else { text.into_any() }

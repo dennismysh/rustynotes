@@ -23,6 +23,8 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Rendering:** tables, task lists, footnotes, alerts, LaTeX math, highlighted code and Mermaid diagrams, drawn in the colours of your theme
 - **Several folders at once:** keep Work and Personal side by side. Search, tasks and note links cover them all, and you can hide a folder until you need it
 - **Three ways to browse:** sidebar tree, Miller columns or breadcrumb. Hide the panel when you only want the note
+- **Start page:** with no note open, today's note, a new note, your captures and the notes you had open last are one click away
+- **Side panel:** the outline, your tasks, the AI context and earlier versions share one panel on the right
 - **Panes your size:** drag the edge between any two panes to resize them, and double-click it to go back
 - **Tables:** add, delete and align columns and rows in Rich, from the button beside the row or the keyboard
 - **Drawn as you write:** equations, diagrams, pictures and links to notes show in Rich as they will look. Put the cursor in one to see and edit its markdown
@@ -32,7 +34,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Focus mode:** only the note on screen, dimmed but for the paragraph you are in
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
 - **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
-- **Search:** Cmd+K finds notes by name and by what they say, and opens them at the match
+- **Search:** Cmd+K opens a search box over the window. It finds notes by name and by what they say, and opens them at the match
 - **Commands:** Cmd+K also runs any action by its name, such as "export word" or "dark". Type `>` first to see only the commands
 - **Quick capture:** press Ctrl+Option+Cmd+N in any app, type a thought and press Enter. It goes at the end of `Inbox.md`, or another note you choose, with the date and time. You can change the keys in Settings
 - **Capture text, links and pictures:** what you have selected in the other app comes along: text with a link to its web page, a picture, or a picture file. macOS asks you to allow this once under Accessibility. Without it, use Services > Capture in RustyNotes in the other app's menu, or paste. Cmd+Enter saves to another note, a new one or your tasks instead of the inbox, and RustyNotes can open at login so the shortcut always works
@@ -200,6 +202,7 @@ crates/
       tabs.rs           Which notes have a tab, and their unsaved edits
       save.rs           Save logic, file loading
       folders.rs        The open folders and the list of their notes
+      recent.rs         The notes that were open last
       changes.rs        Comparing and merging notes, accepting and rejecting changes
       review.rs         Reviewing what another app changed in the open note
       history.rs        Going back to an earlier copy of the open note
@@ -219,17 +222,17 @@ crates/
         review_bar.rs   Says that another app changed the note
         review_view.rs  The changes in red and green
         history_view.rs Earlier copies of the note
-        note_panel/     Outline, notes that link here, and word count
+        note_panel/     The panel on the right with its tabs, the outline, notes that link here, and word count
         context_tray.rs The AI context, and the buttons that add to it
         copy_code.rs    Copy button on code blocks
-        toolbar.rs      Title bar + toolbar (file ops, view modes)
+        toolbar.rs      Title bar + toolbar (view modes, the note's menu)
         titlebar.rs     Reusable title bar for secondary windows
         editor/         Source, Rich, Split editors
         preview/        Markdown preview (IPC-rendered)
-        navigation/     Sidebar, Miller columns, breadcrumb
+        navigation/     Sidebar, Miller columns, breadcrumb, search
         settings/       Settings window + categories
         single_file/    Window for a single file
-        onboarding/     Welcome screen
+        onboarding/     The first window, the start page and tips
 
   rustynotes-editor/    Source editor without the screen: text, undo, commands, colours
 

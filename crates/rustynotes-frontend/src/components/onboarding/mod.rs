@@ -1,9 +1,9 @@
 mod feature_tip;
-mod no_file_hint;
+mod start_page;
 mod welcome;
 
 pub use feature_tip::FeatureTip;
-pub use no_file_hint::NoFileHint;
+pub use start_page::StartPage;
 pub use welcome::WelcomeEmptyState;
 
 use gloo_storage::{LocalStorage, Storage};

@@ -10,10 +10,10 @@ use crate::components::focus::FocusShades;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::history_view::HistoryView;
 use crate::components::inbox_view::InboxView;
-use crate::components::navigation::{Breadcrumb, MillerColumns, Sidebar};
+use crate::components::navigation::{Breadcrumb, MatchBar, MillerColumns, SearchPalette, Sidebar};
 use crate::components::note_panel::{self, NotePanel};
 use crate::components::notice::Notice;
-use crate::components::onboarding::{NoFileHint, WelcomeEmptyState};
+use crate::components::onboarding::{StartPage, WelcomeEmptyState};
 use crate::components::deleted_notes::DeletedNotes;
 use crate::components::phone_bar::{FolderMenu, NewFolder, NewNote, PhoneBar, RenameNote};
 use crate::components::share_view::ShareView;
@@ -29,7 +29,7 @@ use crate::components::template_picker::TemplatePicker;
 use crate::components::toolbar::Toolbar;
 use crate::components::unsaved_prompt::UnsavedPrompt;
 use crate::phone::{self, Screen};
-use crate::{folders, save};
+use crate::{folders, recent, save};
 use crate::state::{provide_app_state, use_app_state, AppState};
 use crate::tauri_ipc;
 
@@ -112,6 +112,7 @@ fn MainView() -> impl IntoView {
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
     folders::init(&state);
+    recent::init(&state);
     tab_bar::init_menu();
     crate::export::init_menu(&state);
     note_panel::restore_side(&state);
@@ -221,13 +222,14 @@ fn MainView() -> impl IntoView {
                         EditorMode::Split => view! { <SplitPane /> }.into_any(),
                         EditorMode::Preview => view! { <Preview /> }.into_any(),
                     }}}
-                    {(!is_phone).then(|| view! { <NoFileHint /> })}
+                    {(!is_phone).then(|| view! { <StartPage /> })}
                     <FocusShades />
                     <FindBar />
+                    {(!is_phone).then(|| view! { <MatchBar /> })}
                     <ReviewBar />
                 </div>
                 </div>
-                <NotePanel />
+                <NotePanel tabs=!is_phone />
                 </div>
             </div>
             <Show when=move || !is_phone && !has_folder.get()>
@@ -253,6 +255,9 @@ fn MainView() -> impl IntoView {
             </Show>
             <Show when=move || screen.get() == Screen::Share>
                 <ShareView />
+            </Show>
+            <Show when=move || !is_phone && state.show_search.get()>
+                <SearchPalette />
             </Show>
             <CopyCode />
             <Show when=move || state.picking_template.get()>

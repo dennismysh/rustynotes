@@ -9,7 +9,6 @@ use leptos::task::spawn_local;
 use web_sys::MouseEvent;
 
 use super::icon::{Icon, IconName};
-use super::resizer::{Pane, Resizer};
 use crate::context_tray as tray;
 use crate::export::{count, short_size, size};
 use crate::state::use_app_state;
@@ -18,26 +17,6 @@ use crate::save;
 
 /// How long to wait for more typing or picking before reading the notes.
 const PAUSE_MS: u32 = 150;
-
-#[component]
-pub fn ContextToggle() -> impl IntoView {
-    let state = use_app_state();
-    let shown = move || tray::is_shown(&state);
-    let label = move || if shown() { "Hide AI Context" } else { "Show AI Context" };
-    view! {
-        <button
-            class="toolbar-icon-btn"
-            class:active=shown
-            prop:disabled=move || !state.has_folder()
-            on:click=move |_| tray::toggle(&state)
-            title=move || format!("{} ({})", label(), tray::shortcut())
-            aria-label=label
-            aria-expanded=move || shown().to_string()
-        >
-            <Icon name=IconName::Layers />
-        </button>
-    }
-}
 
 /// The button in a row of a file list. Only there while the tray is.
 #[component]
@@ -170,7 +149,6 @@ pub fn ContextTray() -> impl IntoView {
     let images = move || sizes.with(|sizes| sizes.as_ref().map_or(0, |sizes| sizes.images));
 
     view! {
-        <Resizer pane=Pane::NotePanel />
         <aside class="note-panel context-tray" aria-label="AI context">
             <div class="context-heading">
                 <h2 class="note-panel-heading">"AI context"</h2>

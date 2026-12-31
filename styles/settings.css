@@ -68,10 +68,9 @@
 }
 
 .settings-sidebar-item .icon { color: var(--text-muted); }
-.settings-sidebar-item.active .icon { color: var(--accent); }
 
 .settings-sidebar-item.active {
-  background: var(--accent-soft);
+  background: var(--bg-tertiary);
   color: var(--text-primary);
   font-weight: 500;
 }
@@ -94,6 +93,10 @@
   margin: 0 0 var(--space-xs) 0;
   color: var(--text-primary);
 }
+
+/* The second one on a page. */
+.settings-category + .settings-category { margin-top: var(--space-xl); }
+.settings-category + .settings-category .settings-category-title { font-size: 16px; }
 
 .settings-category-subtitle {
   font-size: 12px;
@@ -302,6 +305,7 @@
   background: var(--bg-primary);
 }
 .shortcut-search input { width: 100%; box-sizing: border-box; padding: 6px var(--space-sm); font-size: 13px; }
+.shortcut-search input:focus-visible { outline: none; border-color: var(--accent); }
 
 .shortcut-group { margin-top: var(--space-lg); }
 .shortcut-group h3 { margin: 0 0 var(--space-xs); font-size: 13px; font-weight: 600; color: var(--text-primary); }

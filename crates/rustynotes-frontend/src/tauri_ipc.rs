@@ -389,6 +389,14 @@ pub async fn get_config() -> Result<AppConfig, String> {
     serde_wasm_bindgen::from_value(val).map_err(|e| format!("get_config deser: {e}"))
 }
 
+/// Change one thing in the settings. Another part of the app may have changed
+/// others since they were last read here.
+pub async fn change_config(change: impl FnOnce(&mut AppConfig)) -> Result<(), String> {
+    let mut config = get_config().await?;
+    change(&mut config);
+    save_config_cmd(config).await
+}
+
 pub async fn save_config_cmd(config: AppConfig) -> Result<(), String> {
     // The Tauri command parameter is named `config_data` (snake_case),
     // which maps to `configData` on the JS/IPC side.

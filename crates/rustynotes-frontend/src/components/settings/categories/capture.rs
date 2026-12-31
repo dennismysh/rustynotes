@@ -45,28 +45,22 @@ pub fn CaptureSettings() -> impl IntoView {
     };
 
     let use_note = move |note: String| {
-        let Some(mut c) = config.get_untracked() else { return };
-        c.capture_note = note;
         leptos::task::spawn_local(async move {
-            error.set(tauri_ipc::save_config_cmd(c).await.err().unwrap_or_default());
+            error.set(tauri_ipc::change_config(|c| c.capture_note = note).await.err().unwrap_or_default());
             load();
         });
     };
 
     let use_today = move |on: bool| {
-        let Some(mut c) = config.get_untracked() else { return };
-        c.capture_to_daily = on;
         leptos::task::spawn_local(async move {
-            error.set(tauri_ipc::save_config_cmd(c).await.err().unwrap_or_default());
+            error.set(tauri_ipc::change_config(|c| c.capture_to_daily = on).await.err().unwrap_or_default());
             load();
         });
     };
 
     let use_selection = move |on: bool| {
-        let Some(mut c) = config.get_untracked() else { return };
-        c.capture_selection = on;
         leptos::task::spawn_local(async move {
-            error.set(tauri_ipc::save_config_cmd(c).await.err().unwrap_or_default());
+            error.set(tauri_ipc::change_config(|c| c.capture_selection = on).await.err().unwrap_or_default());
             load();
         });
     };

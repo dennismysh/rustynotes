@@ -5,15 +5,12 @@ use web_sys::KeyboardEvent;
 
 use rustynotes_common::EditorMode;
 
-use crate::components::context_tray::ContextToggle;
-use crate::components::export_menu::ExportButton;
-use crate::components::folder_menu::FolderButton;
-use crate::components::history_view::HistoryToggle;
+use crate::components::export_menu::NoteMenu;
 use crate::components::icon::{Icon, IconName};
-use crate::components::inbox_view::InboxToggle;
 use crate::components::navigation::panel::PanelToggle;
-use crate::components::note_panel::NotePanelToggle;
-use crate::components::task_list::TasksToggle;
+use crate::components::navigation::SettingsButton;
+use crate::components::note_panel::SidePanelToggle;
+use crate::components::save_indicator::SaveIndicator;
 use crate::state::{use_app_state, SaveStatus};
 use crate::tauri_ipc;
 
@@ -106,27 +103,11 @@ pub fn Toolbar() -> impl IntoView {
     };
 
     // Pull out the signals we need — RwSignal is Copy so these are cheap.
-    let show_search = state.show_search;
     let save_status = state.save_status;
     let editor_mode = state.editor_mode;
 
-    // ---- handlers ----
-
-    let handle_search_toggle = move |_| {
-        if show_search.get_untracked() {
-            show_search.set(false);
-        } else {
-            crate::save::open_file_filter(&state);
-        }
-    };
-
-    let handle_settings = move |_| {
-        leptos::task::spawn_local(async move {
-            if let Err(e) = tauri_ipc::open_settings().await {
-                web_sys::console::error_1(&format!("open_settings failed: {e}").into());
-            }
-        });
-    };
+    // The inbox is in place of the note.
+    let is_mode = move |mode| editor_mode.get() == mode && !state.inbox.is_open.get();
 
     // ---- Cmd+, keyboard shortcut (app-lifetime) ----
 
@@ -163,14 +144,6 @@ pub fn Toolbar() -> impl IntoView {
 
     forget_saved(save_status);
 
-    // ---- search shortcut label ----
-
-    let search_shortcut = if is_mac {
-        "\u{2318}K"
-    } else {
-        "Ctrl+K"
-    };
-
     let handle_drag = move |ev: web_sys::MouseEvent| {
         if ev.button() == 0 && !tauri_ipc::is_on_button(&ev) {
             tauri_ipc::start_dragging();
@@ -186,7 +159,6 @@ pub fn Toolbar() -> impl IntoView {
         <div class="toolbar" on:mousedown=handle_drag on:dblclick=handle_dblclick>
             <div class="toolbar-group">
                 <PanelToggle shortcut=if is_mac { "\u{2318}\\" } else { "Ctrl+\\" } />
-                <FolderButton />
                 // Update banner
                 <Show when=move || {
                     let s = update_status.get();
@@ -226,70 +198,45 @@ pub fn Toolbar() -> impl IntoView {
                     </div>
                 </Show>
             </div>
-            <crate::components::save_indicator::SaveIndicator />
+            <SaveIndicator with_folder=true />
             <div class="toolbar-group end">
-                <div class="mode-switcher">
-                    <button
-                        class:active=move || editor_mode.get() == EditorMode::Source
-                        on:click=move |_| editor_mode.set(EditorMode::Source)
-                        title="Source (\u{2318}1)"
-                    >
-                        "Source"
-                    </button>
-                    <button
-                        class:active=move || editor_mode.get() == EditorMode::Wysiwyg
-                        on:click=move |_| editor_mode.set(EditorMode::Wysiwyg)
-                        title="Rich Text (\u{2318}2)"
-                    >
-                        "Rich"
-                    </button>
-                    <button
-                        class:active=move || editor_mode.get() == EditorMode::Split
-                        on:click=move |_| editor_mode.set(EditorMode::Split)
-                        title="Split View (\u{2318}3)"
-                    >
-                        "Split"
-                    </button>
-                    <button
-                        class:active=move || editor_mode.get() == EditorMode::Preview
-                        on:click=move |_| editor_mode.set(EditorMode::Preview)
-                        title="Preview (\u{2318}4)"
-                    >
-                        "Preview"
-                    </button>
-                </div>
-                <button
-                    class="toolbar-icon-btn"
-                    class:active=move || show_search.get()
-                    on:click=handle_search_toggle
-                    title=format!("Search notes and commands ({search_shortcut})")
-                    aria-label="Search notes and commands"
+                <Show
+                    when=move || state.has_folder()
+                    fallback=|| view! { <SettingsButton /> }
                 >
-                    <Icon name=IconName::Search />
-                </button>
-                <button
-                    class="toolbar-icon-btn daily-button"
-                    prop:disabled=move || !state.has_folder()
-                    on:click=move |_| crate::daily::open(&state)
-                    title=format!("Today's note ({})", crate::daily::shortcut())
-                    aria-label="Today's note"
-                >
-                    <Icon name=IconName::Calendar />
-                </button>
-                <HistoryToggle />
-                <NotePanelToggle />
-                <TasksToggle />
-                <InboxToggle />
-                <ContextToggle />
-                <ExportButton />
-                <button
-                    class="toolbar-icon-btn"
-                    on:click=handle_settings
-                    title="Settings"
-                    aria-label="Settings"
-                >
-                    <Icon name=IconName::Settings />
-                </button>
+                    <div class="mode-switcher">
+                        <button
+                            class:active=move || is_mode(EditorMode::Source)
+                            on:click=move |_| editor_mode.set(EditorMode::Source)
+                            title="Source (\u{2318}1)"
+                        >
+                            "Source"
+                        </button>
+                        <button
+                            class:active=move || is_mode(EditorMode::Wysiwyg)
+                            on:click=move |_| editor_mode.set(EditorMode::Wysiwyg)
+                            title="Rich Text (\u{2318}2)"
+                        >
+                            "Rich"
+                        </button>
+                        <button
+                            class:active=move || is_mode(EditorMode::Split)
+                            on:click=move |_| editor_mode.set(EditorMode::Split)
+                            title="Split View (\u{2318}3)"
+                        >
+                            "Split"
+                        </button>
+                        <button
+                            class:active=move || is_mode(EditorMode::Preview)
+                            on:click=move |_| editor_mode.set(EditorMode::Preview)
+                            title="Preview (\u{2318}4)"
+                        >
+                            "Preview"
+                        </button>
+                    </div>
+                    <NoteMenu />
+                    <SidePanelToggle />
+                </Show>
             </div>
         </div>
     }

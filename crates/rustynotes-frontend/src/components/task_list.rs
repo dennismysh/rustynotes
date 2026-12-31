@@ -12,8 +12,6 @@ use web_sys::{Element, HtmlElement, KeyboardEvent};
 
 use super::editor::dom::document;
 use super::icon::{Icon, IconName};
-use super::note_panel::{is_shown, Side};
-use super::resizer::{Pane, Resizer};
 use crate::context_tray::names;
 use crate::save;
 use crate::state::{use_app_state, Place};
@@ -22,26 +20,6 @@ use crate::tasks::{self, due_by, search, List, Row};
 /// The most tasks on screen, as each slows down typing in the note a little. The
 /// search box looks through all.
 const MAX_ROWS: usize = 200;
-
-#[component]
-pub fn TasksToggle() -> impl IntoView {
-    let state = use_app_state();
-    let shown = move || is_shown(&state, Side::Tasks);
-    let label = move || if shown() { "Hide Tasks" } else { "Show Tasks" };
-    view! {
-        <button
-            class="toolbar-icon-btn"
-            class:active=shown
-            prop:disabled=move || !state.has_folder()
-            on:click=move |_| tasks::toggle(&state)
-            title=move || format!("{} ({})", label(), tasks::shortcut())
-            aria-label=label
-            aria-expanded=move || shown().to_string()
-        >
-            <Icon name=IconName::ListTodo />
-        </button>
-    }
-}
 
 /// A line of the list.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -362,7 +340,6 @@ pub fn TaskList() -> impl IntoView {
         }
     };
     view! {
-        <Resizer pane=Pane::NotePanel />
         <aside class="note-panel" aria-label="Tasks" on:keydown=on_key>
             <div class="context-heading">
                 <h2 class="note-panel-heading">"Tasks"</h2>

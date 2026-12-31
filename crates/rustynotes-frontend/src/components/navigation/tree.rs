@@ -47,6 +47,11 @@ impl Row {
     }
 }
 
+/// The name of a note as people see it. Nearly every one ends in ".md".
+pub fn without_ending(name: &str) -> &str {
+    name.strip_suffix(".md").filter(|name| !name.is_empty()).unwrap_or(name)
+}
+
 fn children(entry: &FileNode) -> &[FileNode] {
     entry.children.as_deref().unwrap_or_default()
 }
@@ -296,6 +301,11 @@ mod tests {
         assert_eq!(rows[0].location, "Papers/2026");
         assert_eq!(names(&find("reading papers old")), ["Old reading.md"]);
         assert_eq!(names(&find("papers ind")).first(), Some(&"index.md"));
+    }
+
+    #[test]
+    fn leaves_out_the_usual_ending() {
+        assert_eq!(["a.md", "a.markdown", ".md", "a.md.md"].map(without_ending), ["a", "a.markdown", ".md", "a.md"]);
     }
 
     #[test]

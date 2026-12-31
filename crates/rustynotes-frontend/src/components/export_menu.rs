@@ -1,12 +1,13 @@
 //! The menu for copying, exporting and printing the note.
 
 use leptos::prelude::*;
-use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::JsCast;
 
 use crate::components::icon::{Icon, IconName};
+use crate::components::focus;
 use crate::export::{self, Action};
 use crate::state::use_app_state;
+use crate::tauri_ipc;
 
 const ITEMS: [&[(Action, &str, &str)]; 2] = [
     &[
@@ -51,31 +52,30 @@ pub fn ExportItems(open: RwSignal<bool>) -> impl IntoView {
     }
 }
 
-/// Close a menu of the toolbar on a click anywhere but in `wrapper`.
+/// Close a menu on a click anywhere but in `wrapper`.
 pub fn close_on_click_outside(open: RwSignal<bool>, wrapper: NodeRef<leptos::html::Div>) {
-    let on_click = Closure::<dyn Fn(web_sys::Event)>::new(move |ev: web_sys::Event| {
-        let target = ev.target().and_then(|target| target.dyn_into::<web_sys::Node>().ok());
-        if open.try_get_untracked() == Some(true) && !wrapper.get_untracked().is_some_and(|w| w.contains(target.as_ref())) {
+    let listener = window_event_listener_untyped("mousedown", move |event| {
+        let target = event.target().and_then(|target| target.dyn_into::<web_sys::Node>().ok());
+        if open.get_untracked() && !wrapper.get_untracked().is_some_and(|w| w.contains(target.as_ref())) {
             open.set(false);
         }
     });
-    if let Some(window) = web_sys::window() {
-        let _ = window.add_event_listener_with_callback("mousedown", on_click.as_ref().unchecked_ref());
-    }
-    // Lives as long as the window, like the toolbar.
-    on_click.forget();
+    on_cleanup(move || listener.remove());
 }
 
-/// The toolbar button with the menu.
+/// The toolbar button with what can be done with the note.
 #[component]
-pub fn ExportButton() -> impl IntoView {
+pub fn NoteMenu() -> impl IntoView {
     let state = use_app_state();
     let open = RwSignal::new(false);
     let wrapper = NodeRef::<leptos::html::Div>::new();
 
     close_on_click_outside(open, wrapper);
 
-    let nothing = move || state.active_file_path.get().is_none() && state.active_file_content.with(String::is_empty);
+    let nothing = move || {
+        state.inbox.is_open.get() || (state.active_file_path.get().is_none() && state.active_file_content.with(String::is_empty))
+    };
+    let focus_keys = if tauri_ipc::is_mac() { "\u{21e7}\u{2318}F" } else { "Ctrl+Shift+F" };
 
     view! {
         <div
@@ -94,15 +94,28 @@ pub fn ExportButton() -> impl IntoView {
                 prop:disabled=nothing
                 on:mousedown=|ev| ev.prevent_default()
                 on:click=move |_| open.update(|open| *open = !*open)
-                title="Copy, export or print"
-                aria-label="Copy, export or print"
+                title="Copy, export, print and focus"
+                aria-label="More about this note"
                 aria-haspopup="menu"
                 aria-expanded=move || open.get().to_string()
             >
-                <Icon name=IconName::Export />
+                <Icon name=IconName::Ellipsis />
             </button>
             <Show when=move || open.get()>
                 <div class="overflow-menu" role="menu">
+                    <button
+                        class="overflow-item"
+                        role="menuitem"
+                        on:mousedown=|ev| ev.prevent_default()
+                        on:click=move |_| {
+                            open.set(false);
+                            focus::toggle(&state);
+                        }
+                    >
+                        "Focus Mode"
+                        <span class="overflow-keys" aria-hidden="true">{focus_keys}</span>
+                    </button>
+                    <div class="overflow-sep" />
                     <ExportItems open=open />
                 </div>
             </Show>

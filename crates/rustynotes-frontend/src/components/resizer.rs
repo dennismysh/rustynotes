@@ -55,7 +55,7 @@ impl Pane {
         match self {
             Sidebar => "Resize the sidebar",
             Columns | OuterColumn => "Resize the columns",
-            NotePanel => "Resize the outline",
+            NotePanel => "Resize the side panel",
             Backlinks => "Resize the linked notes",
             Source => "Resize the source and the preview",
             Categories => "Resize the list of settings",

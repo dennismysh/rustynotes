@@ -499,12 +499,12 @@ impl View {
             }
             let class = if is_active { "rn-number rn-current" } else { "rn-number" };
             let _ = write!(margin, "<div class=\"{class}\" style=\"top:{top:.2}px\">{}</div>", row.line + 1);
-            let (title, arrow) = match row.folding {
+            let (class, title, arrow) = match row.folding {
                 Folding::No => continue,
-                Folding::Open => ("Fold line", '⌄'),
-                Folding::Closed => ("Unfold line", '›'),
+                Folding::Open => ("rn-fold rn-foldable", "Fold line", '⌄'),
+                Folding::Closed => ("rn-fold", "Unfold line", '›'),
             };
-            let _ = write!(margin, "<div class=\"rn-fold\" title=\"{title}\" style=\"top:{top:.2}px\">{arrow}</div>");
+            let _ = write!(margin, "<div class=\"{class}\" title=\"{title}\" style=\"top:{top:.2}px\">{arrow}</div>");
         }
 
         let visible = |from: usize, to: usize| to >= shown_from && from <= shown_to;
