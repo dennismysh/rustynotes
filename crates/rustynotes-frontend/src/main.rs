@@ -14,6 +14,7 @@ mod inbox;
 mod note_files;
 mod note_links;
 mod phone;
+mod recent;
 mod review;
 mod save;
 mod share;

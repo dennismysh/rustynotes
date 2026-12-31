@@ -1,13 +1,13 @@
 use leptos::prelude::*;
 use crate::components::icon::{Icon, IconName};
+use crate::inbox::note_name;
 use crate::state::{use_app_state, SaveStatus};
+use rustynotes_common::{folders::place, NavMode};
 
-fn filename_from_path(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
+/// The name of the note, and whether it is saved. `with_folder` puts the folder
+/// it is in before it, and is for the window with the file list.
 #[component]
-pub fn SaveIndicator() -> impl IntoView {
+pub fn SaveIndicator(#[prop(optional)] with_folder: bool) -> impl IntoView {
     let state = use_app_state();
     let active_file_path = state.active_file_path;
     let is_dirty = state.is_dirty;
@@ -17,8 +17,17 @@ pub fn SaveIndicator() -> impl IntoView {
         active_file_path
             .get()
             .as_deref()
-            .map(filename_from_path)
-            .map(String::from)
+            .map(note_name)
+    });
+    let in_inbox = move || with_folder && state.inbox.is_open.get();
+    // The breadcrumb says it already.
+    let folder = Memo::new(move |_| {
+        if !with_folder || in_inbox() || state.nav_mode.get() == NavMode::Breadcrumb {
+            return None;
+        }
+        let inside = place(&state.folder_paths(), &active_file_path.get()?)?;
+        let (folders, _) = inside.rsplit_once('/')?;
+        folders.rsplit('/').next().map(str::to_owned)
     });
 
     view! {
@@ -47,11 +56,18 @@ pub fn SaveIndicator() -> impl IntoView {
                     }
                 }}
             </span>
+            {move || folder.get().map(|folder| view! { <span class="toolbar-folder">{folder}</span> })}
             <span
                 class="toolbar-filename-text"
                 title=move || active_file_path.get().unwrap_or_default()
             >
                 {move || {
+                    if in_inbox() {
+                        return "Inbox".to_string();
+                    }
+                    if with_folder && state.shows_start_page() {
+                        return String::new();
+                    }
                     let name = active_filename.get().unwrap_or_default();
                     let path = active_file_path.get();
                     if path.is_none() && name.is_empty() {

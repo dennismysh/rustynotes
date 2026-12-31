@@ -145,8 +145,10 @@ pub struct AppState {
     pub focus_mode: RwSignal<bool>,
     pub search_query: RwSignal<String>,
     pub show_search: RwSignal<bool>,
-    /// The sidebar or Miller columns were hidden until the search was opened.
-    pub search_showed_panel: RwSignal<bool>,
+    /// The notes that were open last, the latest first. `recent` keeps them.
+    pub recent: RwSignal<Vec<String>>,
+    /// Whether an empty window shows the start page, and not a new note.
+    pub start_page: RwSignal<bool>,
     // Save-related state
     pub save_status: RwSignal<SaveStatus>,
     pub save_in_flight: RwSignal<bool>,
@@ -210,7 +212,8 @@ impl AppState {
             focus_mode: RwSignal::new(false),
             search_query: RwSignal::new(String::new()),
             show_search: RwSignal::new(false),
-            search_showed_panel: RwSignal::new(false),
+            recent: RwSignal::new(Vec::new()),
+            start_page: RwSignal::new(true),
             save_status: RwSignal::new(SaveStatus::Idle),
             save_in_flight: RwSignal::new(false),
             disk_content: RwSignal::new(None),
@@ -226,6 +229,16 @@ impl AppState {
             notice: RwSignal::new(None),
             editor: StoredValue::new_local(None),
         }
+    }
+
+    /// Whether the start page is there in place of a note.
+    pub fn shows_start_page(&self) -> bool {
+        self.start_page.get()
+            && self.has_folder()
+            && !self.inbox.is_open.get()
+            && self.active_file_path.with(Option::is_none)
+            && self.opening_file.with(Option::is_none)
+            && self.active_file_content.with(String::is_empty)
     }
 
     pub fn has_folder(&self) -> bool {
@@ -266,8 +279,11 @@ impl AppState {
     }
 
     /// The note to mark in file lists: the one being opened, so that a click
-    /// shows at once, or else the open one.
+    /// shows at once, or else the open one. None while the inbox is in its place.
     pub fn current_note(&self) -> Option<String> {
+        if self.inbox.is_open.get() {
+            return None;
+        }
         self.opening_file.get().or_else(|| self.active_file_path.get())
     }
 }

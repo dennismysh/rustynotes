@@ -19,33 +19,6 @@ use crate::phone::is_phone;
 use crate::state::use_app_state;
 use crate::{daily, tauri_ipc, theme};
 
-#[component]
-pub fn InboxToggle() -> impl IntoView {
-    let state = use_app_state();
-    let is_open = state.inbox.is_open;
-    let count = Memo::new(move |_| state.inbox.count());
-    let label = move || match count.get() {
-        0 => "Inbox".to_owned(),
-        count => format!("Inbox, {count} to file"),
-    };
-    view! {
-        <button
-            class="toolbar-icon-btn inbox-toggle"
-            class:active=is_open
-            prop:disabled=move || !state.has_folder()
-            on:click=move |_| inbox::toggle(&state)
-            title=move || format!("{} ({})", label(), inbox::shortcut())
-            aria-label=label
-            aria-expanded=move || is_open.get().to_string()
-        >
-            <Icon name=IconName::Inbox />
-            <Show when=move || { count.get() > 0 }>
-                <InboxCount />
-            </Show>
-        </button>
-    }
-}
-
 /// How many there are to file, on the button.
 #[component]
 pub fn InboxCount() -> impl IntoView {

@@ -41,6 +41,8 @@
 .phone .tree-item:hover { background: none; }
 .phone .tree-item:active { background: var(--bg-tertiary); }
 .phone .tree-item.active { background: var(--accent-soft); }
+.phone .tree-item.file > .icon { display: block; }
+.phone .tree-item.file > .name { padding-left: 0; }
 .phone .tree-item .icon { width: 20px; height: 20px; }
 .phone .folder-more { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; margin-left: auto; border: 0; background: none; color: var(--text-muted); }
 .phone .folder-more .icon { transform: none; }

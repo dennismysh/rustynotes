@@ -6,7 +6,8 @@ use web_sys::{HtmlElement, KeyboardEvent, MouseEvent};
 use super::file_list::{move_cursor, move_to_note, pick_at, row_at, row_id, FileList};
 use super::filter::empty_message;
 use super::found::{command_rows, follow_search, open_row, text_search, MatchSteps};
-use super::tree::{contents, flat_rows, path_steps, search, Query, Row};
+use super::places::PlaceButtons;
+use super::tree::{contents, flat_rows, path_steps, search, without_ending, Query, Row};
 use crate::components::icon::{Icon, IconName};
 use crate::save::{self, FILTER_INPUT_ID};
 use crate::state::{use_app_state, Matches};
@@ -35,7 +36,6 @@ pub fn Breadcrumb() -> impl IntoView {
     let top = Memo::new(move |_| {
         if state.has_several_folders() { Some(ALL.to_owned()) } else { state.folder_paths().pop() }
     });
-    let show_search = state.show_search;
 
     let menu: RwSignal<Option<Menu>> = RwSignal::new(None);
     let query = RwSignal::new(String::new());
@@ -93,26 +93,16 @@ pub fn Breadcrumb() -> impl IntoView {
         }
         menu.set(None);
         state.matches.set(Matches::default());
-        if show_search.get_untracked() {
-            show_search.set(false);
-        }
         if let Some(element) = focused_before.try_update_value(Option::take).flatten() {
             let _ = element.focus();
         }
     };
 
-    // The shortcut and the toolbar button open the menu on the whole folder.
-    show_search.set(false);
-    Effect::new(move |was_open: Option<bool>| {
-        let open = show_search.get();
-        if open {
-            if let Some(root) = top.get_untracked() {
-                show_folder(root, 0, None);
-            }
-        } else if was_open == Some(true) {
-            close();
+    // The search box opens over the menu.
+    Effect::new(move |_| {
+        if state.show_search.get() {
+            menu.set(None);
         }
-        open
     });
 
     let go_up = move || {
@@ -257,7 +247,7 @@ pub fn Breadcrumb() -> impl IntoView {
                                 toggle(ev, folder.clone(), Some(on_the_way.clone()));
                             }
                         >
-                            {name}
+                            {if is_last { without_ending(&name).to_owned() } else { name }}
                         </button>
                     }
                 }
@@ -314,6 +304,7 @@ pub fn Breadcrumb() -> impl IntoView {
                     </Show>
                 </div>
             </Show>
+            <PlaceButtons />
         </nav>
     }
 }

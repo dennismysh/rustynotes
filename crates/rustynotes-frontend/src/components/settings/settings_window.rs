@@ -19,19 +19,24 @@ fn categories() -> Vec<SettingsCategory> {
     let mut all = vec![
         SettingsCategory { id: "appearance", label: "Appearance", icon: IconName::Palette },
         SettingsCategory { id: "editor",     label: "Editor",     icon: IconName::Pencil },
-        SettingsCategory { id: "saving",     label: "Saving",     icon: IconName::Save },
-        SettingsCategory { id: "capture",    label: "Quick capture", icon: IconName::Inbox },
-        SettingsCategory { id: "daily",      label: "Daily notes", icon: IconName::Calendar },
+        SettingsCategory { id: "notes",      label: "Capture and daily", icon: IconName::Inbox },
         SettingsCategory { id: "claude",     label: "Claude",     icon: IconName::MessageCircle },
         SettingsCategory { id: "shortcuts",  label: "Shortcuts",  icon: IconName::Keyboard },
         // "Preview" (math, front matter, line numbers, wikilinks)
         // is hidden until the preview actually reads those toggles.
-        SettingsCategory { id: "advanced",   label: "Advanced",   icon: IconName::Sliders },
-        SettingsCategory { id: "updates",    label: "Updates",    icon: IconName::Refresh },
+        SettingsCategory { id: "about",      label: "Updates and tips", icon: IconName::Refresh },
     ];
     if is_phone() {
-        // It has no keyboard to speak of, and its updates come as a new app.
-        all.retain(|category| !matches!(category.id, "claude" | "capture" | "shortcuts" | "updates"));
+        // It has no keyboard to speak of.
+        all.retain(|category| !matches!(category.id, "claude" | "shortcuts"));
+        for category in &mut all {
+            // Without quick capture, and its updates come as a new app.
+            match category.id {
+                "notes" => (category.label, category.icon) = ("Daily notes", IconName::Calendar),
+                "about" => (category.label, category.icon) = ("Tips", IconName::Sliders),
+                _ => {}
+            }
+        }
     }
     all
 }
@@ -41,9 +46,13 @@ pub fn SettingsWindow() -> impl IntoView {
     // Other windows and the Help menu open this window at a category, or turn
     // to it when the window is already open.
     let search = window().location().search().unwrap_or_default();
-    let first = search.strip_prefix("?page=").unwrap_or("appearance");
+    let first = match search.strip_prefix("?page=") {
+        Some("capture") => "notes",
+        Some(page) => page,
+        None => "appearance",
+    };
     let active_category = RwSignal::new(first.to_string());
-    for (event, category) in [("settings:shortcuts", "shortcuts"), ("settings:capture", "capture"), ("settings:claude", "claude")] {
+    for (event, category) in [("settings:shortcuts", "shortcuts"), ("settings:capture", "notes"), ("settings:claude", "claude")] {
         tauri_ipc::listen_window_event(event, move || active_category.set(category.to_string()));
     }
 
@@ -83,15 +92,12 @@ pub fn SettingsWindow() -> impl IntoView {
             {(!is_phone()).then(|| view! { <Resizer pane=Pane::Categories /> })}
             <main class="settings-detail">
                 {move || match active_category.get().as_str() {
-                    "editor"   => view! { <EditorSettings /> }.into_any(),
-                    "saving"   => view! { <SavingSettings /> }.into_any(),
-                    "capture"  => view! { <CaptureSettings /> }.into_any(),
-                    "daily"    => view! { <DailySettings /> }.into_any(),
+                    "editor"   => view! { <EditorSettings /><SavingSettings /> }.into_any(),
+                    "notes"    => view! { {(!is_phone()).then(|| view! { <CaptureSettings /> })}<DailySettings /> }.into_any(),
                     "claude"   => view! { <ClaudeSettings /> }.into_any(),
                     "shortcuts" => view! { <ShortcutList /> }.into_any(),
                     "preview"  => view! { <PreviewSettings /> }.into_any(),
-                    "advanced" => view! { <AdvancedSettings /> }.into_any(),
-                    "updates"  => view! { <UpdateSettings /> }.into_any(),
+                    "about"    => view! { {(!is_phone()).then(|| view! { <UpdateSettings /> })}<AdvancedSettings /> }.into_any(),
                     _          => view! { <AppearanceSettings /> }.into_any(),
                 }}
             </main>

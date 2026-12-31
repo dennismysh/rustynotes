@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use web_sys::MouseEvent;
 
 use super::icon::{Icon, IconName};
+use super::navigation::without_ending;
 use crate::state::{use_app_state, AppState, PendingAction};
 use crate::tabs::Tabs;
 use crate::{save, tauri_ipc};
@@ -35,7 +36,8 @@ pub fn TabBar() -> impl IntoView {
     });
 
     let tab = move |(id, name, path, draft): (u32, String, Option<String>, bool)| {
-        let is_current = move || current.get() == id;
+        // The inbox is in place of the note.
+        let is_current = move || current.get() == id && !state.inbox.is_open.get();
         let is_dirty = move || draft || (is_current() && state.is_dirty.get());
         let close = move |event: MouseEvent| {
             event.prevent_default();
@@ -57,7 +59,7 @@ pub fn TabBar() -> impl IntoView {
                     on:mousedown=|event| event.prevent_default()
                     on:click=move |_| save::show_tab(&state, id)
                 >
-                    {name.clone()}
+                    {without_ending(&name).to_owned()}
                 </button>
                 <button
                     class="tab-close"

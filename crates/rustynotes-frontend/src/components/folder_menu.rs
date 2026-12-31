@@ -47,9 +47,9 @@ fn FolderItem(path: String, name: String) -> impl IntoView {
     }
 }
 
-/// The toolbar button with the menu. Without a folder it asks for one.
+/// The button with the menu. It has the name of the open folder, or only an icon if `small`.
 #[component]
-pub fn FolderButton() -> impl IntoView {
+pub fn FolderButton(#[prop(optional)] small: bool) -> impl IntoView {
     let state = use_app_state();
     let open = state.folder_menu;
     let wrapper = NodeRef::<leptos::html::Div>::new();
@@ -64,7 +64,13 @@ pub fn FolderButton() -> impl IntoView {
         paths.into_iter().zip(names).collect()
     };
     let several = Memo::new(move |_| state.has_several_folders());
-    let label = move || if state.has_folder() { "Folders" } else { "Open Folder" };
+    let shown = Memo::new(move |_| {
+        let paths = state.folder_paths();
+        match paths.len() {
+            1 => names(paths.iter().map(String::as_str)).swap_remove(0),
+            several => export::count(several, "folder"),
+        }
+    });
     let keys = if tauri_ipc::is_mac() { "\u{21e7}\u{2318}O" } else { "Ctrl+Shift+O" };
 
     view! {
@@ -79,22 +85,20 @@ pub fn FolderButton() -> impl IntoView {
             }
         >
             <button
-                class="toolbar-icon-btn"
+                class=if small { "toolbar-icon-btn" } else { "folder-button" }
                 class:active=move || open.get()
                 on:mousedown=|event| event.prevent_default()
-                on:click=move |_| {
-                    if untrack(|| state.has_folder()) {
-                        open.update(|open| *open = !*open);
-                    } else {
-                        folders::pick_and_open(&state);
-                    }
-                }
-                title=label
-                aria-label=label
+                on:click=move |_| open.update(|open| *open = !*open)
+                title="Folders"
+                aria-label=move || format!("Folders: {}", shown.get())
                 aria-haspopup="menu"
                 aria-expanded=move || open.get().to_string()
             >
-                <Icon name=IconName::FolderOpen />
+                {if small {
+                    view! { <Icon name=IconName::FolderOpen /> }.into_any()
+                } else {
+                    view! { <span class="name">{shown}</span><Icon name=IconName::ChevronDown /> }.into_any()
+                }}
             </button>
             <Show when=move || open.get()>
                 <div class="overflow-menu folder-menu" role="menu" aria-label="Folders">

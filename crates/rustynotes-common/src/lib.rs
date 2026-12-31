@@ -485,7 +485,8 @@ impl Default for AppConfig {
             folders: Vec::new(),
             recent_folders: Vec::new(),
             recent_files: Vec::new(),
-            save_mode: SaveMode::default(),
+            // Only for new people: a config without it is from before there was a choice.
+            save_mode: SaveMode::AfterDelay,
             auto_save_delay_ms: default_auto_save_delay_ms(),
             auto_update: true,
             dismissed_version: None,
@@ -693,6 +694,7 @@ mod tests {
         let config: AppConfig = serde_json::from_str("{}").unwrap();
         assert_eq!(config.save_mode, SaveMode::Manual);
         assert_eq!(config.auto_save_delay_ms, 1000);
+        assert_eq!(AppConfig::default().save_mode, SaveMode::AfterDelay);
     }
 
     #[test]

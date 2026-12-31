@@ -1,4 +1,4 @@
-//! Advanced settings panel — developer options and resets.
+//! Tips settings panel — show them again.
 
 use leptos::prelude::*;
 
@@ -16,8 +16,8 @@ fn reset_onboarding() {
 pub fn AdvancedSettings() -> impl IntoView {
     view! {
         <div class="settings-category">
-            <h2 class="settings-category-title">"Advanced"</h2>
-            <p class="settings-category-subtitle">"Developer options and resets"</p>
+            <h2 class="settings-category-title">"Tips"</h2>
+            <p class="settings-category-subtitle">"What the app shows to new people"</p>
 
             <div class="setting-row">
                 <div class="setting-info">

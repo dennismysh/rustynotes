@@ -94,7 +94,7 @@ pub fn snippet(text: &str, query: &str) -> Vec<(String, bool)> {
     pieces
 }
 
-fn row(name: String, path: String, depth: usize, location: String, found: Found) -> Row {
+pub(super) fn row(name: String, path: String, depth: usize, location: String, found: Found) -> Row {
     Row { name, path, is_dir: false, open: false, depth, location, found: Some(found) }
 }
 
@@ -230,7 +230,7 @@ pub fn text_search(state: &AppState, query: Signal<String>, folders: Signal<Vec<
 }
 
 /// What `Row::path` is for a line.
-fn line_key(place: &Place) -> String {
+pub(super) fn line_key(place: &Place) -> String {
     format!("{}#{}", place.path, place.line)
 }
 

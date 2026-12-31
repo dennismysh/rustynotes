@@ -42,7 +42,7 @@ pub fn ShortcutList() -> impl IntoView {
         let capture = has_capture.then(|| view! {
             <section class="shortcut-group">
                 <h3>{CAPTURE_GROUP}</h3>
-                <p>"Change it in Quick capture, also in Settings."</p>
+                <p>"Change it under Capture and daily, also in Settings."</p>
                 <dl><div class="shortcut"><dt>{CAPTURE}</dt><dd><kbd>{keys}</kbd></dd></div></dl>
             </section>
         }.into_any());

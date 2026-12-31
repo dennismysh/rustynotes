@@ -9,35 +9,20 @@ use wasm_bindgen::JsValue;
 use web_sys::{KeyboardEvent, MouseEvent};
 
 use super::editor::dom::closest;
-use super::icon::{Icon, IconName};
-use super::resizer::{Pane, Resizer};
 use super::review_bar::count_text;
 use super::review_view::{blocks, changed_lines, same_lines, Block};
 use crate::changes::{lines, Review};
 use crate::history;
+use crate::phone::is_phone;
 use crate::state::{use_app_state, AppState};
 use crate::tauri_ipc;
 
-#[component]
-pub fn HistoryToggle() -> impl IntoView {
-    let state = use_app_state();
-    let is_open = move || state.history.with(Option::is_some);
-    view! {
-        <button
-            class="toolbar-icon-btn"
-            class:active=is_open
-            prop:disabled=move || state.active_file_path.with(Option::is_none)
-            on:click=move |_| history::toggle(&state)
-            title=format!("Version History ({})", history::shortcut())
-            aria-label="Version History"
-            aria-expanded=move || is_open().to_string()
-        >
-            <Icon name=IconName::History />
-        </button>
-    }
-}
-
 // ---- When a copy is from ----
+
+/// Today, as in "Thursday, December 31".
+pub fn today() -> String {
+    format(&Date::new_0(), &[("weekday", "long"), ("month", "long"), ("day", "numeric")])
+}
 
 fn format(date: &Date, options: &[(&str, &str)]) -> String {
     let object = Object::new();
@@ -279,9 +264,9 @@ pub fn VersionList() -> impl IntoView {
         versions.into_iter().enumerate().map(row).collect_view()
     };
     view! {
-        <Resizer pane=Pane::NotePanel />
         <aside class="note-panel versions" aria-label="Version history" tabindex="0" node_ref=list
             on:keydown=move |event| on_key(&state, &event)>
+            {(!is_phone()).then(|| view! { <h2 class="note-panel-heading">"Version history"</h2> })}
             {rows}
         </aside>
     }

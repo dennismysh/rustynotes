@@ -16,10 +16,13 @@ use crate::components::icon::{Icon, IconName};
 use crate::components::resizer::{Pane, Resizer};
 use crate::components::task_list::TaskList;
 use crate::state::{use_app_state, AppState};
-use crate::{history, tauri_ipc};
+use crate::phone::is_phone;
+use crate::{context_tray, history, inbox, tasks, tauri_ipc};
 
 const STORAGE_KEY: &str = "note-panel";
 const SIDE_KEY: &str = "side-panel";
+/// What was in place of the outline when the panel was hidden.
+const LAST_SIDE_KEY: &str = "last-side-panel";
 
 /// How long to wait for more typing before looking at the note again.
 const PAUSE_MS: u32 = 150;
@@ -31,8 +34,14 @@ pub fn was_open() -> bool {
 }
 
 pub fn toggle(state: &AppState) {
-    let open = state.side.with_untracked(Option::is_some) || !state.note_panel.get_untracked();
+    let open = untrack(|| shown_tab(state)) != Some(Tab::Outline);
+    history::close(state);
+    inbox::close(state);
     set_side(state, None);
+    set_outline(state, open);
+}
+
+fn set_outline(state: &AppState, open: bool) {
     state.note_panel.set(open);
     if let Err(e) = gloo_storage::LocalStorage::set(STORAGE_KEY, open) {
         web_sys::console::error_1(&format!("remember note panel: {e}").into());
@@ -82,43 +91,130 @@ pub fn shortcut() -> &'static str {
     if tauri_ipc::is_mac() { "\u{2325}\u{2318}O" } else { "Ctrl+Alt+O" }
 }
 
+/// What the panel shows.
+#[derive(Clone, Copy, PartialEq)]
+enum Tab {
+    Outline,
+    History,
+    Side(Side),
+}
+
+fn shown_tab(state: &AppState) -> Option<Tab> {
+    if state.history.with(Option::is_some) {
+        return Some(Tab::History);
+    }
+    match state.side.get() {
+        Some(side) => Some(Tab::Side(side)),
+        // It is about the note, which the inbox is in place of.
+        None => (state.note_panel.get() && !state.inbox.is_open.get()).then_some(Tab::Outline),
+    }
+}
+
+/// Hide the panel, or bring back what it had.
+fn toggle_panel(state: &AppState) {
+    match untrack(|| shown_tab(state)) {
+        Some(_) => {
+            let side = state.side.get_untracked();
+            history::close(state);
+            set_side(state, None);
+            set_outline(state, false);
+            if let Err(e) = gloo_storage::LocalStorage::set(LAST_SIDE_KEY, side) {
+                web_sys::console::error_1(&format!("remember last panel: {e}").into());
+            }
+        }
+        None => {
+            let last: Option<Side> = gloo_storage::LocalStorage::get(LAST_SIDE_KEY).unwrap_or(None);
+            // The inbox has no outline, and makes tasks.
+            match last.or(state.inbox.is_open.get_untracked().then_some(Side::Tasks)) {
+                Some(side) => set_side(state, Some(side)),
+                None => toggle(state),
+            }
+        }
+    }
+}
+
+/// The toolbar button for the panel.
 #[component]
-pub fn NotePanelToggle() -> impl IntoView {
+pub fn SidePanelToggle() -> impl IntoView {
     let state = use_app_state();
-    let open = move || state.note_panel.get() && state.side.with(Option::is_none);
-    let label = move || if open() { "Hide Outline" } else { "Show Outline" };
+    let open = Memo::new(move |_| shown_tab(&state).is_some());
+    let label = move || if open.get() { "Hide side panel" } else { "Show side panel" };
     view! {
         <button
             class="toolbar-icon-btn"
-            class:active=open
-            on:click=move |_| toggle(&state)
-            title=move || format!("{} ({})", label(), shortcut())
+            on:click=move |_| toggle_panel(&state)
+            title=move || format!("{}: outline, tasks, AI context and history", label())
             aria-label=label
-            aria-expanded=move || open().to_string()
+            aria-expanded=move || open.get().to_string()
         >
-            <Icon name=IconName::Outline />
+            <Icon name=IconName::PanelRight />
         </button>
     }
 }
 
+/// The buttons that pick what the panel shows.
 #[component]
-pub fn NotePanel() -> impl IntoView {
+fn Tabs() -> impl IntoView {
     let state = use_app_state();
-    let history = Memo::new(move |_| state.history.with(Option::is_some));
+    let current = Memo::new(move |_| shown_tab(&state));
+    let tab = move |tab: Tab, icon: IconName, label: &'static str, keys: &'static str, show: fn(&AppState)| {
+        let is_current = move || current.get() == Some(tab);
+        view! {
+            <button
+                role="tab"
+                class:active=is_current
+                aria-selected=move || is_current().to_string()
+                title=format!("{label} ({keys})")
+                aria-label=label
+                prop:disabled=move || tab == Tab::History && state.active_file_path.with(Option::is_none)
+                on:click=move |_| if !untrack(is_current) { show(&state) }
+            >
+                <Icon name=icon />
+            </button>
+        }
+    };
     view! {
-        <Show when=move || history.get()>
-            <VersionList />
-        </Show>
-        <Show when=move || is_shown(&state, Side::Context)>
-            <ContextTray />
-        </Show>
-        <Show when=move || is_shown(&state, Side::Tasks)>
-            <TaskList />
-        </Show>
-        <Show when=move || state.note_panel.get() && state.side.with(Option::is_none) && !history.get()>
-            <Contents />
+        <div class="panel-tabs" role="tablist" aria-label="Side panel">
+            {tab(Tab::Outline, IconName::Outline, "Outline", shortcut(), |state| {
+                history::close(state);
+                inbox::close(state);
+                set_side(state, None);
+                set_outline(state, true);
+            })}
+            {tab(Tab::Side(Side::Tasks), IconName::ListTodo, "Tasks", tasks::shortcut(), |state| toggle_side(state, Side::Tasks))}
+            {tab(Tab::Side(Side::Context), IconName::Layers, "AI context", context_tray::shortcut(), |state| toggle_side(state, Side::Context))}
+            {tab(Tab::History, IconName::History, "Version history", history::shortcut(), history::toggle)}
+        </div>
+    }
+}
+
+/// `tabs` puts buttons above it that pick what it shows.
+#[component]
+pub fn NotePanel(#[prop(optional)] tabs: bool) -> impl IntoView {
+    let state = use_app_state();
+    let shown = Memo::new(move |_| shown_tab(&state));
+    let content = move || match shown.get() {
+        Some(Tab::Outline) => view! { <Contents /> }.into_any(),
+        Some(Tab::History) => view! { <VersionList /> }.into_any(),
+        Some(Tab::Side(Side::Tasks)) => view! { <TaskList /> }.into_any(),
+        Some(Tab::Side(Side::Context)) => view! { <ContextTray /> }.into_any(),
+        None => ().into_any(),
+    };
+    // A phone has room for nothing beside it.
+    if is_phone() {
+        return content.into_any();
+    }
+    let is_open = Memo::new(move |_| shown.with(Option::is_some));
+    view! {
+        <Show when=move || is_open.get()>
+            <Resizer pane=Pane::NotePanel />
+            <div class="side-panel">
+                {tabs.then(|| view! { <Tabs /> })}
+                {content}
+            </div>
         </Show>
     }
+    .into_any()
 }
 
 #[component]
@@ -126,7 +222,6 @@ fn Contents() -> impl IntoView {
     let state = use_app_state();
     let note = settled_note(&state);
     view! {
-        <Resizer pane=Pane::NotePanel />
         <aside class="note-panel" aria-label="About this note">
             <outline::Outline note=note />
             <backlinks::Backlinks />

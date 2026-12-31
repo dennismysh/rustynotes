@@ -49,7 +49,7 @@ pub fn PhoneBar() -> impl IntoView {
         if state.show_search.get_untracked() {
             state.show_search.set(false);
         } else {
-            save::open_file_filter(&state);
+            save::open_search(&state);
         }
     };
     let has_captures = Memo::new(move |_| state.inbox.count() > 0);
