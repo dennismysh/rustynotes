@@ -45,7 +45,12 @@ fn can_touch(before: &Node, node: &Node) -> bool {
     let interrupts = match &node.kind {
         Kind::Heading(_) => node.src.as_ref().is_none_or(|src| src.starts_with('#')),
         Kind::Code { .. } | Kind::Quote => true,
-        Kind::List { start, .. } => start.is_none_or(|n| n == 1) && !node.children[0].children[0].writes_nothing(),
+        Kind::List { start, .. } => {
+            let first = &node.children[0].children[0];
+            // A break alone is written as nothing.
+            let is_empty = first.writes_nothing() || (first.kind == Kind::Paragraph && first.text.text().trim().is_empty());
+            start.is_none_or(|n| n == 1) && !is_empty
+        }
         _ => false,
     };
     match before.kind {

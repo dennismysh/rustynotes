@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use rustynotes_rich::{Format, Kind, ListKind, Pos, Selection, TableEdit};
+use rustynotes_rich::{Action, Format, Kind, ListKind, Pos, Selection, TableEdit};
 use web_sys::KeyboardEvent;
 
 use super::View;
@@ -35,7 +35,7 @@ impl View {
         } else if command {
             self.command(&command_key(event), event.alt_key(), event.shift_key())
         } else if event.alt_key() {
-            false
+            self.option_key(&event.key(), event.shift_key())
         } else {
             self.plain_key(event)
         };
@@ -50,6 +50,11 @@ impl View {
     pub(super) fn command(self: &Rc<Self>, key: &str, alt: bool, shift: bool) -> bool {
         let in_table = self.state.borrow().rich.in_table();
         match (key, alt, shift) {
+            ("l", false, false) => {
+                self.act(Action::Link);
+                true
+            }
+            ("/", false, false) => self.open_menu(),
             ("z", false, false) => self.edit(|rich| rich.undo()),
             ("z", false, true) => self.edit(|rich| rich.redo()),
             ("y", false, false) if !self.mac => self.edit(|rich| rich.redo()),

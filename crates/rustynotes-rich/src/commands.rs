@@ -12,6 +12,7 @@ impl Rich {
 
     /// Put `text` in place of the selection.
     pub fn insert_text(&mut self, text: &str) -> bool {
+        let goes_under_mark = self.is_after_mark() && !text.trim().is_empty();
         let selection = self.selection;
         let (from, to) = (selection.from(), selection.to());
         let marks = self.stored.clone().unwrap_or_else(|| {
@@ -20,7 +21,16 @@ impl Rich {
         });
         let kind = if selection.is_empty() { EditKind::Typing } else { EditKind::Other };
         let done = self.edit(kind, |rich| {
-            let at = rich.delete_between(from, to);
+            let mut at = rich.delete_between(from, to);
+            if goes_under_mark {
+                let old = &rich.leaf(at.leaf).text;
+                let next = old.text()[at.at..].chars().next();
+                if next.is_none() {
+                    let new = old.replace(at.at..at.at, &Inline::plain("\n"));
+                    rich.set_text(at.leaf, new);
+                }
+                at.at += next.map_or(1, char::len_utf8);
+            }
             Some(rich.put(at, text, marks))
         });
         done && self.after_typing(text)

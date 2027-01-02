@@ -5,8 +5,10 @@ use std::rc::Rc;
 use leptos::prelude::*;
 use rustynotes_common::TaskChange;
 use rustynotes_rich::outline::Heading;
+use rustynotes_rich::Action;
 use web_sys::HtmlElement;
 
+use crate::format::Answer;
 use crate::shortcuts::Press;
 use crate::state::{use_app_state, AppState, OnScreen, Place};
 
@@ -52,6 +54,22 @@ pub trait NoteView: Sized + 'static {
     fn in_table(&self) -> bool {
         false
     }
+
+    /// Do what was picked to what is selected.
+    fn act(&self, _: Action) {}
+
+    /// Whether that would do anything now.
+    fn can(&self, _: Action) -> bool {
+        false
+    }
+
+    /// Whether what is selected is already so.
+    fn is_on(&self, _: Action) -> bool {
+        false
+    }
+
+    /// Go on with what was asked in `format::State::ask`.
+    fn answer(&self, _: Answer) {}
 
     /// The top and bottom of the paragraph with the cursor, in the window.
     fn paragraph(&self) -> Option<(f64, f64)>;
@@ -102,6 +120,14 @@ pub fn note_view<V: NoteView>(class: &'static str) -> impl IntoView {
             editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.press(keys)));
         }),
         in_table: Box::new(move || editor.try_with_value(|editor| editor.as_ref().is_some_and(V::in_table)).unwrap_or(false)),
+        act: Box::new(move |action| {
+            editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.act(action)));
+        }),
+        can: Box::new(move |action| editor.try_with_value(|editor| editor.as_ref().is_some_and(|editor| editor.can(action))).unwrap_or(false)),
+        is_on: Box::new(move |action| editor.try_with_value(|editor| editor.as_ref().is_some_and(|editor| editor.is_on(action))).unwrap_or(false)),
+        answer: Box::new(move |answer| {
+            editor.try_with_value(|editor| editor.as_ref().map(|editor| editor.answer(answer)));
+        }),
     });
     state.editor.set_value(Some(on_screen.clone()));
 

@@ -12,6 +12,7 @@ mod drawings;
 mod input;
 mod keys;
 mod mouse;
+mod options;
 mod places;
 mod popup;
 mod table_menu;
@@ -20,11 +21,11 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use leptos::prelude::{Effect, GetUntracked, Memo, Track, With};
+use leptos::prelude::{Effect, GetUntracked, Memo, Track, Update, With};
 use rustynotes_common::TaskChange;
 use rustynotes_rich::html::Look;
 use rustynotes_rich::outline::Heading;
-use rustynotes_rich::{Kind, Node, Pos, Rich, Selection, Slice};
+use rustynotes_rich::{Action, Kind, Node, Pos, Rich, Selection, Slice};
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 
@@ -32,6 +33,7 @@ use super::dom::{document, element, now, Listener};
 use super::note_view::NoteView;
 use super::FOCUS_MARGIN;
 use crate::components::place;
+use crate::format::Answer;
 use crate::shortcuts::Press;
 use crate::state::{AppState, Place};
 use colours::{code_of, Code, Colours};
@@ -202,16 +204,7 @@ impl NoteView for RichView {
     }
 
     fn focus(&self) {
-        if self.view.is_focused() {
-            return;
-        }
-        // The page forgets the selection when something else takes the keyboard.
-        let selection = self.view.state.borrow().rich.selection();
-        let _ = self.view.root.focus();
-        let mut state = self.view.state.borrow_mut();
-        state.rich.select(selection);
-        places::write_selection(&state.leaves, &state.rich);
-        self.view.mark_rule(&mut state);
+        self.view.take_keyboard();
     }
 
     fn press(&self, keys: &Press) {
@@ -222,6 +215,22 @@ impl NoteView for RichView {
 
     fn in_table(&self) -> bool {
         self.view.state.borrow().rich.in_table()
+    }
+
+    fn act(&self, action: Action) {
+        self.view.act(action);
+    }
+
+    fn can(&self, action: Action) -> bool {
+        self.view.state.borrow().rich.can(action)
+    }
+
+    fn is_on(&self, action: Action) -> bool {
+        self.view.state.borrow().rich.is_on(action)
+    }
+
+    fn answer(&self, answer: Answer) {
+        self.view.answer(answer);
     }
 
     fn paragraph(&self) -> Option<(f64, f64)> {
@@ -253,6 +262,19 @@ impl Drop for RichView {
 impl View {
     fn is_focused(&self) -> bool {
         document().active_element().is_some_and(|active| active == *self.root)
+    }
+
+    fn take_keyboard(&self) {
+        if self.is_focused() {
+            return;
+        }
+        // The page forgets the selection when something else takes the keyboard.
+        let selection = self.state.borrow().rich.selection();
+        let _ = self.root.focus();
+        let mut state = self.state.borrow_mut();
+        state.rich.select(selection);
+        places::write_selection(&state.leaves, &state.rich);
+        self.mark_rule(&mut state);
     }
 
     /// Make a change to the note and show it. `f` returns whether it did
@@ -318,6 +340,7 @@ impl View {
                 self.ask_for_colours(code);
             }
         }
+        self.app.format.moved.update(|count| *count += 1);
     }
 
     fn cursor_in(&self, state: &State) -> Option<(*const Node, usize)> {
@@ -378,6 +401,9 @@ impl View {
             return;
         }
         if let Some(selection) = places::read_selection(&self.root, &state.leaves, &state.rich) {
+            if selection != state.rich.selection() {
+                self.app.format.moved.update(|count| *count += 1);
+            }
             state.rich.select(selection);
             self.mark_rule(state);
             self.open_piece(state);

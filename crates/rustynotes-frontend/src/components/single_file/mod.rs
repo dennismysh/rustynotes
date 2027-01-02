@@ -9,6 +9,7 @@ use crate::components::copy_code::CopyCode;
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::find_bar::FindBar;
 use crate::components::focus::FocusShades;
+use crate::components::format_menu::FormatAsk;
 use crate::components::history_view::HistoryView;
 use crate::components::note_panel::NotePanel;
 use crate::components::notice::Notice;
@@ -41,6 +42,7 @@ pub fn SingleFileView() -> impl IntoView {
     // Initialize save handlers (keyboard shortcuts, auto-save timer, focus-loss)
     save::init_save_handlers(&state);
     crate::export::init_menu(&state);
+    crate::format::init_menu(&state);
 
     // Signal to track file loading errors
     let load_error = RwSignal::new(Option::<String>::None);
@@ -141,6 +143,7 @@ pub fn SingleFileView() -> impl IntoView {
             <NotePanel />
             </div>
             <CopyCode />
+            <FormatAsk />
             <UnsavedPrompt />
             <Notice />
         </div>

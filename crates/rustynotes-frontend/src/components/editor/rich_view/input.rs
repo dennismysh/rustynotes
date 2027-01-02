@@ -142,6 +142,7 @@ impl View {
         selection.is_empty()
             && in_leaf
             && !state.rich.has_stored_format()
+            && !state.rich.is_after_mark()
             && state.rich.leaf(selection.head.leaf).kind != Kind::Rule
             && event.data().is_some_and(|text| !text.contains(['\n', '\r']))
     }
@@ -237,7 +238,7 @@ impl View {
         state.rich.composing = true;
     }
 
-    fn stop_composing(self: &Rc<Self>) {
+    pub(super) fn stop_composing(self: &Rc<Self>) {
         {
             let mut state = self.state.borrow_mut();
             state.composing = None;

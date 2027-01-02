@@ -819,6 +819,19 @@ fn alerts() {
 }
 
 #[test]
+fn typing_after_the_mark_keeps_the_alert() {
+    for (note, want) in [
+        ("> [!TIP]\n> a\n", "> [!TIP]\n> xa\n"),
+        ("> [!TIP]\n>\n> - a\n", "> [!TIP]\n> x\n>\n> - a\n"),
+    ] {
+        let mut rich = Rich::new(note);
+        rich.select(Selection::cursor(Pos::new(0, 6)));
+        rich.insert_text("x");
+        assert_eq!(rich.note(), want);
+    }
+}
+
+#[test]
 fn links_are_changed_and_removed() {
     let link = |note: &str, after: &str, text: &str, address: &str| edit(note, after, |rich| {
         rich.set_link(text, address);

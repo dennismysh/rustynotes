@@ -86,6 +86,26 @@
 .phone .find-bar label { display: none; }
 .phone .copy-code { width: 36px; height: 36px; }
 
+/* ===== Formatting ===== */
+
+.format-bar { display: flex; flex: none; height: 48px; border-top: 1px solid var(--border); background: var(--bg-secondary); }
+.format-bar-rest { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.phone .format-bar .toolbar-icon-btn { width: 48px; height: 47px; border-radius: 10px; }
+.phone .format-bar .toolbar-icon-btn:active { background: var(--bg-tertiary); }
+.phone .format-bar .toolbar-icon-btn[aria-disabled="true"] { opacity: 0.35; }
+.format-bar .icon { width: 20px; height: 20px; }
+.format-bar .format-wrapper { border-right: 1px solid var(--border); }
+.phone .format-menu { position: fixed; top: auto; right: 0; bottom: 48px; left: 0; width: 100%; max-width: none; max-height: min(60vh, calc(100vh - 110px)); padding: 8px; border-radius: 14px 14px 0 0; columns: 1; }
+.phone .format-menu .overflow-label { padding: 10px 14px 4px; font-size: 13px; }
+.phone .format-menu .overflow-item > span:first-child { font-size: 16px; }
+.phone .format-menu .overflow-keys { font-size: 0; }
+.phone .format-menu .overflow-keys .icon { width: 18px; height: 18px; }
+.phone .format-chips { gap: 8px; padding: 4px 14px; }
+.phone .format-chip { min-width: 46px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; }
+.phone .format-ask { top: auto !important; right: 8px; bottom: 8px !important; left: 8px !important; width: auto; max-width: none; padding: 16px; border-radius: 14px; }
+.phone .format-ask input { height: 48px; padding: 0 14px; border-radius: 10px; font-size: 16px; }
+.phone .format-ask label { font-size: 14px; }
+
 /* ===== Reviewing ===== */
 
 .phone .review-bar { flex-wrap: wrap; height: auto; padding: 8px 12px; }

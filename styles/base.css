@@ -1733,6 +1733,20 @@ body, #root, main {
   text-transform: capitalize;
 }
 
+/* In Rich, the first line says what it is until the cursor is in it. */
+.rich-text blockquote.markdown-alert { padding: 12px 16px; border-left-width: 4px; border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary); font-style: normal; }
+.rich-text blockquote.markdown-alert-note { border-left-color: var(--accent); }
+.rich-text blockquote.markdown-alert-tip { border-left-color: var(--alert-tip); }
+.rich-text blockquote.markdown-alert-important { border-left-color: var(--alert-important); }
+.rich-text blockquote.markdown-alert-warning { border-left-color: var(--alert-warning); }
+.rich-text blockquote.markdown-alert-caution { border-left-color: var(--alert-caution); }
+.rich-text .markdown-alert > :first-child { margin-top: 0; }
+.rich-text .markdown-alert > :last-child { margin-bottom: 0; }
+.rich-text .alert-mark { font-size: 0; }
+.rich-text .alert-mark::before { content: attr(data-alert); font-size: var(--font-size); font-weight: 600; }
+.rich-text .alert-mark.open { color: var(--text-muted); font-size: inherit; }
+.rich-text .alert-mark.open::before { content: none; }
+
 /* ===== Highlighted Code Blocks (token colours are in code.css) ===== */
 
 .shiki-wrapper pre {
@@ -2070,6 +2084,9 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   border-bottom: 1px solid var(--border);
 }
 .slim-titlebar .spacer { flex: 1; }
+:is(.slim-titlebar, .format-bar) .toolbar-icon-btn { display: grid; flex: none; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-secondary); cursor: pointer; }
+.slim-titlebar .toolbar-icon-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+:is(.slim-titlebar, .format-bar) .toolbar-icon-btn.active { color: var(--accent); }
 .slim-titlebar-overflow {
   -webkit-app-region: no-drag;
   background: transparent;
@@ -2122,6 +2139,32 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   background: var(--border);
   margin: 4px 0;
 }
+/* Everything that Rich can do. */
+.format-menu { width: 520px; max-width: calc(100vw - 16px); max-height: calc(100vh - 56px); padding: 6px; overflow-y: auto; columns: 2; column-gap: 6px; }
+.format-group { padding-bottom: 6px; break-inside: avoid; }
+.format-menu .overflow-item { align-items: center; padding: 5px 10px; }
+.format-menu .overflow-keys { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.format-menu .overflow-keys .icon { width: 14px; height: 14px; color: var(--accent); }
+.format-menu button:hover, .format-menu button:focus { background: var(--surface-hover); }
+.format-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.format-menu [aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.format-wrapper > [aria-disabled="true"] { opacity: 0.4; }
+.sample-bold > span:first-child { font-weight: 700; }
+.sample-italic > span:first-child { font-style: italic; }
+.sample-strike > span:first-child { text-decoration: line-through; }
+.sample-code > span:first-child { font-family: var(--font-mono); font-size: 12px; }
+.format-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 10px; }
+.format-chip { padding: 3px 8px; border: 1px solid var(--border); border-radius: 4px; background: none; color: var(--text-primary); font: 12px/1.5 var(--font-body); cursor: pointer; }
+.format-chip.on { border-color: var(--accent); background: var(--accent-soft); }
+
+.overflow-menu.format-ask { position: fixed; z-index: 300; right: auto; width: 340px; max-width: calc(100vw - 16px); padding: 12px; }
+.format-ask label { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--text-secondary); font-size: 13px; }
+.format-ask label > span { flex: none; width: 62px; }
+.format-ask input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); font: 13px var(--font-body); }
+.format-ask input:focus-visible { border-color: var(--accent); outline: 1px solid var(--accent); }
+.format-ask .modal-actions { margin-top: 4px; }
+.format-ask .modal-btn:first-child:not(.primary) { margin-right: auto; }
+
 .context-menu-overlay { position: fixed; inset: 0; z-index: 299; }
 .overflow-menu.context-menu { position: fixed; right: auto; max-width: 270px; z-index: 300; outline: none; }
 .context-menu .overflow-item { overflow: hidden; text-overflow: ellipsis; }

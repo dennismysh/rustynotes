@@ -64,6 +64,17 @@ impl Rich {
         self.quote_here().and_then(|quote| Alert::of(self.root.at(&quote)))
     }
 
+    /// Whether the cursor is right after the mark of an alert. What is typed
+    /// there goes on a line of its own, or it would no longer be an alert.
+    pub fn is_after_mark(&self) -> bool {
+        let at = self.selection.head;
+        let path = self.leaf_path(at.leaf);
+        let Some((0, quote)) = path.split_last() else { return false };
+        self.selection.is_empty()
+            && Alert::of(self.root.at(quote)).is_some()
+            && Alert::starting(&self.leaf(at.leaf).text).is_some_and(|(_, len)| len == at.at)
+    }
+
     /// Make the selected blocks an alert, or change which kind it is. The same
     /// kind again makes them plain blocks.
     pub fn toggle_alert(&mut self, alert: Alert) -> bool {

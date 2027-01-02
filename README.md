@@ -26,7 +26,8 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Start page:** with no note open, today's note, a new note, your captures and the notes you had open last are one click away
 - **Side panel:** the outline, your tasks, the AI context and earlier versions share one panel on the right
 - **Panes your size:** drag the edge between any two panes to resize them, and double-click it to go back
-- **Tables:** add, delete and align columns and rows in Rich, from the button beside the row or the keyboard
+- **Format menu:** everything Rich can do is in one place, behind the Aa button, Cmd+/ and the Format menu of the menu bar: headings, lists, alerts, links, pictures, tables, code, equations, diagrams, footnotes, and moving or copying a block. On a phone it is a bar under the note
+- **Tables:** add one from the Format menu, or type `| a | b |` and press Enter. Add, delete and align columns and rows in Rich, from the button beside the row or the keyboard
 - **Drawn as you write:** equations, diagrams, pictures and links to notes show in Rich as they will look. Put the cursor in one to see and edit its markdown
 - **Pictures:** paste or drop one on a note. It is saved next to the note, and linked to
 - **Links between notes:** type `[[` for a list of notes to link to, click a link to open the note, and see which notes link to the open one
@@ -107,9 +108,13 @@ In Rich:
 
 | Keys | Action |
 |------|--------|
+| Cmd+/ | Format menu, with everything there is |
 | Cmd+B / I / E | Bold / italic / code |
+| Cmd+L | Add, change or remove a link |
 | Cmd+Option+1 to 6 | Heading |
 | Cmd+Shift+7 / 8 / 9 | Numbered / bulleted / task list |
+| Option+Up / Down | Move the block, list item or table row |
+| Option+Shift+Down | Duplicate it |
 | Cmd+Option+arrows | Add a table row or column on that side |
 | Cmd+Shift+Delete / Cmd+Option+Delete | Delete the table row / column |
 
@@ -230,6 +235,7 @@ crates/
         history_view.rs Earlier copies of the note
         note_panel/     The panel on the right with its tabs, the outline, notes that link here, and word count
         context_tray.rs The AI context, and the buttons that add to it
+        format_menu.rs  Everything Rich can do, the bar on a phone, and asking for a link
         copy_code.rs    Copy button on code blocks
         toolbar.rs      Title bar + toolbar (view modes, the note's menu)
         titlebar.rs     Reusable title bar for secondary windows

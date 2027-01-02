@@ -9,6 +9,7 @@ mod context_tray;
 mod daily;
 mod export;
 mod folders;
+mod format;
 mod history;
 mod inbox;
 mod note_files;

@@ -9,6 +9,7 @@ pub mod export_menu;
 pub mod folder_menu;
 pub mod find_bar;
 pub mod focus;
+pub mod format_menu;
 pub mod history_view;
 pub mod icon;
 pub mod inbox_picker;

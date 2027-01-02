@@ -8,6 +8,7 @@ use crate::components::context_menu::ContextMenuView;
 use crate::components::copy_code::CopyCode;
 use crate::components::find_bar::FindBar;
 use crate::components::focus::FocusShades;
+use crate::components::format_menu::{FormatAsk, FormatBar};
 use crate::components::editor::{SourceEditor, SplitPane, WysiwygEditor};
 use crate::components::history_view::HistoryView;
 use crate::components::inbox_view::InboxView;
@@ -117,6 +118,7 @@ fn MainView() -> impl IntoView {
     recent::init(&state);
     tab_bar::init_menu();
     crate::export::init_menu(&state);
+    crate::format::init_menu(&state);
     note_panel::restore_side(&state);
     state.only_due.set(crate::tasks::was_only_due());
     crate::context_tray::init(&state);
@@ -231,6 +233,7 @@ fn MainView() -> impl IntoView {
                     {(!is_phone).then(|| view! { <MatchBar /> })}
                     <ReviewBar />
                 </div>
+                {is_phone.then(|| view! { <FormatBar /> })}
                 </div>
                 <NotePanel tabs=!is_phone />
                 </div>
@@ -263,6 +266,7 @@ fn MainView() -> impl IntoView {
                 <SearchPalette />
             </Show>
             <CopyCode />
+            <FormatAsk />
             <Show when=move || state.picking_template.get()>
                 <TemplatePicker />
             </Show>
