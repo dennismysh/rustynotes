@@ -9,7 +9,7 @@ use crate::changes::Known;
 use crate::components::context_menu::ContextMenu;
 use crate::components::navigation::{notes_at, panel};
 use crate::components::note_panel::{self, Side};
-use crate::{history, inbox, phone, share};
+use crate::{history, inbox, phone, share, workspaces};
 use crate::review::Session;
 use crate::shortcuts::Press;
 use crate::tabs::Tabs;
@@ -83,6 +83,8 @@ pub struct OnScreen {
 // Every field is a signal handle, so copies refer to the same state.
 #[derive(Clone, Copy)]
 pub struct AppState {
+    /// Change them with `workspaces`.
+    pub workspaces: workspaces::State,
     /// Change them with `folders`.
     pub folders: RwSignal<Vec<OpenFolder>>,
     /// The notes in each folder that is shown.
@@ -184,6 +186,7 @@ pub struct AppState {
 impl AppState {
     pub fn new() -> Self {
         Self {
+            workspaces: workspaces::State::new(),
             folders: RwSignal::new(Vec::new()),
             folder_lists: RwSignal::new(Vec::new()),
             folder_menu: RwSignal::new(false),

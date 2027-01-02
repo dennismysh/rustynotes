@@ -3,7 +3,7 @@ pub use rustynotes_common::{AppConfig, RenderingToggles, ThemeConfig, ThemeOverr
 use std::fs;
 use std::path::PathBuf;
 
-fn config_dir() -> PathBuf {
+pub fn config_dir() -> PathBuf {
     crate::paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("~/.config"))
         .join("rustynotes")

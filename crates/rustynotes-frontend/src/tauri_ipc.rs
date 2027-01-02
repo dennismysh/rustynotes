@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use rustynotes_common::clip::{Clip, Grabbed, Picture, Shared};
 use rustynotes_common::inbox::{Capture, Filed, Inbox, Target, Unfiled};
 use rustynotes_common::template::{DailyInfo, Templates};
+use rustynotes_common::workspaces::Workspaces;
 use rustynotes_common::{DeletedNote, Renamed};
 use rustynotes_common::{
     Access,
@@ -358,6 +359,7 @@ pub async fn set_folders(folders: &[OpenFolder], opened: Option<&str>) -> Result
 /// What the backend left for the page before it started.
 pub struct StartInfo {
     pub config: AppConfig,
+    pub workspaces: Workspaces,
     /// The notes that were in the last folders when they were last read.
     pub lists: Vec<FolderNotes>,
     /// The note that was open last, if it is still in one of them.
@@ -368,9 +370,10 @@ pub fn start_info() -> Option<StartInfo> {
     let start = reflect_get(&web_sys::window()?.into(), "__RUSTYNOTES_START__").ok()?;
     let text = |key| reflect_get(&start, key).ok()?.as_string();
     let config = serde_json::from_str(&text("config")?).ok()?;
+    let workspaces = Workspaces::read(&text("workspaces").unwrap_or_default());
     let lists = text("lists").and_then(|lists| serde_json::from_str(&lists).ok()).unwrap_or_default();
     let note = text("note").and_then(|note| serde_json::from_str(&note).ok());
-    Some(StartInfo { config, lists, note })
+    Some(StartInfo { config, workspaces, lists, note })
 }
 
 /// Have the main window open with this note next time.
@@ -383,6 +386,24 @@ pub async fn remember_note(path: &str, tabs: &[String], stacks: &[TabStack]) -> 
     }
     tauri_invoke("remember_note", &Args { path, tabs, stacks }).await?;
     Ok(())
+}
+
+pub async fn save_workspaces(workspaces: &Workspaces) -> Result<(), String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        workspaces: &'a Workspaces,
+    }
+    tauri_invoke("save_workspaces", &Args { workspaces }).await.map(|_| ())
+}
+
+/// Which of these notes are still there.
+pub async fn notes_there(paths: &[String]) -> Result<Vec<String>, String> {
+    #[derive(Serialize)]
+    struct Args<'a> {
+        paths: &'a [String],
+    }
+    let there = tauri_invoke("notes_there", &Args { paths }).await?;
+    serde_wasm_bindgen::from_value(there).map_err(|e| format!("notes_there deser: {e}"))
 }
 
 pub async fn get_config() -> Result<AppConfig, String> {

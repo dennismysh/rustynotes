@@ -124,6 +124,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
                 .build(app)?,
         )
         .item(&MenuItemBuilder::with_id("file.add-folder", "Add Folder…").build(app)?)
+        .item(&MenuItemBuilder::with_id("file.new-workspace", "New Workspace…").build(app)?)
         .separator()
         // Without its keys, which work in every app.
         .item(&MenuItemBuilder::with_id("file.capture", "Quick Capture").build(app)?)
@@ -319,7 +320,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
     }
 
     // The app may still be there for quick capture only.
-    if matches!(id, "file.new" | "file.new-tab" | "file.daily" | "file.template" | "file.open-folder" | "file.add-folder") && !crate::has_windows(app) {
+    if matches!(id, "file.new" | "file.new-tab" | "file.daily" | "file.template" | "file.open-folder" | "file.add-folder" | "file.new-workspace") && !crate::has_windows(app) {
         crate::show_main_if_none(app);
         return;
     }
@@ -343,6 +344,9 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "file.add-folder" => {
             let _ = app.emit("menu:add-folder", ());
+        }
+        "file.new-workspace" => {
+            let _ = app.emit("menu:new-workspace", ());
         }
         "file.new-tab" => {
             emit_to_focused(app, "menu:new-tab");

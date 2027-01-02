@@ -29,8 +29,9 @@ use crate::components::titlebar::TitleBar;
 use crate::components::template_picker::TemplatePicker;
 use crate::components::toolbar::Toolbar;
 use crate::components::unsaved_prompt::UnsavedPrompt;
+use crate::components::workspace_dialog::WorkspaceDialog;
 use crate::phone::{self, Screen};
-use crate::{folders, recent, save};
+use crate::{folders, recent, save, workspaces};
 use crate::state::{provide_app_state, use_app_state, AppState};
 use crate::tauri_ipc;
 
@@ -128,6 +129,7 @@ fn MainView() -> impl IntoView {
         crate::theme::apply_config(&start.config);
         sync_modes_from_config(&state, &start.config);
         state.app_config.set(Some(start.config.clone()));
+        workspaces::init(&state, start.workspaces.clone());
         save::show_remembered(&state, start);
     }
     save::init_remember_note(&state);
@@ -265,6 +267,7 @@ fn MainView() -> impl IntoView {
                 <TemplatePicker />
             </Show>
             <ContextMenuView />
+            <WorkspaceDialog />
             <UnsavedPrompt />
             <Notice />
         </div>

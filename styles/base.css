@@ -2002,6 +2002,22 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
     opacity: 0.9;
 }
 
+.workspace-dialog { width: 360px; max-width: 100%; }
+.workspace-dialog h2 { margin-bottom: 12px; color: var(--text-primary); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.workspace-dialog p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.workspace-dialog input {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.workspace-dialog input:focus { outline: none; border-color: var(--accent); }
+
 /* ── Single-file view ───────────────────────────────────────────────────── */
 
 .single-file-shell {
@@ -2111,6 +2127,8 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
 .context-menu .overflow-item { overflow: hidden; text-overflow: ellipsis; }
 .context-menu .overflow-item:focus { background: var(--surface-hover); outline: none; }
 .folder-menu { right: auto; left: 0; min-width: 240px; max-width: 360px; }
+.folder-menu .overflow-item { min-width: 0; }
+.overflow-label { padding: 6px 10px 4px; overflow: hidden; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .folder-row { display: flex; align-items: center; border-radius: 4px; }
 .folder-row:hover { background: var(--surface-hover); }
 .overflow-menu .folder-item { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; }

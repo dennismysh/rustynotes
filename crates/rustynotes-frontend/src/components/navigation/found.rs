@@ -33,7 +33,7 @@ pub enum Found {
     Note(Place),
     Line(Place),
     /// Something the app can do. See `commands`.
-    Command(usize),
+    Command(commands::Pick),
 }
 
 /// Where `query` is in `text`: the words next to each other, or else each word.
@@ -150,7 +150,7 @@ pub fn command_rows(state: &AppState, query: Signal<String>) -> Memo<Vec<Row>> {
         let label = |text: String, key: &str| row(text, key.into(), 0, String::new(), Found::Label);
         let mut rows = vec![label("Commands".into(), "#commands")];
         rows.extend(found.into_iter().map(|c| {
-            row(c.name.into(), format!("#command-{}", c.index), 0, c.keys.into(), Found::Command(c.index))
+            row(c.name, format!("#command-{:?}", c.pick), 0, c.keys.into(), Found::Command(c.pick))
         }));
         if more > 0 {
             rows.push(label(format!("{more} more. Type {} first to see only commands", commands::ONLY), "#more-commands"));
@@ -378,7 +378,7 @@ pub fn open_row(state: &AppState, row: Row) {
             });
             save::open_at(state, place);
         }
-        Some(Found::Command(index)) => commands::run(state, index),
+        Some(Found::Command(pick)) => commands::run(state, pick),
         Some(Found::Label) => {}
     }
 }

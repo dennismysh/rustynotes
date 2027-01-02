@@ -97,7 +97,7 @@ fn read_note(folders: &[OpenFolder], last: LastNote) -> Option<StartNote> {
     Some(StartNote { path, content, tabs, stacks, before: None })
 }
 
-/// A script that gives the page the config, the remembered lists and the last
+/// A script that gives the page the config, the workspaces, the remembered lists and the last
 /// note before it starts, so that it doesn't have to ask and wait for them. The page checks
 /// that the lists are for the right folders.
 pub fn start_script(config: &AppConfig) -> String {
@@ -111,18 +111,19 @@ pub fn start_script(config: &AppConfig) -> String {
             (note.content, note.before) = (opened.content, opened.before);
         }
     }
-    script(config, lists.as_deref(), note.as_ref())
+    script(config, crate::workspaces::saved().as_deref(), lists.as_deref(), note.as_ref())
 }
 
 /// All are JSON inside a string: the page parses that faster than objects, and
 /// neither a damaged file nor what a note says can be anything but text.
-fn script(config: &AppConfig, lists: Option<&str>, note: Option<&StartNote>) -> String {
+fn script(config: &AppConfig, workspaces: Option<&str>, lists: Option<&str>, note: Option<&StartNote>) -> String {
     let string = |text: &str| serde_json::Value::from(text).to_string();
     let config = serde_json::to_string(config).unwrap_or_default();
     let note = note.and_then(|note| serde_json::to_string(note).ok()).unwrap_or_default();
     format!(
-        "window.__RUSTYNOTES_START__ = {{ config: {}, lists: {}, note: {} }};",
+        "window.__RUSTYNOTES_START__ = {{ config: {}, workspaces: {}, lists: {}, note: {} }};",
         string(&config),
+        string(workspaces.unwrap_or_default()),
         string(lists.unwrap_or_default()),
         string(&note),
     )
@@ -153,7 +154,7 @@ mod tests {
 
     #[test]
     fn a_damaged_list_stays_text() {
-        let script = script(&AppConfig::default(), Some("\"}; alert(1)\n"), None);
+        let script = script(&AppConfig::default(), None, Some("\"}; alert(1)\n"), None);
         assert!(script.ends_with(r#"lists: "\"}; alert(1)\n", note: "" };"#), "{script}");
     }
 

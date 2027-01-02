@@ -8,7 +8,7 @@ use web_sys::KeyboardEvent;
 
 use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
-use crate::{context_tray, daily, folders, history, inbox, phone, review, tasks};
+use crate::{context_tray, daily, folders, history, inbox, phone, review, tasks, workspaces};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
 use crate::export::{count, notice};
 use crate::tabs::{folder_name, Draft, Tab, Tabs};
@@ -202,7 +202,7 @@ fn init_dirty_reporting(state: &AppState) {
     });
 
     Effect::new(move |previous: Option<bool>| {
-        let dirty = state.is_dirty.get() || state.tabs.with(|tabs| tabs.with_draft().is_some());
+        let dirty = state.is_dirty.get() || state.tabs.with(|tabs| tabs.with_draft().is_some()) || state.workspaces.with_draft().is_some();
         if previous != Some(dirty) {
             leptos::task::spawn_local(async move {
                 if let Err(e) = tauri_ipc::set_window_dirty(dirty).await {
@@ -269,6 +269,14 @@ fn init_keyboard_shortcuts(state: &AppState) {
             ke.prevent_default();
             step_tab(&state, !ke.shift_key());
             return;
+        }
+        if ke.ctrl_key() && ke.meta_key() && !ke.shift_key() && !ke.alt_key() {
+            let place = ke.code().strip_prefix("Digit").and_then(|digit| digit.parse::<usize>().ok()?.checked_sub(1));
+            if let Some(place) = place {
+                ke.prevent_default();
+                workspaces::switch_to_place(&state, place);
+                return;
+            }
         }
         let modifier = if mac { ke.meta_key() } else { ke.ctrl_key() };
         if !modifier {
@@ -489,7 +497,7 @@ pub fn guard(state: &AppState, action: PendingAction) {
 }
 
 /// Whether the open note is one that is saved without asking.
-fn saves_itself(state: &AppState) -> bool {
+pub fn saves_itself(state: &AppState) -> bool {
     let auto_save = state.app_config.get_untracked().is_some_and(|c| c.save_mode != SaveMode::Manual);
     auto_save && state.active_file_path.get_untracked().is_some() && !state.disk_conflict.get_untracked()
 }
@@ -566,6 +574,33 @@ fn leave_then(state: &AppState, then: impl FnOnce(&AppState) + 'static) {
     });
 }
 
+/// Wait for a save that is going on, and save a note that saves itself. Says
+/// whether the note can be left now.
+pub async fn settle(state: &AppState) -> bool {
+    if state.is_dirty.get_untracked() && saves_itself(state) {
+        perform_save(state).await;
+    }
+    while state.save_in_flight.get_untracked() {
+        gloo_timers::future::TimeoutFuture::new(20).await;
+    }
+    !state.show_conflict_prompt.get_untracked()
+}
+
+/// Show the current tab of tabs that were just put in `state`. `note` is what
+/// it has if it has no unsaved edits.
+pub fn show_current(state: &AppState, note: Option<(String, OpenedNote)>) {
+    let current = state.tabs.with_untracked(Tabs::current);
+    let path = state.tabs.with_untracked(|tabs| tabs.get(current)?.path.clone());
+    // Takes the edits.
+    let draft = state.tabs.try_update(|tabs| tabs.go(current)).flatten();
+    match (draft, note) {
+        (Some(draft), _) => show_draft(state, path, draft),
+        (None, Some((path, OpenedNote { content, before }))) => show_document(state, path, content, before),
+        (None, None) => show_empty(state),
+    }
+    scroll_back(state);
+}
+
 /// What can be scrolled, one for each half of Split.
 const SCROLLERS: [&str; 3] = [".rn-scroller", ".wysiwyg-editor", ".preview-container"];
 
@@ -576,7 +611,7 @@ fn in_note_area(selector: &str) -> Option<web_sys::Element> {
 }
 
 /// Keep the open note's unsaved edits, and how far down it was, in its tab.
-fn put_away(state: &AppState) {
+pub fn put_away(state: &AppState) {
     let draft = state.is_dirty.get_untracked().then(|| Draft {
         content: state.active_file_content.get_untracked(),
         disk_content: state.disk_content.get_untracked(),
@@ -810,6 +845,20 @@ pub fn run_action(state: &AppState, action: PendingAction) {
                 guard(state, action);
                 return;
             }
+            // And about the ones in other workspaces.
+            if let Some(other) = state.workspaces.with_draft() {
+                // Those of this note were given up.
+                state.is_dirty.set(false);
+                let state = *state;
+                leptos::task::spawn_local(async move {
+                    if workspaces::go(&state, other).await {
+                        guard(&state, action);
+                    } else {
+                        cancel_exit();
+                    }
+                });
+                return;
+            }
             leptos::task::spawn_local(async move {
                 // The backend refuses to close a window it believes is dirty.
                 if let Err(e) = tauri_ipc::set_window_dirty(false).await {
@@ -1002,18 +1051,24 @@ pub fn show_remembered(state: &AppState, start: StartInfo) {
 pub fn init_remember_note(state: &AppState) {
     let state = *state;
     let open = Memo::new(move |_| {
-        (state.active_file_path.get(), state.tabs.with(|tabs| (tabs.paths(), tabs.saved_stacks())))
+        let tabs = state.tabs.with(|tabs| (tabs.paths(), tabs.saved_stacks()));
+        (state.workspaces.current(), state.active_file_path.get(), tabs)
     });
-    Effect::new(move |last: Option<Option<String>>| {
-        let (path, (tabs, stacks)) = open.get();
+    // The workspace and its last note.
+    Effect::new(move |last: Option<(u32, Option<String>)>| {
+        let (workspace, path, (tabs, stacks)) = open.get();
+        // Before the first note opens, the last one may still be wanted.
+        let is_start = last.is_none();
         // With no note open, the last one is, but not the tabs that were closed.
-        let path = path.or(last.flatten())?;
-        let note = path.clone();
-        leptos::task::spawn_local(async move {
-            if let Err(e) = tauri_ipc::remember_note(&path, &tabs, &stacks).await {
-                web_sys::console::error_1(&e.into());
-            }
-        });
-        Some(note)
+        let note = path.or(last.filter(|last| last.0 == workspace).and_then(|last| last.1));
+        if note.is_some() || !is_start {
+            let note = note.clone().unwrap_or_default();
+            leptos::task::spawn_local(async move {
+                if let Err(e) = tauri_ipc::remember_note(&note, &tabs, &stacks).await {
+                    web_sys::console::error_1(&e.into());
+                }
+            });
+        }
+        (workspace, note)
     });
 }
