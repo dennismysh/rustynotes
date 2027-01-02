@@ -34,6 +34,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Focus mode:** only the note on screen, dimmed but for the paragraph you are in
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
 - **Tabs:** Cmd+click or right-click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
+- **Workspaces:** keep a set of folders and tabs for each thing you work on, and switch with Ctrl+Cmd+1 to 9, from Cmd+K, or from the menu below the file list. Each comes back as you left it, unsaved edits included. Start one with New Workspace in that menu
 - **Tab stacks:** Cmd+click or right-click a folder to open all its notes as a stack, or drop a tab on another to stack them. Click a stack's name to fold it, double-click to rename it
 - **Search:** Cmd+K opens a search box over the window. It finds notes by name and by what they say, and opens them at the match
 - **Commands:** Cmd+K also runs any action by its name, such as "export word" or "dark". Type `>` first to see only the commands
@@ -55,7 +56,7 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Safe to open:** scripts in a note never run
 - **Picks up where you left off:** window size, position, folders and tabs
 
-Settings are kept in `~/Library/Application Support/rustynotes/config.json`, and earlier copies of notes as text files in the `history` folder next to it. Copies thin out as they get older: one a minute for the last hour, then one every ten minutes for a day, one an hour for a week, one a day for a year, and one a week after that.
+Settings are kept in `~/Library/Application Support/rustynotes/config.json`, with the workspaces in `workspaces.json` and earlier copies of notes as text files in the `history` folder next to it. Copies thin out as they get older: one a minute for the last hour, then one every ten minutes for a day, one an hour for a week, one a day for a year, and one a week after that.
 
 ## Keyboard shortcuts
 
@@ -90,6 +91,7 @@ These are the main ones. The app lists them all under **Help > Keyboard Shortcut
 | Ctrl+Cmd+F | Full screen |
 | Cmd+T / Cmd+W | New tab / close tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
+| Ctrl+Cmd+1 to 9 | Switch to another workspace |
 
 In Source:
 
@@ -190,6 +192,7 @@ src-tauri/              Tauri backend (Rust)
     login.rs            Opening the app at login
     config.rs           Config load/save
     watcher.rs          File system watcher
+    workspaces.rs       The workspaces on disk
     updater.rs          Updates from GitHub Releases
     menu.rs             Menu bar
     commands/           Tauri IPC command handlers
@@ -203,6 +206,7 @@ crates/
       tabs.rs           Which notes have a tab, their stacks, and their unsaved edits
       save.rs           Save logic, file loading
       folders.rs        The open folders and the list of their notes
+      workspaces.rs     Switching between sets of folders and tabs
       recent.rs         The notes that were open last
       changes.rs        Comparing and merging notes, accepting and rejecting changes
       review.rs         Reviewing what another app changed in the open note

@@ -56,8 +56,8 @@ pub async fn load(state: &AppState) {
     state.tree_loaded.set(true);
 }
 
-/// Show the lists of notes as they were when the app was last used, until
-/// `start` has read them.
+/// Show the lists of notes as they were when the app or the workspace was last
+/// used, until `start` or `keep` has read them.
 pub fn show_remembered(state: &AppState, open: Vec<OpenFolder>, lists: Vec<FolderNotes>) {
     let has = |folder: &OpenFolder| folder.hidden || lists.iter().any(|list| list.folder == folder.path);
     state.tree_loaded.set(open.iter().all(has));
@@ -107,6 +107,14 @@ async fn watch_and_load(state: &AppState) {
         save::reload_if_changed(state, &[note]);
     }
     load(state).await;
+}
+
+/// Keep the folders that are shown, after going to another workspace.
+pub async fn keep(state: &AppState) {
+    if let Err(e) = tauri_ipc::set_folders(&state.folders.get_untracked(), None).await {
+        web_sys::console::error_1(&format!("set_folders failed: {e}").into());
+    }
+    watch_and_load(state).await;
 }
 
 /// Show these folders from now on. `opened` is the one that was asked for.
@@ -176,7 +184,7 @@ pub fn toggle_hidden(state: &AppState, path: &str) {
     spawn_local(async move { change(&state, open, None).await });
 }
 
-async fn pick(several: bool) -> Vec<String> {
+pub async fn pick(several: bool) -> Vec<String> {
     tauri_ipc::open_folder_dialog(several).await.unwrap_or_else(|e| {
         web_sys::console::error_1(&format!("open_folder_dialog failed: {e}").into());
         Vec::new()

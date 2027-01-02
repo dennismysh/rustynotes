@@ -13,7 +13,8 @@ use crate::components::{find_bar, focus, note_panel, tab_bar};
 use crate::export::{self, notice, Action};
 use crate::shortcuts::Press;
 use crate::state::{AppState, PendingAction};
-use crate::{context_tray, daily, folders, history, inbox, review, save, tasks, tauri_ipc};
+use crate::workspaces::Ask;
+use crate::{context_tray, daily, folders, history, inbox, review, save, tasks, tauri_ipc, workspaces};
 
 /// Typed first, it leaves only the commands in the list.
 pub const ONLY: char = '>';
@@ -45,6 +46,7 @@ enum When {
     /// There are stacks.
     Stacks,
     SeveralFolders,
+    SeveralWorkspaces,
 }
 
 #[derive(Clone, Copy)]
@@ -115,6 +117,13 @@ const COMMANDS: &[Command] = {
             state.focus_mode.set(false);
             panel::set_hidden(state, false);
             state.folder_menu.set(true);
+        })),
+        c("New Workspace…", "create add set of folders tabs", "", Always, Run(|state| workspaces::ask(state, Ask::New))),
+        c("Rename Workspace…", "name", "", SeveralWorkspaces, Run(|state| {
+            workspaces::ask(state, Ask::Rename(untrack(|| state.workspaces.current())));
+        })),
+        c("Remove Workspace…", "delete close", "", SeveralWorkspaces, Run(|state| {
+            workspaces::ask(state, Ask::Remove(untrack(|| state.workspaces.current())));
         })),
         c("Save", "", "⌘S", Note, Run(|state| {
             let state = *state;
@@ -268,6 +277,7 @@ fn now(state: &AppState) -> impl Fn(When) -> bool {
     let (has_tabs, is_stacked, has_stacks) =
         state.tabs.with(|tabs| (tabs.list.len() > 1, tabs.current_stack().is_some(), !tabs.stacks.is_empty()));
     let several = state.has_several_folders();
+    let several_workspaces = state.workspaces.are_several();
     let in_table = state.editor.get_value().is_some_and(|editor| (editor.in_table)());
     let has_file = path.is_some();
     move |when| match when {
@@ -285,6 +295,7 @@ fn now(state: &AppState) -> impl Fn(When) -> bool {
         When::Stacked => is_stacked,
         When::Stacks => has_stacks,
         When::SeveralFolders => several,
+        When::SeveralWorkspaces => several_workspaces,
     }
 }
 
@@ -296,8 +307,8 @@ pub fn only(query: &str) -> Option<&str> {
 
 /// How well a command fits what was typed, lower being better, or `None` if it
 /// doesn't. Each word must start one of the command's.
-fn rank(command: &Command, typed: &str) -> Option<u8> {
-    let name = command.name.to_lowercase();
+fn rank(name: &str, also: &str, typed: &str) -> Option<u8> {
+    let name = name.to_lowercase();
     let starts = |text: &str, word: &str| text.split(|c: char| !c.is_alphanumeric() && c != '\'').any(|own| own.starts_with(word));
     let mut in_name = true;
     for word in typed.split_whitespace() {
@@ -305,31 +316,44 @@ fn rank(command: &Command, typed: &str) -> Option<u8> {
         let word = word.trim_end_matches([':', '\u{2026}', '.']);
         let found = starts(&name, word);
         in_name &= found;
-        if !found && !starts(command.also, word) {
+        if !found && !starts(also, word) {
             return None;
         }
     }
     Some(if name.starts_with(typed.trim()) { 0 } else if in_name { 1 } else { 2 })
 }
 
+/// What a row in the list does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Pick {
+    /// The command at this place in `COMMANDS`.
+    Command(usize),
+    /// Goes to the workspace with this id.
+    Workspace(u32),
+}
+
 /// A command in the list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Listed {
-    /// Its place in `COMMANDS`.
-    pub index: usize,
-    pub name: &'static str,
+    pub pick: Pick,
+    pub name: String,
     pub keys: &'static str,
 }
 
-/// The commands that match, the best first.
-fn matching(typed: &str, can: impl Fn(When) -> bool) -> Vec<Listed> {
+/// The commands that match, the best first. `others` are the workspaces that can
+/// be switched to.
+fn matching(typed: &str, others: &[(u32, String)], can: impl Fn(When) -> bool) -> Vec<Listed> {
     let typed = typed.to_lowercase();
-    let mut found: Vec<(u8, Listed)> = COMMANDS
+    let switches = others.iter().filter_map(|(id, label)| {
+        let name = format!("Switch to {label}");
+        Some((rank(&name, "workspace go open", &typed)?, Listed { pick: Pick::Workspace(*id), name, keys: "" }))
+    });
+    let commands = COMMANDS
         .iter()
         .enumerate()
         .filter(|(_, command)| can(command.when))
-        .filter_map(|(index, command)| Some((rank(command, &typed)?, Listed { index, name: command.name, keys: command.keys })))
-        .collect();
+        .filter_map(|(index, command)| Some((rank(command.name, command.also, &typed)?, Listed { pick: Pick::Command(index), name: command.name.into(), keys: command.keys })));
+    let mut found: Vec<(u8, Listed)> = switches.chain(commands).collect();
     found.sort_by_key(|(rank, _)| *rank);
     found.into_iter().map(|(_, listed)| listed).collect()
 }
@@ -341,26 +365,31 @@ pub fn search(state: &AppState, query: &str) -> (Vec<Listed>, usize) {
     if crate::phone::is_phone() {
         return (Vec::new(), 0);
     }
+    let mut others = workspaces::labels(state);
+    others.retain(|(id, _)| *id != state.workspaces.current());
     if let Some(typed) = only(query) {
-        return (matching(typed, now(state)), 0);
+        return (matching(typed, &others, now(state)), 0);
     }
     // One letter starts too many words.
     if query.trim().chars().count() < 2 {
         return (Vec::new(), 0);
     }
-    let mut found = matching(query, now(state));
+    let mut found = matching(query, &others, now(state));
     let more = found.len().saturating_sub(MOST_AMONG_NOTES);
     found.truncate(MOST_AMONG_NOTES);
     (found, more)
 }
 
 /// Close the search box, go back to the note and do it.
-pub fn run(state: &AppState, index: usize) {
-    let Some(command) = COMMANDS.get(index) else { return };
+pub fn run(state: &AppState, pick: Pick) {
     state.show_search.set(false);
     if let Some(editor) = state.editor.get_value() {
         (editor.focus)();
     }
+    let command = match pick {
+        Pick::Command(index) => &COMMANDS[index],
+        Pick::Workspace(id) => return workspaces::switch(state, id),
+    };
     match command.run {
         Do::Run(run) => run(state),
         Do::Press => press_in_editor(state, command.keys),
@@ -374,7 +403,25 @@ mod tests {
     use crate::shortcuts::GROUPS;
 
     fn found(typed: &str) -> Vec<&'static str> {
-        matching(typed, |_| true).into_iter().map(|listed| listed.name).collect()
+        names(matching(typed, &[], |_| true))
+    }
+
+    fn names(found: Vec<Listed>) -> Vec<&'static str> {
+        let name = |listed: Listed| match listed.pick {
+            Pick::Command(index) => COMMANDS[index].name,
+            Pick::Workspace(_) => "a workspace",
+        };
+        found.into_iter().map(name).collect()
+    }
+
+    #[test]
+    fn workspaces_are_found_by_name() {
+        let others = [(3, "Book".to_owned()), (4, "Work".to_owned())];
+        let found = |typed| matching(typed, &others, |_| true);
+        let first = |typed| (found(typed)[0].pick, found(typed)[0].name.clone());
+        assert_eq!(first("book"), (Pick::Workspace(3), "Switch to Book".into()));
+        assert_eq!(first("switch to w").0, Pick::Workspace(4));
+        assert_eq!(names(found("new work")), ["New Workspace…"]);
     }
 
     #[test]
@@ -400,8 +447,7 @@ mod tests {
 
     #[test]
     fn leaves_out_what_can_do_nothing() {
-        let names: Vec<_> = matching("heading", |when| when != When::Rich).into_iter().map(|listed| listed.name).collect();
-        assert_eq!(names, ["Hide or Show Outline"]);
+        assert_eq!(names(matching("heading", &[], |when| when != When::Rich)), ["Hide or Show Outline"]);
     }
 
     #[test]
@@ -438,6 +484,7 @@ mod tests {
         let without = [
             "Hide RustyNotes", "Hide other apps", // The system's own.
             "Open a file in a new tab", "Open all notes of a folder in a stack", "Search notes, or run a command by its name", // The list itself.
+            "Switch to another workspace, by its place in the list", // Each is in the list by its name.
             "Next match in your notes", "Previous match in your notes", // They go through the list.
         ];
         for group in GROUPS.iter().filter(|group| ["General", "Editor modes", "Folder window"].contains(&group.title)) {

@@ -8,10 +8,10 @@ use web_sys::{HtmlElement, KeyboardEvent};
 use crate::save;
 use crate::state::{use_app_state, SaveStatus};
 
-/// A modal that takes the keyboard: focus moves to its primary button, Tab
+/// A modal that takes the keyboard: focus moves to its text box or primary button, Tab
 /// stays inside, Escape runs `on_escape`, and closing it gives focus back.
 #[component]
-fn ModalDialog(
+pub fn ModalDialog(
     label: &'static str,
     on_escape: impl Fn() + 'static,
     children: Children,
@@ -27,7 +27,10 @@ fn ModalDialog(
     let previous = StoredValue::new_local(active());
     Effect::new(move |_| {
         let Some(el) = dialog.get() else { return };
-        if let Ok(Some(button)) = el.query_selector(".modal-btn.primary") {
+        if let Ok(Some(button)) = el.query_selector("input, .modal-btn.primary") {
+            if let Some(input) = button.dyn_ref::<web_sys::HtmlInputElement>() {
+                input.select();
+            }
             let _ = button.unchecked_into::<HtmlElement>().focus();
         }
     });
@@ -49,7 +52,7 @@ fn ModalDialog(
             }
             "Tab" => {
                 let Some(el) = dialog.get_untracked() else { return };
-                let Ok(buttons) = el.query_selector_all("button") else { return };
+                let Ok(buttons) = el.query_selector_all("input, button") else { return };
                 let count = buttons.length();
                 if count == 0 {
                     return;

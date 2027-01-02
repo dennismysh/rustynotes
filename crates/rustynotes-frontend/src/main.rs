@@ -24,6 +24,7 @@ mod tabs;
 mod tasks;
 mod tauri_ipc;
 mod theme;
+mod workspaces;
 
 use leptos::prelude::*;
 

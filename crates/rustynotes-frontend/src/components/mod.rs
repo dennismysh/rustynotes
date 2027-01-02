@@ -33,3 +33,4 @@ pub mod template_picker;
 pub mod titlebar;
 pub mod toolbar;
 pub mod unsaved_prompt;
+pub mod workspace_dialog;

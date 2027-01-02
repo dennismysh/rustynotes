@@ -6,6 +6,7 @@ pub mod due;
 pub mod folders;
 pub mod inbox;
 pub mod template;
+pub mod workspaces;
 
 pub use folders::OpenFolder;
 

@@ -3,6 +3,7 @@
 //! stacked: a stack has a name, and its tabs are beside each other. No DOM.
 
 use std::ops::Range;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use rustynotes_common::{EditorMode, TabStack};
 
@@ -69,13 +70,23 @@ pub struct Tabs {
     /// Each has at least two tabs. In no order.
     pub stacks: Vec<Stack>,
     current: u32,
-    last_id: u32,
 }
 
 impl Default for Tabs {
     fn default() -> Self {
         Self::of(vec![None], 0)
     }
+}
+
+/// Ids are for tabs and stacks, and never the same again: a save can end after
+/// another workspace came with tabs of its own.
+fn new_id() -> u32 {
+    static LAST: AtomicU32 = AtomicU32::new(0);
+    LAST.fetch_add(1, Ordering::Relaxed) + 1
+}
+
+fn new_tab(path: Option<String>) -> Tab {
+    Tab { id: new_id(), path, draft: None, scrolled: None, stack: None }
 }
 
 /// What a stack is called that isn't of one folder.
@@ -102,9 +113,8 @@ fn whole(list: &[Tab], at: usize) -> Range<usize> {
 
 impl Tabs {
     fn of(paths: Vec<Option<String>>, at: usize) -> Self {
-        let last_id = paths.len() as u32;
-        let list = paths.into_iter().zip(1..).map(|(path, id)| Tab { id, path, draft: None, scrolled: None, stack: None });
-        Self { list: list.collect(), stacks: Vec::new(), current: at as u32 + 1, last_id }
+        let list: Vec<Tab> = paths.into_iter().map(new_tab).collect();
+        Self { current: list[at].id, list, stacks: Vec::new() }
     }
 
     /// The tabs of last time, with `note` as the current one.
@@ -194,18 +204,9 @@ impl Tabs {
         self.get_mut(id)?.draft.take()
     }
 
-    fn new_id(&mut self) -> u32 {
-        self.last_id += 1;
-        self.last_id
-    }
-
-    fn new_tab(&mut self, path: Option<String>) -> Tab {
-        Tab { id: self.new_id(), path, draft: None, scrolled: None, stack: None }
-    }
-
     /// Add a tab after the current one, or after its stack, and go to it.
     pub fn add(&mut self) {
-        let tab = self.new_tab(None);
+        let tab = new_tab(None);
         let (id, at) = (tab.id, whole(&self.list, self.at()).end);
         self.list.insert(at, tab);
         self.go(id);
@@ -226,6 +227,21 @@ impl Tabs {
         self.tidy();
         ids.retain(|id| self.get(*id).is_some());
         ids
+    }
+
+    /// Take away the tabs whose note isn't in `there`, but for those with unsaved
+    /// edits. If the current one goes, the next one is current.
+    pub fn keep_notes(&mut self, there: &[String]) {
+        let stays = |tab: &Tab| tab.draft.is_some() || tab.path.as_ref().is_none_or(|path| there.contains(path));
+        let at = self.at();
+        let next = self.list[at..].iter().chain(self.list[..at].iter().rev()).find(|tab| stays(tab)).map(|tab| tab.id);
+        let Some(next) = next else {
+            *self = Self::default();
+            return;
+        };
+        self.current = next;
+        self.list.retain(stays);
+        self.tidy();
     }
 
     /// The tab to show when the current one closes: one of its stack if there is
@@ -294,7 +310,7 @@ impl Tabs {
     }
 
     fn new_stack(&mut self, name: String, folder: Option<String>) -> u32 {
-        let id = self.new_id();
+        let id = new_id();
         self.stacks.push(Stack { id, name, folder, folded: false });
         id
     }
@@ -380,7 +396,7 @@ impl Tabs {
                 continue;
             }
             let own = loose.iter().position(|tab| tab.path.as_ref() == Some(path)).map(|at| loose.swap_remove(at));
-            let tab = own.unwrap_or_else(|| self.new_tab(Some(path.clone())));
+            let tab = own.unwrap_or_else(|| new_tab(Some(path.clone())));
             added.push(Tab { stack: Some(stack), ..tab });
         }
         list.splice(at..at, added);
@@ -613,6 +629,27 @@ mod tests {
         assert_eq!(tabs.remove_settled(tabs.in_stack(tabs.stacks[0].id)), [a]);
         assert_eq!(bar(&tabs), " a y");
         assert_eq!(tabs.remove_settled(vec![c, y]), [y]);
+    }
+
+    #[test]
+    fn notes_that_are_gone_lose_their_tab() {
+        let mut tabs = tabs(&["/a", "/b", "/c", "/d"], 1);
+        let [b, c] = ["/b", "/c"].map(|path| id(&tabs, path));
+        tabs.go(c);
+        tabs.put_away(draft("typed"), None);
+        tabs.go(b);
+        tabs.put_away(None, None);
+        tabs.keep_notes(&paths(&["/a"]));
+        assert_eq!((bar(&tabs).as_str(), tabs.current()), (" a c", c), "it has unsaved edits");
+        tabs.go(c);
+        tabs.keep_notes(&[]);
+        assert_eq!((tabs.list.len(), tabs.paths().len()), (1, 0));
+    }
+
+    #[test]
+    fn ids_are_of_one_set_of_tabs() {
+        let (one, other) = (tabs(&["/a"], 0), tabs(&["/a"], 0));
+        assert_ne!(one.current(), other.current());
     }
 
     #[test]

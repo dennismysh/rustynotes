@@ -262,6 +262,25 @@ pub fn WelcomeEmptyState() -> impl IntoView {
                 </button>
             </div>
 
+            // Without folders there is no menu to switch with.
+            {move || state.workspaces.are_several().then(|| {
+                let current = state.workspaces.current();
+                let others = crate::workspaces::labels(&state).into_iter().filter(|(id, _)| *id != current);
+                let button = |(id, label): (u32, String)| view! {
+                    <li>
+                        <button class="recent-folder-item" on:click=move |_| crate::workspaces::switch(&state, id)>
+                            <span class="recent-folder-name">{label}</span>
+                        </button>
+                    </li>
+                };
+                view! {
+                    <div class="recent-folders">
+                        <h2 class="recent-folders-heading">"Other workspaces"</h2>
+                        <ul class="recent-folders-list">{others.map(button).collect_view()}</ul>
+                    </div>
+                }
+            })}
+
             <Show when=move || !recent_folders.get().is_empty() || !recent_files.get().is_empty()>
                 <RecentSection
                     state=state_for_recent.clone()

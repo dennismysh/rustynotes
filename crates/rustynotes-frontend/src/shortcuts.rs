@@ -68,6 +68,7 @@ pub const GROUPS: &[Group] = &[
             s("New tab", &["⌘T"]),
             s("Close tab, or the window with the last one", &["⌘W"]),
             s("Next or previous tab", &["⌃⇥", "⌃⇧⇥"]),
+            s("Switch to another workspace, by its place in the list", &["⌃⌘1 – 9"]),
             s("Open a file in a new tab", &["⌘ click", "⌘↩"]),
             s("Open all notes of a folder in a stack", &["⌘ click", "⌘↩"]),
             s("Hide or show the AI context", &["⌥⌘A"]),

@@ -44,6 +44,7 @@ mod selection;
 mod services;
 mod tasks;
 mod watcher;
+mod workspaces;
 #[cfg(desktop)]
 mod window_frame;
 #[cfg(desktop)]
@@ -163,6 +164,8 @@ pub fn run() {
             commands::fs::read_version,
             commands::fs::list_folders,
             commands::fs::remember_note,
+            workspaces::save_workspaces,
+            workspaces::notes_there,
             commands::fs::find_linked_note,
             commands::fs::notes_linking_to,
             commands::fs::search_notes,
