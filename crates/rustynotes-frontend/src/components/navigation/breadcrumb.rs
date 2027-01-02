@@ -98,6 +98,12 @@ pub fn Breadcrumb() -> impl IntoView {
         }
     };
 
+    // The menu of a row can open a note too.
+    Effect::new(move |_| {
+        state.active_file_path.track();
+        menu.set(None);
+    });
+
     // The search box opens over the menu.
     Effect::new(move |_| {
         if state.show_search.get() {
@@ -116,7 +122,10 @@ pub fn Breadcrumb() -> impl IntoView {
         }
     };
     let activate = move |row: Row| {
-        if row.is_dir {
+        if row.is_dir && save::asks_for_new_tab() {
+            close();
+            save::open_folder(&state, row.path);
+        } else if row.is_dir {
             let left = menu.with_untracked(|m| m.as_ref().map_or(0, |m| m.left));
             show_folder(row.path, left, None);
         } else {
@@ -129,7 +138,8 @@ pub fn Breadcrumb() -> impl IntoView {
     };
 
     let on_key = move |ev: KeyboardEvent| {
-        if ev.is_composing() || ev.meta_key() || ev.ctrl_key() {
+        // With Cmd, Return opens a new tab.
+        if ev.is_composing() || (ev.meta_key() || ev.ctrl_key()) && ev.key() != "Enter" {
             return;
         }
         if ev.alt_key() {

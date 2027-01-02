@@ -395,6 +395,39 @@ body, #root, main {
   border-radius: 50%;
   background: var(--accent);
 }
+/* A stack: its name, and then its tabs on the same ground. */
+.tab-stack { display: flex; flex-shrink: 0; align-items: center; border-right: 1px solid var(--border); color: var(--text-secondary); }
+.tab-stack:not(.folded) { background: var(--bg-tertiary); }
+.tab-stack:hover { color: var(--text-primary); }
+.tab-stack.current { background: var(--bg-primary); color: var(--text-primary); box-shadow: inset 0 -2px var(--accent); }
+.tab-bar .stack-name { display: flex; align-items: center; gap: 6px; height: 100%; max-width: 200px; padding: 0 var(--space-sm); font-weight: 600; }
+.stack-name .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stack-name .icon { width: 12px; height: 12px; flex: none; transition: transform 0.15s; }
+.tab-stack:not(.folded) .stack-name .icon { transform: rotate(90deg); }
+.stack-count { color: var(--text-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.tab-stack.dirty .stack-count::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: currentColor; }
+.stack-input {
+  width: 130px;
+  height: 22px;
+  margin: 0 var(--space-xs);
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  outline: none;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 12px var(--font-body);
+}
+.tab.stacked { width: 150px; }
+.tab.stacked:not(.current):not(:hover) { background: var(--bg-tertiary); }
+/* Where what is dragged will go. */
+.tab.dragged, .tab-stack.dragged { opacity: 0.5; }
+.tab-bar.dragging, .tab-bar.dragging button { cursor: grabbing; }
+.tab-bar .drop-before { box-shadow: inset 2px 0 var(--accent); }
+.tab-bar .drop-after { box-shadow: inset -2px 0 var(--accent); }
+.tab-bar .drop-in { box-shadow: inset 0 0 0 2px var(--accent); }
+.tab-bar.drop-end .tab-new { box-shadow: inset 2px 0 var(--accent); }
+
 .tab-bar .tab-new { width: 32px; color: var(--text-secondary); }
 .tab-bar .tab-new:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 .tab-bar .tab-new .icon { width: 14px; height: 14px; }
@@ -2073,6 +2106,10 @@ button.miller-heading:hover { background: var(--bg-tertiary); color: var(--text-
   background: var(--border);
   margin: 4px 0;
 }
+.context-menu-overlay { position: fixed; inset: 0; z-index: 299; }
+.overflow-menu.context-menu { position: fixed; right: auto; max-width: 270px; z-index: 300; outline: none; }
+.context-menu .overflow-item { overflow: hidden; text-overflow: ellipsis; }
+.context-menu .overflow-item:focus { background: var(--surface-hover); outline: none; }
 .folder-menu { right: auto; left: 0; min-width: 240px; max-width: 360px; }
 .folder-row { display: flex; align-items: center; border-radius: 4px; }
 .folder-row:hover { background: var(--surface-hover); }

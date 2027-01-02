@@ -4,6 +4,7 @@ use leptos_router::path;
 use rustynotes_common::{AppConfig, EditorMode, NavMode};
 
 use crate::components::capture_window::CaptureWindow;
+use crate::components::context_menu::ContextMenuView;
 use crate::components::copy_code::CopyCode;
 use crate::components::find_bar::FindBar;
 use crate::components::focus::FocusShades;
@@ -263,6 +264,7 @@ fn MainView() -> impl IntoView {
             <Show when=move || state.picking_template.get()>
                 <TemplatePicker />
             </Show>
+            <ContextMenuView />
             <UnsavedPrompt />
             <Notice />
         </div>

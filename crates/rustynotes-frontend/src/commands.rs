@@ -40,6 +40,10 @@ enum When {
     Changed,
     Panel,
     Tabs,
+    /// The tab is in a stack.
+    Stacked,
+    /// There are stacks.
+    Stacks,
     SeveralFolders,
 }
 
@@ -202,6 +206,12 @@ const COMMANDS: &[Command] = {
         c("Close Tab", "", "⌘W", Tabs, Run(tab_bar::close_current)),
         c("Next Tab", "", "⌃⇥", Tabs, Run(|state| save::step_tab(state, true))),
         c("Previous Tab", "", "⌃⇧⇥", Tabs, Run(|state| save::step_tab(state, false))),
+        c("Close Other Tabs", "", "", Tabs, Run(tab_bar::close_others)),
+        c("Open All Notes in Folder", "tabs stack", "", File, Run(tab_bar::open_own_folder)),
+        c("Stack with Tab on the Left", "tabs group join", "", Tabs, Run(tab_bar::stack_with_left)),
+        c("Take Tab Out of Stack", "tabs remove ungroup unstack", "", Stacked, Run(tab_bar::take_out)),
+        c("Fold or Unfold Stacks", "tabs hide show collapse expand", "", Stacks, Run(|state| state.tabs.update(crate::tabs::Tabs::fold_all))),
+        c("Close Stack", "tabs all", "", Stacked, Run(tab_bar::close_stack)),
         c("Settings", "open preferences options", "⌘,", Always, Run(|state| report(state, tauri_ipc::open_settings()))),
         c("Connect Claude", "ai mcp settings search folders", "", Always, Run(|state| report(state, tauri_ipc::open_claude_settings()))),
         c("Keyboard Shortcuts", "show help keys", "⌥⌘/", Always, Run(|state| report(state, tauri_ipc::open_shortcuts()))),
@@ -255,7 +265,8 @@ fn now(state: &AppState) -> impl Fn(When) -> bool {
         state.disk_conflict.get() || state.known.with(|known| known.get(path).is_some_and(|known| Known::count(known) > 0))
     });
     let has_panel = panel::has_panel(state);
-    let has_tabs = state.tabs.with(|tabs| tabs.list.len() > 1);
+    let (has_tabs, is_stacked, has_stacks) =
+        state.tabs.with(|tabs| (tabs.list.len() > 1, tabs.current_stack().is_some(), !tabs.stacks.is_empty()));
     let several = state.has_several_folders();
     let in_table = state.editor.get_value().is_some_and(|editor| (editor.in_table)());
     let has_file = path.is_some();
@@ -271,6 +282,8 @@ fn now(state: &AppState) -> impl Fn(When) -> bool {
         When::Changed => changed,
         When::Panel => has_panel,
         When::Tabs => has_tabs,
+        When::Stacked => is_stacked,
+        When::Stacks => has_stacks,
         When::SeveralFolders => several,
     }
 }
@@ -424,7 +437,7 @@ mod tests {
     fn shortcuts_have_commands() {
         let without = [
             "Hide RustyNotes", "Hide other apps", // The system's own.
-            "Open a file in a new tab", "Search notes, or run a command by its name", // The list itself.
+            "Open a file in a new tab", "Open all notes of a folder in a stack", "Search notes, or run a command by its name", // The list itself.
             "Next match in your notes", "Previous match in your notes", // They go through the list.
         ];
         for group in GROUPS.iter().filter(|group| ["General", "Editor modes", "Folder window"].contains(&group.title)) {

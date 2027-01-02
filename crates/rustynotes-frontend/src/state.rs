@@ -6,7 +6,8 @@ use rustynotes_common::{folders, AppConfig, EditorMode, FileNode, FolderNotes, N
 use rustynotes_rich::outline::Heading;
 
 use crate::changes::Known;
-use crate::components::navigation::panel;
+use crate::components::context_menu::ContextMenu;
+use crate::components::navigation::{notes_at, panel};
 use crate::components::note_panel::{self, Side};
 use crate::{history, inbox, phone, share};
 use crate::review::Session;
@@ -27,8 +28,8 @@ pub enum SaveStatus {
 pub enum PendingAction {
     OpenFile(String),
     NewFile,
-    /// Only the current tab.
-    CloseTab(u32),
+    /// The current tab, and these others, which have unsaved edits too.
+    CloseTabs(Vec<u32>),
     CloseWindow,
 }
 
@@ -99,9 +100,9 @@ pub struct AppState {
     /// Folders that are open in the sidebar.
     pub expanded_folders: RwSignal<HashSet<String>>,
     pub active_file_path: RwSignal<Option<String>>,
-    /// The file being read, to replace the active one.
     /// `active_file_path` is the path of the current one.
     pub tabs: RwSignal<Tabs>,
+    /// The file being read, to replace the active one.
     pub opening_file: RwSignal<Option<String>>,
     pub active_file_content: RwSignal<String>,
     pub editor_mode: RwSignal<EditorMode>,
@@ -174,6 +175,8 @@ pub struct AppState {
     pub share: share::State,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
+    /// Open it with `context_menu::show`.
+    pub context_menu: RwSignal<Option<ContextMenu>, LocalStorage>,
     /// The editor on screen. Preview has none.
     pub editor: StoredValue<Option<Rc<OnScreen>>, LocalStorage>,
 }
@@ -227,6 +230,7 @@ impl AppState {
             share: share::State::new(),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
+            context_menu: RwSignal::new_local(None),
             editor: StoredValue::new_local(None),
         }
     }
@@ -265,6 +269,15 @@ impl AppState {
         let mut paths = self.shown_folders();
         self.folders.with(|open| paths.extend(open.iter().filter(|folder| folder.hidden).map(|folder| folder.path.clone())));
         paths
+    }
+
+    /// The paths of the notes in a folder, and in the folders in it.
+    pub fn notes_in(&self, folder: &str) -> Vec<String> {
+        // The only open folder has no row of its own.
+        let is_all = self.folders.with(|open| matches!(&open[..], [only] if only.path == folder));
+        self.file_tree.with(|tree| {
+            if is_all { tree.iter().flat_map(|entry| notes_at(tree, &entry.path)).collect() } else { notes_at(tree, folder) }
+        })
     }
 
     /// The path of the open folder that a note is in.

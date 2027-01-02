@@ -8,6 +8,7 @@ use super::places::{PanelFoot, Places};
 use super::tree::{matching_rows, tree_rows, Query, Row};
 use crate::components::folder_menu::HiddenFolders;
 use crate::phone::is_phone;
+use crate::save;
 use crate::state::use_app_state;
 
 #[component]
@@ -63,7 +64,9 @@ pub fn Sidebar() -> impl IntoView {
             cursor.set(state.active_file_path.get_untracked());
             return;
         }
-        if !row.is_dir {
+        if row.is_dir && save::asks_for_new_tab() {
+            save::open_folder(&state, row.path.clone());
+        } else if !row.is_dir {
             open_row(&state, row.clone());
         } else if !filtering.get_untracked() {
             // While a filter is active, folders stay open so that matches are visible.
@@ -78,7 +81,8 @@ pub fn Sidebar() -> impl IntoView {
             ev.prevent_default();
             return;
         }
-        if ev.meta_key() || ev.ctrl_key() || ev.alt_key() {
+        // With Cmd, Return opens a new tab.
+        if (ev.meta_key() || ev.ctrl_key()) && ev.key() != "Enter" || ev.alt_key() {
             return;
         }
         let key = ev.key();

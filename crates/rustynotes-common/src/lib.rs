@@ -33,6 +33,18 @@ pub struct FolderNotes {
     pub missing: bool,
 }
 
+/// Tabs under one name.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TabStack {
+    pub name: String,
+    /// The folder whose notes it was opened with.
+    pub folder: Option<String>,
+    /// Only its name shows.
+    pub folded: bool,
+    /// The notes in its tabs, which are beside each other.
+    pub notes: Vec<String>,
+}
+
 /// The note that the main window opens with.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct StartNote {
@@ -40,6 +52,8 @@ pub struct StartNote {
     pub content: String,
     /// The notes in all the tabs.
     pub tabs: Vec<String>,
+    #[serde(default)]
+    pub stacks: Vec<TabStack>,
     /// As in `OpenedNote`.
     pub before: Option<String>,
 }

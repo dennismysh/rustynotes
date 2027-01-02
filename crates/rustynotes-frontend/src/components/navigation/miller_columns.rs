@@ -8,6 +8,7 @@ use super::file_list::{on_note_opened, request_animation_frame};
 use super::filter::empty_message;
 use super::places::{PanelFoot, Places};
 use super::tree::{contents, folders_to, without_ending};
+use crate::components::context_menu::note_menu;
 use crate::components::context_tray::PickButton;
 use crate::components::folder_menu::{HiddenFolders, HideButton};
 use crate::components::icon::{Icon, IconName};
@@ -90,6 +91,10 @@ fn Column(
 
     // Open a folder in the next column, or open a file.
     let activate = move |path: &str, is_dir: bool| {
+        if is_dir && save::asks_for_new_tab() {
+            save::open_folder(&state, path.to_string());
+            return;
+        }
         open.update(|o| {
             o.truncate(index);
             if is_dir {
@@ -139,6 +144,7 @@ fn Column(
                 class:root=untrack(|| state.is_open_folder(&path.get_value()))
                 class:open=is_open
                 class:active=is_active
+                on:contextmenu=move |event| path.with_value(|path| note_menu(&state, &event, path, is_dir))
                 on:click=move |_| activate(&path.get_value(), is_dir)
                 on:keydown=on_keydown
                 tabindex=0

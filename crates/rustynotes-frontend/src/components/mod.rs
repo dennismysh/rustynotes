@@ -1,5 +1,6 @@
 pub mod capture_picker;
 pub mod capture_window;
+pub mod context_menu;
 pub mod context_tray;
 pub mod copy_code;
 pub mod deleted_notes;

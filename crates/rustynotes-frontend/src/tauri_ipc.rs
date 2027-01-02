@@ -12,7 +12,7 @@ use rustynotes_common::template::{DailyInfo, Templates};
 use rustynotes_common::{DeletedNote, Renamed};
 use rustynotes_common::{
     Access,
-    AppConfig, CaptureInfo, ClaudeInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskChange, TaskList, StartNote, Version, WriteOutcome,
+    AppConfig, CaptureInfo, ClaudeInfo, EditorMode, FolderNotes, NavMode, NoteMatches, OpenFolder, OpenedNote, SearchResults, TaskChange, TaskList, StartNote, TabStack, Version, WriteOutcome,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -374,13 +374,14 @@ pub fn start_info() -> Option<StartInfo> {
 }
 
 /// Have the main window open with this note next time.
-pub async fn remember_note(path: &str, tabs: &[String]) -> Result<(), String> {
+pub async fn remember_note(path: &str, tabs: &[String], stacks: &[TabStack]) -> Result<(), String> {
     #[derive(Serialize)]
     struct Args<'a> {
         path: &'a str,
         tabs: &'a [String],
+        stacks: &'a [TabStack],
     }
-    tauri_invoke("remember_note", &Args { path, tabs }).await?;
+    tauri_invoke("remember_note", &Args { path, tabs, stacks }).await?;
     Ok(())
 }
 

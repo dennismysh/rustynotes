@@ -139,8 +139,8 @@ pub fn list_folders(paths: Vec<String>, with_empty: bool) -> Vec<FolderNotes> {
 
 /// Open the main window with this note next time, and these tabs.
 #[tauri::command]
-pub fn remember_note(path: String, tabs: Vec<String>) {
-    crate::remembered::save_note(path, tabs);
+pub fn remember_note(path: String, tabs: Vec<String>, stacks: Vec<rustynotes_common::TabStack>) {
+    crate::remembered::save_note(path, tabs, stacks);
 }
 
 /// The note that a link in the note at `note_path` leads to. If several fit, the
