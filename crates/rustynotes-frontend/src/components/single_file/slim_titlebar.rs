@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+use crate::components::format_menu::FormatMenu;
 use crate::components::save_indicator::SaveIndicator;
 use crate::tauri_ipc;
 use super::overflow_menu::OverflowMenu;
@@ -21,6 +22,7 @@ pub fn SlimTitleBar() -> impl IntoView {
         <div class="slim-titlebar" on:mousedown=handle_drag on:dblclick=handle_dblclick>
             <SaveIndicator />
             <div class="spacer" />
+            <FormatMenu />
             <OverflowMenu />
         </div>
     }

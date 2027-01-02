@@ -4,6 +4,7 @@ use std::rc::Rc;
 use leptos::prelude::*;
 use rustynotes_common::{folders, AppConfig, EditorMode, FileNode, FolderNotes, NavMode, OpenFolder, TaskChange};
 use rustynotes_rich::outline::Heading;
+use rustynotes_rich::Action;
 
 use crate::changes::Known;
 use crate::components::context_menu::ContextMenu;
@@ -11,6 +12,7 @@ use crate::components::navigation::{notes_at, panel};
 use crate::components::note_panel::{self, Side};
 use crate::{history, inbox, phone, share, workspaces};
 use crate::review::Session;
+use crate::format::{self, Answer};
 use crate::shortcuts::Press;
 use crate::tabs::Tabs;
 
@@ -78,6 +80,10 @@ pub struct OnScreen {
     pub focus: Box<dyn Fn()>,
     pub press: Box<dyn Fn(&Press)>,
     pub in_table: Box<dyn Fn() -> bool>,
+    pub act: Box<dyn Fn(Action)>,
+    pub can: Box<dyn Fn(Action) -> bool>,
+    pub is_on: Box<dyn Fn(Action) -> bool>,
+    pub answer: Box<dyn Fn(Answer)>,
 }
 
 // Every field is a signal handle, so copies refer to the same state.
@@ -177,6 +183,7 @@ pub struct AppState {
     pub share: share::State,
     pub pending_action: RwSignal<Option<PendingAction>>,
     pub notice: RwSignal<Option<Notice>>,
+    pub format: format::State,
     /// Open it with `context_menu::show`.
     pub context_menu: RwSignal<Option<ContextMenu>, LocalStorage>,
     /// The editor on screen. Preview has none.
@@ -233,6 +240,7 @@ impl AppState {
             share: share::State::new(),
             pending_action: RwSignal::new(None),
             notice: RwSignal::new(None),
+            format: format::State::new(),
             context_menu: RwSignal::new_local(None),
             editor: StoredValue::new_local(None),
         }

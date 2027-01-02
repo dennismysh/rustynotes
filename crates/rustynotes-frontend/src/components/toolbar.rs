@@ -6,6 +6,7 @@ use web_sys::KeyboardEvent;
 use rustynotes_common::EditorMode;
 
 use crate::components::export_menu::NoteMenu;
+use crate::components::format_menu::FormatMenu;
 use crate::components::icon::{Icon, IconName};
 use crate::components::navigation::panel::PanelToggle;
 use crate::components::navigation::SettingsButton;
@@ -234,6 +235,7 @@ pub fn Toolbar() -> impl IntoView {
                             "Preview"
                         </button>
                     </div>
+                    <FormatMenu />
                     <NoteMenu />
                     <SidePanelToggle />
                 </Show>

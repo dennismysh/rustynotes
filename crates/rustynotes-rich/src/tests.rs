@@ -7,7 +7,7 @@ use crate::lists::ListKind;
 use crate::node::{Kind, Node};
 use crate::read::{read, Definitions};
 use crate::write::Writer;
-use crate::{Pos, Rich, Selection};
+use crate::{options, Action, Alert, Pos, Rich, Selection};
 
 /// Write everything again, as if all of it had been edited.
 fn rewritten(note: &str) -> String {
@@ -620,7 +620,7 @@ fn random_edits_never_lose_text() {
                 _ => {}
             }
             let before = (rich.note(), rich.root().clone());
-            let act = random.below(20);
+            let act = random.below(26);
             let changed = match act {
                 0..=5 => rich.insert_text(pieces[random.below(pieces.len())]),
                 6 | 7 => rich.split(),
@@ -639,7 +639,16 @@ fn random_edits_never_lose_text() {
                     rich.paste(slice)
                 }),
                 18 => rich.move_cell(true),
-                _ => rich.drop_at(a, false),
+                19 => rich.drop_at(a, false),
+                _ => {
+                    // Without those that delete, as letters go with them.
+                    let all: Vec<Action> = options::choices().map(|choice| choice.action).collect();
+                    let action = all[random.below(all.len())];
+                    let can = rich.can(action);
+                    let done = rich.act(action);
+                    assert!(!done || can, "seed {seed}, {action:?} at {:?}", rich.selection());
+                    done
+                }
             };
             let _ = changed;
             done.push(format!("{act} at {:?}", rich.selection()));
@@ -647,6 +656,14 @@ fn random_edits_never_lose_text() {
             let again = Rich::new(&note);
             // Letters are what must never go missing; the rest depends on
             // what markdown can say.
+            // In the source of a block such as math, anything can be typed.
+            let is_source = |leaf: &[usize]| {
+                let node = rich.root().at(leaf);
+                matches!(node.kind, Kind::Raw(_)) && !matches!(Rich::new(&node.text.text()).root().children.as_slice(), [one] if one.kind == node.kind)
+            };
+            if rich.root().leaves().iter().any(|leaf| is_source(leaf)) {
+                break;
+            }
             let letters = |rich: &Rich| {
                 let leaves = rich.root().leaves();
                 let texts = leaves.iter().map(|path| rich.root().at(path).text.text());
@@ -743,4 +760,197 @@ fn a_day_becomes_a_date_in_a_task() {
     assert_eq!(typed("Call\n", " due:fri now").note(), "Call due:fri now\n");
     assert_eq!(typed("- [x] Call\n", " due:fri now").note(), "- [x] Call due:fri now\n");
     assert_eq!(typed("- [ ] Call\n", " due:soon now").note(), "- [ ] Call due:soon now\n");
+}
+
+/// The note after picking `action` with the cursor after `after`.
+fn picked(note: &str, after: &str, action: Action) -> String {
+    edit(note, after, |rich| {
+        rich.act(action);
+    })
+}
+
+#[test]
+fn adds_a_table() {
+    let mut rich = Rich::new("a\n\nb\n");
+    cursor(&mut rich, "a");
+    assert!(rich.act(Action::Table));
+    write(&mut rich, "x");
+    assert_eq!(rich.note(), "a\n\n| x   |     |     |\n| --- | --- | --- |\n|     |     |     |\n|     |     |     |\n\nb\n");
+    // In place of a blank paragraph, and not inside another table.
+    assert!(Rich::new("").act(Action::Table));
+    let twice = edit("", "", |rich| {
+        rich.act(Action::Table);
+        rich.act(Action::Table);
+    });
+    assert_eq!(twice.matches("| --- | --- | --- |").count(), 2);
+}
+
+#[test]
+fn a_header_row_starts_a_table() {
+    assert_eq!(typed("| one | **two** |\n1"), "| one | **two** |\n| --- | ------- |\n| 1   |         |\n");
+    assert_eq!(typed("|a|\n1"), "|a|\n\n1\n");
+    assert_eq!(typed("| | |\n1"), "| | |\n\n1\n");
+    // Backspace right after it takes it back.
+    let mut rich = Rich::new("");
+    write(&mut rich, "|a|b|\n");
+    assert!(rich.in_table() && rich.just_ran_shortcut());
+}
+
+#[test]
+fn alerts() {
+    let note = Action::Alert(Alert::Note);
+    assert_eq!(picked("a\n\nb\n", "a", note), "> [!NOTE]\n> a\n\nb\n");
+    assert_eq!(picked("> [!NOTE]\n> a\n", "a", note), "a\n");
+    assert_eq!(picked("> [!note]\n> a\n", "a", Action::Alert(Alert::Tip)), "> [!TIP]\n> a\n");
+    assert_eq!(picked("> a\n> b\n", "b", note), "> [!NOTE]\n> a\n> b\n");
+    assert_eq!(picked("> [!TIP]\n>\n> a\n>\n> b\n", "b", Action::Quote), "a\n\nb\n");
+    assert_eq!(picked("- a\n- b\n", "a", note), "> [!NOTE]\n> - a\n> - b\n");
+    let mut rich = Rich::new("");
+    rich.act(note);
+    write(&mut rich, "hi\nyou");
+    assert_eq!(rich.note(), "> [!NOTE]\n> hi\n>\n> you\n");
+    assert_eq!(rich.alert_here(), Some(Alert::Note));
+    // It is only one at the start of a quote, and if it is not escaped.
+    for plain in ["[!NOTE]\n", "> a [!NOTE]\n", "> \\[!NOTE]\n", "> [!NOTES]\n", "> [!NOTE]s\n"] {
+        let mut rich = Rich::new(plain);
+        cursor(&mut rich, "NOTE");
+        assert_eq!(rich.alert_here(), None, "{plain}");
+    }
+}
+
+#[test]
+fn typing_after_the_mark_keeps_the_alert() {
+    for (note, want) in [
+        ("> [!TIP]\n> a\n", "> [!TIP]\n> xa\n"),
+        ("> [!TIP]\n>\n> - a\n", "> [!TIP]\n> x\n>\n> - a\n"),
+    ] {
+        let mut rich = Rich::new(note);
+        rich.select(Selection::cursor(Pos::new(0, 6)));
+        rich.insert_text("x");
+        assert_eq!(rich.note(), want);
+    }
+}
+
+#[test]
+fn links_are_changed_and_removed() {
+    let link = |note: &str, after: &str, text: &str, address: &str| edit(note, after, |rich| {
+        rich.set_link(text, address);
+    });
+    assert_eq!(link("a [b](https://x.y \"T\") c\n", "b", "b", "https://z.w"), "a [b](https://z.w \"T\") c\n");
+    assert_eq!(link("a [**b** d][r]\n\n[r]: https://x.y\n", "b", "b d", "q.md"), "a [**b** d](q.md)\n\n[r]: https://x.y\n");
+    assert_eq!(link("a [b](https://x.y)\n", "b", "new", "https://x.y"), "a [new](https://x.y)\n");
+    assert_eq!(link("a [b](https://x.y)\n", "b", "b", ""), "a b\n");
+    assert_eq!(link("a\n", "a", "", "example.com/b"), "a[example.com/b](https://example.com/b)\n");
+    let mut rich = Rich::new("a [*b* c](x.md) d\n");
+    cursor(&mut rich, "c");
+    assert_eq!(rich.link_here(), Some(("b c".into(), "x.md".into())));
+    assert!(rich.remove_link() && !rich.remove_link());
+    assert_eq!(rich.note(), "a *b* c d\n");
+    let mut rich = Rich::new("a b\n");
+    select(&mut rich, "b", "b");
+    rich.set_link("", "me@example.com");
+    assert_eq!(rich.note(), "a [b](mailto:me@example.com)\n");
+    assert_eq!(crate::complete_address("notes.md"), "notes.md");
+}
+
+#[test]
+fn moving_blocks() {
+    let (up, down) = (Action::MoveUp, Action::MoveDown);
+    assert_eq!(picked("# a\nb\n\n\nc\n", "c", up), "# a\nc\n\n\nb\n");
+    assert_eq!(picked("a\n\nb\n", "b", down), "a\n\nb\n");
+    assert_eq!(picked("---\nx: y\n---\n\na\n\nb\n", "a", up), "---\nx: y\n---\n\na\n\nb\n");
+    // With what is in it, and the numbers stay in order.
+    assert_eq!(picked("1. a\n   - b\n2. c\n", "a", down), "1. c\n2. a\n   - b\n");
+    assert_eq!(picked("- a\n- [ ] b\n", "b", up), "- [ ] b\n- a\n");
+    assert_eq!(picked("| a |\n| - |\n| b |\n| c |\n", "c", up), "| a   |\n| --- |\n| c   |\n| b   |\n");
+    assert_eq!(picked("| a |\n| - |\n| b |\n| c |\n", "b", up), "| a |\n| - |\n| b |\n| c |\n");
+    assert_eq!(picked("x\n\n> [!TIP]\n> a\n>\n> b\n", "b", up), "> [!TIP]\n> a\n>\n> b\n\nx\n");
+    // There and back, and the cursor goes along.
+    let mut rich = Rich::new("a\n\n- b\n- c\n\n\nd *e*\n");
+    cursor(&mut rich, "e");
+    let note = rich.note();
+    assert!(rich.act(up));
+    write(&mut rich, "!");
+    assert_eq!(rich.note(), "a\n\nd *e!*\n\n\n- b\n- c\n");
+    backspace(&mut rich);
+    assert!(rich.act(down));
+    assert_eq!(rich.note(), note);
+}
+
+#[test]
+fn copying_and_deleting_blocks() {
+    assert_eq!(picked("a\n\nb\n", "a", Action::Duplicate), "a\n\na\n\nb\n");
+    assert_eq!(picked("- a\n  - b\n", "a", Action::Duplicate), "- a\n  - b\n- a\n  - b\n");
+    assert_eq!(picked("a\n\nb\n", "a", Action::Delete), "b\n");
+    assert_eq!(picked("- a\n- b\n", "b", Action::Delete), "- a\n");
+    assert_eq!(picked("a\n", "a", Action::Delete), "");
+}
+
+#[test]
+fn adds_other_blocks() {
+    assert_eq!(picked("a\n\nb\n", "a", Action::Rule), "a\n\n---\n\nb\n");
+    assert_eq!(picked("a\n", "a", Action::Diagram), "a\n\n```mermaid\nflowchart LR\n  Start --> Finish\n```\n");
+    let mut rich = Rich::new("a x+1 b\n");
+    select(&mut rich, "x", "1");
+    rich.act(Action::Equation);
+    assert_eq!(rich.note(), "a $x+1$ b\n");
+    let mut rich = Rich::new("a\n");
+    cursor(&mut rich, "a");
+    rich.act(Action::Equation);
+    write(&mut rich, "x^2");
+    assert_eq!(rich.note(), "a\n\n$$x^2\n$$\n");
+    let mut rich = Rich::new("a[^1] b\n\nc\n\n[^1]: one\n");
+    cursor(&mut rich, "b");
+    rich.act(Action::Footnote);
+    write(&mut rich, "two");
+    assert_eq!(rich.note(), "a[^1] b[^2]\n\nc\n\n[^1]: one\n\n[^2]: two\n");
+}
+
+#[test]
+fn clears_formatting_and_sets_the_language() {
+    assert_eq!(picked("a **b** *c* [d](e) `f` $g$\n", "a", Action::Clear), "a b c d f $g$\n");
+    let language = |note: &str, language: &str| edit(note, "x", |rich| {
+        rich.set_code_language(language);
+    });
+    assert_eq!(language("```js title\nx\n```\n", "rust"), "```rust title\nx\n```\n");
+    assert_eq!(language("```js\nx\n```\n", ""), "```\nx\n```\n");
+}
+
+/// Preview strikes out with one `~` in the middle of words, and has lists of
+/// words that are explained. Rich shows neither, so the text must stay text.
+#[test]
+fn preview_reads_the_same_text() {
+    let preview = |note: &str| {
+        let mut options = comrak::Options::default();
+        options.extension.strikethrough = true;
+        options.extension.description_lists = true;
+        comrak::markdown_to_html(note, &options)
+    };
+    for (text, note) in [
+        ("H~2~O", "H\\~2~O\n"),
+        ("~5 and ~6", "~5 and ~6\n"),
+        ("~/a and ~/b", "~/a and ~/b\n"),
+        ("a~b", "a~b\n"),
+        ("term\r: what", "term  \n\\: what\n"),
+        ("term\n: what", "term\n\n\\: what\n"),
+        (":) and a: b", ":) and a: b\n"),
+    ] {
+        let mut rich = Rich::new("");
+        for part in text.split_inclusive('\r') {
+            write(&mut rich, part.trim_end_matches('\r'));
+            if part.ends_with('\r') {
+                rich.insert_break();
+            }
+        }
+        assert_eq!(rich.note(), note);
+        let html = preview(note);
+        assert!(!html.contains("<del>") && !html.contains("<dl>"), "{html}");
+    }
+}
+
+#[test]
+fn options_have_their_own_names() {
+    for choice in options::choices() {
+        assert_eq!(options::named(choice.name), Some(choice.action));
+    }
 }

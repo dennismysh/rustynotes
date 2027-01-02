@@ -1012,6 +1012,27 @@ pub async fn open_note_dialog(current: &str) -> Result<Option<String>, String> {
     Ok(dialog_call("open", &options).await?.as_string())
 }
 
+/// Have the person pick pictures.
+pub async fn open_pictures_dialog() -> Result<Vec<String>, String> {
+    #[derive(Serialize)]
+    struct Filter {
+        name: &'static str,
+        extensions: &'static [&'static str],
+    }
+    #[derive(Serialize)]
+    struct Options {
+        multiple: bool,
+        filters: [Filter; 1],
+    }
+    let extensions = &["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic", "bmp", "tif", "tiff"];
+    let options = serde_wasm_bindgen::to_value(&Options { multiple: true, filters: [Filter { name: "Pictures", extensions }] });
+    let picked = dialog_call("open", &options.map_err(|e| e.to_string())?).await?;
+    if picked.is_null() || picked.is_undefined() {
+        return Ok(Vec::new());
+    }
+    serde_wasm_bindgen::from_value(picked).map_err(|e| format!("open_pictures_dialog deser: {e}"))
+}
+
 pub async fn save_file_dialog(default_name: &str) -> Result<Option<String>, String> {
     let opts = js_sys::Object::new();
     js_sys::Reflect::set(&opts, &"defaultPath".into(), &JsValue::from_str(default_name))
@@ -1254,6 +1275,15 @@ pub fn listen_open_folder_with_file(callback: impl Fn(String, String) + 'static)
 /// `event.listen` also receives events targeted at other windows.
 pub fn listen_window_event(event_name: &str, cb: impl Fn() + 'static) {
     listen_window(event_name, move |_| cb());
+}
+
+/// Listen for what is picked in the Format menu. The callback gets its name.
+pub fn listen_format(callback: impl Fn(String) + 'static) {
+    listen_window("menu:format", move |event| {
+        if let Some(name) = reflect_get(&event, "payload").ok().and_then(|name| name.as_string()) {
+            callback(name);
+        }
+    });
 }
 
 /// Listen for notes saved in other windows of the app. The callback gets the

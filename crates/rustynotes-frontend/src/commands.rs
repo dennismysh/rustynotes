@@ -3,9 +3,12 @@
 //! What is added to the menu bar or to `shortcuts.rs` belongs here too. A test
 //! below finds shortcuts without a command.
 
+use std::sync::LazyLock;
+
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use rustynotes_common::{EditorMode, NavMode};
+use rustynotes_rich::options;
 
 use crate::changes::Known;
 use crate::components::navigation::panel;
@@ -14,7 +17,7 @@ use crate::export::{self, notice, Action};
 use crate::shortcuts::Press;
 use crate::state::{AppState, PendingAction};
 use crate::workspaces::Ask;
-use crate::{context_tray, daily, folders, history, inbox, review, save, tasks, tauri_ipc, workspaces};
+use crate::{context_tray, daily, folders, format, history, inbox, review, save, tasks, tauri_ipc, workspaces};
 
 /// Typed first, it leaves only the commands in the list.
 pub const ONLY: char = '>';
@@ -54,10 +57,12 @@ enum Do {
     Run(fn(&AppState)),
     /// What the editor does for its keys.
     Press,
+    Format(options::Action),
     /// Something of the menu bar, by its id there.
     Menu(&'static str),
 }
 
+#[derive(Clone, Copy)]
 struct Command {
     name: &'static str,
     /// Other words to find it by.
@@ -101,8 +106,16 @@ macro_rules! export {
     };
 }
 
-/// In the order they are listed in.
-const COMMANDS: &[Command] = {
+/// In the order they are listed in. Those of Rich come from its own list.
+static COMMANDS: LazyLock<Vec<Command>> = LazyLock::new(|| {
+    let formats = options::choices().map(|choice| {
+        let when = if matches!(choice.action, options::Action::EditTable(_)) { When::Table } else { When::Rich };
+        c(choice.name, choice.also, choice.keys, when, Do::Format(choice.action))
+    });
+    OWN.iter().copied().chain(formats).collect()
+});
+
+const OWN: &[Command] = {
     use Do::{Menu, Run};
     use When::*;
     &[
@@ -173,28 +186,7 @@ const COMMANDS: &[Command] = {
                 press_in_editor(state, "⌘F");
             }
         })),
-        press("Bold", "format strong", "⌘B", Rich),
-        press("Italic", "format emphasis", "⌘I", Rich),
-        press("Strikethrough", "format", "⇧⌘S", Rich),
-        press("Code", "format inline", "⌘E", Rich),
-        press("Heading 1", "format title h1", "⌥⌘1", Rich),
-        press("Heading 2", "format title h2", "⌥⌘2", Rich),
-        press("Heading 3", "format title h3", "⌥⌘3", Rich),
-        press("Heading 4", "format title h4", "⌥⌘4", Rich),
-        press("Heading 5", "format title h5", "⌥⌘5", Rich),
-        press("Heading 6", "format title h6", "⌥⌘6", Rich),
-        press("Plain Paragraph", "format text", "⌥⌘0", Rich),
-        press("Bulleted List", "format unordered", "⇧⌘8", Rich),
-        press("Numbered List", "format ordered", "⇧⌘7", Rich),
-        press("Task List", "format todo checkbox", "⇧⌘9", Rich),
-        press("Quote", "format blockquote", "⇧⌘B", Rich),
-        press("Code Block", "format", "⌥⌘C", Rich),
-        press("Add Table Row Above", "insert", "⌥⌘↑", Table),
-        press("Add Table Row Below", "insert", "⌥⌘↓", Table),
-        press("Add Table Column Before", "insert left", "⌥⌘←", Table),
-        press("Add Table Column After", "insert right", "⌥⌘→", Table),
-        press("Delete Table Row", "remove", "⇧⌘⌫", Table),
-        press("Delete Table Column", "remove", "⌥⌘⌫", Table),
+        c("Format Menu", "show formatting options rich", "⌘/", Rich, Run(|state| format::toggle_menu(state, true))),
         press("Go to Line…", "jump number", "⌥⌘G", Source),
         press("Move Line Up", "", "⌥↑", Source),
         press("Move Line Down", "", "⌥↓", Source),
@@ -392,6 +384,7 @@ pub fn run(state: &AppState, pick: Pick) {
     };
     match command.run {
         Do::Run(run) => run(state),
+        Do::Format(action) => format::run(state, action),
         Do::Press => press_in_editor(state, command.keys),
         Do::Menu(id) => report(state, tauri_ipc::press_menu_item(id)),
     }
@@ -471,7 +464,7 @@ mod tests {
     #[test]
     fn keys_are_real() {
         let listed = listed_keys();
-        for command in COMMANDS {
+        for command in COMMANDS.iter() {
             let is_heading = command.name.starts_with("Heading");
             assert!(command.keys.is_empty() || is_heading || listed.contains(&command.keys), "{}", command.name);
             assert!(!matches!(command.run, Do::Press) || !command.keys.is_empty(), "{}", command.name);

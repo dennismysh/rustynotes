@@ -2,6 +2,8 @@
 
 Local-first markdown editor built with Tauri 2 (Rust backend) + Leptos (Rust/WASM frontend). Math (MathML), syntax highlighting and Mermaid diagrams are rendered in Rust. Both editors are our own, and there is no JavaScript. Source: `crates/rustynotes-editor` (text, commands, colours; no DOM) and `components/editor/source_view/` (drawing and input). Rich: `crates/rustynotes-rich` (blocks, reading and writing markdown, commands; no DOM) and `components/editor/rich_view/` (contenteditable page and input).
 
+What can be picked in Rich is listed once, in `crates/rustynotes-rich/src/options.rs`. The Format menu of the app and of the menu bar, the bar on a phone and the commands in Cmd+K are made from it.
+
 Notes are untrusted: their HTML goes through `src-tauri/src/sanitize.rs`, and the content security policy in `tauri.conf.json` is the second line of defence. `eval` does not work in the app. Never show a note's HTML another way. Diagrams (`src-tauri/src/diagrams.rs`) go into the page as images, never as SVG elements. What Rich draws (math, diagrams, pictures, note links) comes from the same sanitised HTML, through the `draw_pieces` command.
 
 The same app runs on Android (`src-tauri/gen/android`, `cargo tauri android build`). Its layout is `phone.rs`, `components/phone_bar.rs` and `styles/phone.css` in the frontend; its start is `src-tauri/src/phone.rs`. What other apps share goes from `Shared.kt` through `src-tauri/src/shared.rs` to `share.rs`. What only a desktop has is behind `#[cfg(desktop)]`, so mark new windows, menus, dialogs and shortcuts that way. `android.yml` builds an app file to try, signed with a test key.

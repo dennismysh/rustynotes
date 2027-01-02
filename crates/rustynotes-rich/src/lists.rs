@@ -3,11 +3,12 @@
 use std::ops::RangeInclusive;
 use std::rc::Rc;
 
+use crate::alerts::Alert;
 use crate::editor::{EditKind, Rich, Selection};
 use crate::inline::Inline;
 use crate::node::{Kind, Node, Path};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ListKind {
     Bullets,
     Numbers,
@@ -141,6 +142,11 @@ impl Rich {
     /// Whether the selection is in a list.
     pub fn in_list(&self) -> bool {
         self.selected_items().is_some()
+    }
+
+    /// What kind of list the selection is in.
+    pub(crate) fn list_here(&self) -> Option<ListKind> {
+        self.selected_items().and_then(|(list, _)| ListKind::of(self.root.at(&list)))
     }
 
     /// The selected items of the innermost list around all of the selection.
@@ -280,16 +286,22 @@ impl Rich {
 
     /// Quote the selected blocks, or take them out of their quote.
     pub fn toggle_quote(&mut self) -> bool {
-        let selection = self.selection;
         let (mut parent, mut range) = self.selected_blocks();
         let quote = self.around(&[parent.as_slice(), &[0]].concat(), |kind| *kind == Kind::Quote);
         self.edit(EditKind::Other, |rich| {
             if let Some(quote) = quote {
+                if Alert::of(rich.root.at(&quote)).is_some() {
+                    // Without its first line, the rest would be a plain quote.
+                    rich.take_mark(&quote);
+                    let all = rich.root.at(&quote).children.len() - 1;
+                    rich.lift_blocks(&quote, 0..=all);
+                    return rich.keep();
+                }
                 if quote.len() < parent.len() {
                     range = parent[quote.len()]..=parent[quote.len()];
                 }
                 rich.lift_blocks(&quote, range);
-                return Some(selection);
+                return rich.keep();
             }
             // Around a whole list or table rather than in it.
             while matches!(rich.root.at(&parent).kind, Kind::List { .. } | Kind::Item { .. } | Kind::Table { .. } | Kind::Row) {
@@ -297,7 +309,7 @@ impl Rich {
                 range = index..=index;
             }
             rich.wrap_in_quote(&parent, range);
-            Some(selection)
+            rich.keep()
         })
     }
 

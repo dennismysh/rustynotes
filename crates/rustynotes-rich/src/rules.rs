@@ -11,7 +11,7 @@ use crate::node::{Kind, Node, RawBlock};
 use crate::read::read;
 
 /// What markdown reads `text` as, if it is one raw piece.
-fn raw_kind(text: &str) -> Option<Raw> {
+pub(crate) fn raw_kind(text: &str) -> Option<Raw> {
     let root = read(text, None).root;
     let [node] = root.children.as_slice() else { return None };
     if node.kind == Kind::Raw(RawBlock::Math) {

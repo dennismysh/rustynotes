@@ -4,9 +4,13 @@ use tauri::{
 };
 
 use rustynotes_common::folders;
+use rustynotes_rich::options;
 
 use crate::commands::config::ConfigState;
 use crate::commands::window_mgmt::push_recent;
+
+/// The ids of the Format menu start with this, before the name.
+const FORMAT: &str = "format.";
 
 /// Build the full application menu from the current config state.
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::Menu<R>> {
@@ -189,6 +193,26 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         )
         .build()?;
 
+    // ── Format menu ───────────────────────────────────────────────────────
+    // Without the keys, which the page handles.
+    let mut format_menu = SubmenuBuilder::new(app, "Format");
+    for group in options::GROUPS {
+        let item = |choice: &options::Choice| MenuItemBuilder::with_id(format!("{FORMAT}{}", choice.name), choice.name).build(app);
+        if ["Alerts", "Insert", "Block", options::TABLE_GROUP].contains(&group.title) {
+            let mut submenu = SubmenuBuilder::new(app, group.title);
+            for choice in group.choices {
+                submenu = submenu.item(&item(choice)?);
+            }
+            format_menu = format_menu.item(&submenu.build()?);
+        } else {
+            for choice in group.choices {
+                format_menu = format_menu.item(&item(choice)?);
+            }
+            format_menu = format_menu.separator();
+        }
+    }
+    let format_menu = format_menu.build()?;
+
     // ── Window menu ───────────────────────────────────────────────────────
     let window_menu = SubmenuBuilder::new(app, "Window")
         .minimize()
@@ -229,6 +253,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .item(&app_menu)
         .item(&file_menu)
         .item(&edit_menu)
+        .item(&format_menu)
         .item(&window_menu)
         .item(&help_menu)
         .build()
@@ -285,6 +310,13 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
                     app, path, &fw, &cs,
                 );
             }
+        }
+        return;
+    }
+
+    if let Some(name) = id.strip_prefix(FORMAT) {
+        if let Some((label, _)) = focused_window(app) {
+            let _ = app.emit_to(EventTarget::webview_window(label), "menu:format", name);
         }
         return;
     }

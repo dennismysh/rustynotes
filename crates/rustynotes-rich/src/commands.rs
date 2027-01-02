@@ -12,6 +12,7 @@ impl Rich {
 
     /// Put `text` in place of the selection.
     pub fn insert_text(&mut self, text: &str) -> bool {
+        let goes_under_mark = self.is_after_mark() && !text.trim().is_empty();
         let selection = self.selection;
         let (from, to) = (selection.from(), selection.to());
         let marks = self.stored.clone().unwrap_or_else(|| {
@@ -20,7 +21,16 @@ impl Rich {
         });
         let kind = if selection.is_empty() { EditKind::Typing } else { EditKind::Other };
         let done = self.edit(kind, |rich| {
-            let at = rich.delete_between(from, to);
+            let mut at = rich.delete_between(from, to);
+            if goes_under_mark {
+                let old = &rich.leaf(at.leaf).text;
+                let next = old.text()[at.at..].chars().next();
+                if next.is_none() {
+                    let new = old.replace(at.at..at.at, &Inline::plain("\n"));
+                    rich.set_text(at.leaf, new);
+                }
+                at.at += next.map_or(1, char::len_utf8);
+            }
             Some(rich.put(at, text, marks))
         });
         done && self.after_typing(text)
@@ -91,7 +101,7 @@ impl Rich {
         }
         let at = self.selection.from();
         let node = self.leaf(at.leaf).clone();
-        if self.selection.is_empty() && self.code_shortcut() {
+        if self.selection.is_empty() && (self.code_shortcut() || self.table_shortcut()) {
             return true;
         }
         match node.kind {
@@ -251,17 +261,20 @@ impl Rich {
         })
     }
 
+    /// Whether the block can become a heading, code or a paragraph.
+    pub(crate) fn can_change_kind(&self, leaf: usize) -> bool {
+        let path = self.leaf_path(leaf);
+        let (index, parent) = path.split_last().expect("a leaf is in something");
+        // Items start with a paragraph.
+        let fixed = *index == 0 && matches!(self.root.at(parent).kind, Kind::Item { .. });
+        !fixed && !matches!(self.root.at(&path).kind, Kind::Cell | Kind::Rule | Kind::Raw(_))
+    }
+
     /// Make the selected blocks headings, code or paragraphs. If they all are
     /// that already, make them paragraphs.
     pub fn set_kind(&mut self, kind: Kind) -> bool {
         let leaves: Vec<usize> = (self.selection.from().leaf..=self.selection.to().leaf)
-            .filter(|leaf| {
-                let path = self.leaf_path(*leaf);
-                let (index, parent) = path.split_last().expect("a leaf is in something");
-                // Items start with a paragraph.
-                let fixed = *index == 0 && matches!(self.root.at(parent).kind, Kind::Item { .. });
-                !fixed && !matches!(self.leaf(*leaf).kind, Kind::Cell | Kind::Rule | Kind::Raw(_))
-            })
+            .filter(|leaf| self.can_change_kind(*leaf))
             .collect();
         let same = |node: &Node| match (&node.kind, &kind) {
             (Kind::Code { .. }, Kind::Code { .. }) => true,
