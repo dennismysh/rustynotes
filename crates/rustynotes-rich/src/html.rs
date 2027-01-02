@@ -7,6 +7,7 @@
 use std::fmt::Write;
 use std::rc::Rc;
 
+use crate::alerts::Alert;
 use crate::inline::{Inline, Marks, Raw, BREAK};
 use crate::node::{Align, Kind, Node, RawBlock};
 use crate::paste::Slice;
@@ -43,7 +44,12 @@ fn open_tag(node: &Node, align: Align, header: bool) -> (&'static str, String) {
     let mut rest = String::new();
     let tag = match &node.kind {
         Kind::Root => "div",
-        Kind::Quote => "blockquote",
+        Kind::Quote => {
+            if let Some(alert) = Alert::of(node) {
+                attribute(&mut rest, "class", &format!("markdown-alert markdown-alert-{}", alert.name().to_lowercase()));
+            }
+            "blockquote"
+        }
         Kind::List { start: None, .. } => "ul",
         Kind::List { start: Some(start), .. } => {
             if *start != 1 {
@@ -131,10 +137,16 @@ pub fn pieces(node: &Node) -> Vec<String> {
     drawn_block(node).into_iter().chain(runs).collect()
 }
 
+/// Stands for the first line of an alert, which is shown in another way too.
+const ALERT_MARK: usize = usize::MAX;
+
 /// Which of the drawn pieces of a leaf a cursor at `at` is in or next to.
 pub fn piece_at(node: &Node, at: usize) -> Option<usize> {
     if drawn_block(node).is_some() {
         return Some(0);
+    }
+    if Alert::starting(&node.text).is_some_and(|(_, len)| at <= len) {
+        return Some(ALERT_MARK);
     }
     let pieces = node.text.spans().filter(|(_, run)| run.marks.raw.is_some_and(is_drawn));
     pieces.enumerate().find(|(_, (span, _))| span.start <= at && at <= span.end).map(|(index, _)| index)
@@ -274,6 +286,7 @@ fn tags(marks: &Marks, editing: bool) -> Vec<String> {
 /// `look` is with where the cursor is in this text.
 fn inline(inline: &Inline, look: Option<(&Look, Option<usize>)>, out: &mut String) {
     let editing = look.is_some();
+    let alert = Alert::starting(inline);
     let mut open: Vec<String> = Vec::new();
     let mut last_raw = false;
     let close = |out: &mut String, tag: String| {
@@ -306,7 +319,14 @@ fn inline(inline: &Inline, look: Option<(&Look, Option<usize>)>, out: &mut Strin
             continue;
         }
         let plain = run.marks.link.is_none() && run.marks.raw.is_none() && !run.marks.code;
-        for (i, line) in run.text.split(BREAK).enumerate() {
+        let mut content = run.text.as_str();
+        if let Some(((alert, len), (_, cursor))) = alert.zip(look).filter(|_| span.start == 0) {
+            // It only looks different at the start of a quote.
+            let open = if cursor.is_some_and(|at| at <= len) { " open" } else { "" };
+            let _ = write!(out, "<span class=\"alert-mark{open}\" data-alert=\"{}\">{}</span>", alert.name(), &content[..len]);
+            content = &content[len..];
+        }
+        for (i, line) in content.split(BREAK).enumerate() {
             if i > 0 {
                 out.push_str("<br data-break=\"\">");
             }

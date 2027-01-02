@@ -91,7 +91,7 @@ impl Rich {
         }
         let at = self.selection.from();
         let node = self.leaf(at.leaf).clone();
-        if self.selection.is_empty() && self.code_shortcut() {
+        if self.selection.is_empty() && (self.code_shortcut() || self.table_shortcut()) {
             return true;
         }
         match node.kind {
@@ -251,17 +251,20 @@ impl Rich {
         })
     }
 
+    /// Whether the block can become a heading, code or a paragraph.
+    pub(crate) fn can_change_kind(&self, leaf: usize) -> bool {
+        let path = self.leaf_path(leaf);
+        let (index, parent) = path.split_last().expect("a leaf is in something");
+        // Items start with a paragraph.
+        let fixed = *index == 0 && matches!(self.root.at(parent).kind, Kind::Item { .. });
+        !fixed && !matches!(self.root.at(&path).kind, Kind::Cell | Kind::Rule | Kind::Raw(_))
+    }
+
     /// Make the selected blocks headings, code or paragraphs. If they all are
     /// that already, make them paragraphs.
     pub fn set_kind(&mut self, kind: Kind) -> bool {
         let leaves: Vec<usize> = (self.selection.from().leaf..=self.selection.to().leaf)
-            .filter(|leaf| {
-                let path = self.leaf_path(*leaf);
-                let (index, parent) = path.split_last().expect("a leaf is in something");
-                // Items start with a paragraph.
-                let fixed = *index == 0 && matches!(self.root.at(parent).kind, Kind::Item { .. });
-                !fixed && !matches!(self.leaf(*leaf).kind, Kind::Cell | Kind::Rule | Kind::Raw(_))
-            })
+            .filter(|leaf| self.can_change_kind(*leaf))
             .collect();
         let same = |node: &Node| match (&node.kind, &kind) {
             (Kind::Code { .. }, Kind::Code { .. }) => true,

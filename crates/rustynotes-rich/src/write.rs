@@ -295,7 +295,11 @@ impl Writer<'_> {
 
     /// The markdown with the least escaping that reads back as `text`.
     fn find(&self, text: &[Letter], place: Place) -> String {
-        let special = specials(text, place);
+        let traps = preview_traps(text, place);
+        let mut special = specials(text, place);
+        special.extend(&traps);
+        special.sort_unstable();
+        special.dedup();
         let has = |test: &dyn Fn(&Marks) -> bool| text.iter().any(|(_, marks)| test(marks));
         let emphasis = has(&|marks| marks.strong.is_some() || marks.emphasis.is_some() || marks.strike.is_some());
         let references = has(&|marks| marks.link.as_ref().is_some_and(|link| matches!(link.style, LinkStyle::Reference(_))));
@@ -309,13 +313,13 @@ impl Writer<'_> {
                         let written = emit(text, place, &style, escape);
                         self.reads_as(&written, text, place).then_some(written)
                     };
-                    if let Some(written) = reads_back(&[]) {
+                    if let Some(written) = reads_back(&traps) {
                         return written;
                     }
                     let mut escape = special.clone();
                     let Some(mut best) = reads_back(&escape) else { continue };
                     if special.len() <= MAX_TRIES {
-                        for at in special.iter().rev() {
+                        for at in special.iter().rev().filter(|at| !traps.contains(at)) {
                             let less: Vec<usize> = escape.iter().copied().filter(|other| other != at).collect();
                             if let Some(written) = reads_back(&less) {
                                 (escape, best) = (less, written);
@@ -333,7 +337,10 @@ impl Writer<'_> {
             // Spaces that were in code are at the ends of lines now.
             let runs = text.iter().map(|(c, marks)| Run { text: c.to_string(), marks: plain(marks) });
             let text = tidy(&Inline::new(runs), place);
-            let escape = specials(&text, place);
+            let mut escape = specials(&text, place);
+            escape.extend(preview_traps(&text, place));
+            escape.sort_unstable();
+            escape.dedup();
             let written = emit(&text, place, &Style::default(), &escape);
             if raw && !self.reads_as(&written, &text, place) { String::new() } else { written }
         };
@@ -437,6 +444,50 @@ fn specials(text: &[Letter], place: Place) -> Vec<usize> {
             out.push(i);
         }
     }
+    out
+}
+
+/// Where Preview, which reads markdown in another way, would see formatting
+/// that is not there. These are always escaped.
+fn preview_traps(text: &[Letter], place: Place) -> Vec<usize> {
+    let is_plain = |i: usize| !text[i].1.code && text[i].1.raw.is_none() && text[i].1.escape == Escape::None;
+    let mut out = Vec::new();
+    // `: ` at the start of a line explains the word on the line above it.
+    for i in 0..text.len() {
+        let starts = i == 0 || is_line_end(&text[i - 1]);
+        let is_followed = text.get(i + 1).is_some_and(|(c, _)| [' ', '\t'].contains(c));
+        if place == Place::Paragraph && starts && is_followed && text[i].0 == ':' && is_plain(i) {
+            out.push(i);
+        }
+    }
+    // `~` strikes out, also in the middle of a word.
+    let mut openers: Vec<(usize, usize)> = Vec::new();
+    let mut i = 0;
+    while i < text.len() {
+        let len = text[i..].iter().take_while(|(c, _)| *c == '~').count();
+        if len == 0 {
+            i += 1;
+            continue;
+        }
+        let (before, after) = (i.checked_sub(1).map(|i| text[i].0), text.get(i + len).map(|(c, _)| *c));
+        let is_space = |c: Option<char>| c.is_none_or(char::is_whitespace);
+        let is_edge = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
+        let opens = !is_space(after) && (!is_edge(after) || is_edge(before));
+        let closes = !is_space(before) && (!is_edge(before) || is_edge(after));
+        if len <= 2 && (i..i + len).all(is_plain) {
+            let opener = openers.iter().rposition(|(_, other)| closes && *other == len);
+            if let Some(opener) = opener {
+                let (at, len) = openers[opener];
+                out.extend(at..at + len);
+                openers.truncate(opener);
+            }
+            if opens {
+                openers.push((i, len));
+            }
+        }
+        i += len;
+    }
+    out.sort_unstable();
     out
 }
 
