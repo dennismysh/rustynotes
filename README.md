@@ -33,7 +33,8 @@ RustyNotes updates itself from GitHub Releases. You can turn that off in Setting
 - **Finding text:** in every mode, with replacing in Source
 - **Focus mode:** only the note on screen, dimmed but for the paragraph you are in
 - **Outline:** a panel with the note's headings to jump to, its word count and reading time. Select some text to count only that
-- **Tabs:** Cmd+click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
+- **Tabs:** Cmd+click or right-click a file to open it in a new one. Edits you haven't saved stay in their tab, and the tabs are there again next time
+- **Tab stacks:** Cmd+click or right-click a folder to open all its notes as a stack, or drop a tab on another to stack them. Click a stack's name to fold it, double-click to rename it
 - **Search:** Cmd+K opens a search box over the window. It finds notes by name and by what they say, and opens them at the match
 - **Commands:** Cmd+K also runs any action by its name, such as "export word" or "dark". Type `>` first to see only the commands
 - **Quick capture:** press Ctrl+Option+Cmd+N in any app, type a thought and press Enter. It goes at the end of `Inbox.md`, or another note you choose, with the date and time. You can change the keys in Settings
@@ -199,7 +200,7 @@ crates/
     src/
       app.rs            Router, main view, settings view
       state.rs          Reactive signals (AppState)
-      tabs.rs           Which notes have a tab, and their unsaved edits
+      tabs.rs           Which notes have a tab, their stacks, and their unsaved edits
       save.rs           Save logic, file loading
       folders.rs        The open folders and the list of their notes
       recent.rs         The notes that were open last
@@ -218,7 +219,8 @@ crates/
         place.rs        Scrolling to a search match in Rich and Preview
         find_bar.rs     Find bar of Rich and Preview
         focus.rs        Focus mode
-        tab_bar.rs      Tabs above the note
+        tab_bar.rs      Tabs and stacks above the note, and dragging them
+        context_menu.rs The menu of a right click
         review_bar.rs   Says that another app changed the note
         review_view.rs  The changes in red and green
         history_view.rs Earlier copies of the note

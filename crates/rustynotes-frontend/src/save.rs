@@ -10,7 +10,8 @@ use crate::components::navigation::panel;
 use crate::components::{find_bar, focus, note_panel};
 use crate::{context_tray, daily, folders, history, inbox, phone, review, tasks};
 use crate::state::{AppState, PendingAction, Place, SaveStatus};
-use crate::tabs::{Draft, Tab, Tabs};
+use crate::export::{count, notice};
+use crate::tabs::{folder_name, Draft, Tab, Tabs};
 use crate::tauri_ipc::{self, StartInfo};
 
 // ---------------------------------------------------------------------------
@@ -460,6 +461,11 @@ fn init_focus_loss_save(state: &AppState) {
 /// - Auto-save modes: saves silently, then runs; prompts if the save fails.
 /// - Manual mode, or a new file with no path yet: prompts.
 pub fn guard(state: &AppState, action: PendingAction) {
+    // A stack keeps its notes.
+    if action == PendingAction::NewFile && state.tabs.with_untracked(|tabs| tabs.current_stack().is_some()) {
+        add_tab(state, false);
+        return;
+    }
     if !state.is_dirty.get_untracked() {
         run_action(state, action);
         return;
@@ -497,6 +503,14 @@ pub fn open_at(state: &AppState, place: Place) {
 /// `guard` for opening another file. One that has a tab is shown there, and a
 /// click with Cmd opens a new tab. Nothing happens if it is already open.
 pub fn guard_file_switch(state: &AppState, path: String) {
+    open_file(state, path, asks_for_new_tab());
+}
+
+pub fn open_in_new_tab(state: &AppState, path: String) {
+    open_file(state, path, true);
+}
+
+fn open_file(state: &AppState, path: String, new_tab: bool) {
     phone::show_note(state);
     state.place.set(None);
     state.ready_to_type.set(None);
@@ -507,7 +521,10 @@ pub fn guard_file_switch(state: &AppState, path: String) {
     }
     if let Some(id) = state.tabs.with_untracked(|tabs| tabs.with_path(&path)) {
         show_tab(state, id);
-    } else if asks_for_new_tab() && state.active_file_path.with_untracked(Option::is_some) {
+    } else if state.tabs.with_untracked(|tabs| tabs.current_stack().is_some())
+        || new_tab && state.active_file_path.with_untracked(Option::is_some)
+    {
+        // What is in a stack stays there.
         leave_then(state, move |state| load_file(state, path, Load::NewTab));
     } else {
         guard(state, PendingAction::OpenFile(path));
@@ -515,7 +532,7 @@ pub fn guard_file_switch(state: &AppState, path: String) {
 }
 
 /// Whether what is being handled now is a click, or the Return key, with Cmd.
-fn asks_for_new_tab() -> bool {
+pub fn asks_for_new_tab() -> bool {
     let event = web_sys::window().map(|window| window.event());
     let Some(event) = event.filter(|event| !event.is_undefined()) else { return false };
     let mac = tauri_ipc::is_mac();
@@ -528,6 +545,10 @@ fn asks_for_new_tab() -> bool {
 }
 
 // ---- Tabs ----
+
+/// How many notes a folder can have to open all of them. More are of no use in
+/// a bar.
+const MOST_IN_STACK: usize = 100;
 
 /// Run `then`, which leaves the current tab. A note that saves itself is saved
 /// first. Edits that are still not on disk stay in their tab, so there is
@@ -614,12 +635,48 @@ pub fn step_tab(state: &AppState, forward: bool) {
 
 /// Open an empty tab.
 pub fn new_tab(state: &AppState) {
-    leave_then(state, |state| {
+    add_tab(state, true);
+}
+
+fn add_tab(state: &AppState, start_page: bool) {
+    leave_then(state, move |state| {
         put_away(state);
         state.tabs.update(Tabs::add);
         show_empty(state);
-        // Ready for typing.
-        focus_editor();
+        state.start_page.set(start_page);
+        // Ready for typing, once the start page is gone.
+        request_animation_frame(focus_editor);
+    });
+}
+
+/// Open all the notes in a folder, and in the folders in it, as a stack.
+pub fn open_folder(state: &AppState, folder: String) {
+    let notes = untrack(|| state.notes_in(&folder));
+    let name = folder_name(&folder);
+    if notes.is_empty() || notes.len() > MOST_IN_STACK {
+        let (text, detail) = if notes.is_empty() {
+            (format!("There are no notes in {name}"), String::new())
+        } else {
+            (format!("{} are too many", count(notes.len(), "note")), format!("A stack holds up to {MOST_IN_STACK}"))
+        };
+        state.notice.set(Some(notice(&text, &detail)));
+        return;
+    }
+    if let [note] = &notes[..] {
+        open_in_new_tab(state, note.clone());
+        return;
+    }
+    inbox::close(state);
+    state.place.set(None);
+    state.ready_to_type.set(None);
+    leave_then(state, move |state| {
+        state.tabs.update(|tabs| tabs.stack_folder(&folder, &notes));
+        // The note that is open stays, if it is one of them.
+        let is_open = state.active_file_path.with_untracked(|open| open.as_ref().is_some_and(|open| notes.contains(open)));
+        let first = state.tabs.with_untracked(|tabs| tabs.with_path(&notes[0]));
+        if let Some(first) = first.filter(|_| !is_open) {
+            go_to_tab(state, first, false);
+        }
     });
 }
 
@@ -633,18 +690,21 @@ pub fn focus_editor() {
 
 /// Close a tab, after asking about unsaved edits.
 pub fn close_tab(state: &AppState, id: u32) {
-    let (current, has_draft) =
-        state.tabs.with_untracked(|tabs| (tabs.current(), tabs.get(id).is_some_and(|tab| tab.draft.is_some())));
-    if id == current {
-        guard(state, PendingAction::CloseTab(id));
-    } else if has_draft {
+    close_tabs(state, vec![id]);
+}
+
+/// Close tabs, asking about the unsaved edits in each.
+pub fn close_tabs(state: &AppState, ids: Vec<u32>) {
+    let ids = state.tabs.try_update(|tabs| tabs.remove_settled(ids)).unwrap_or_default();
+    let current = state.tabs.with_untracked(Tabs::current);
+    if ids.contains(&current) {
+        guard(state, PendingAction::CloseTabs(ids));
+    } else if let Some(first) = ids.first().copied() {
         // Show what the question is about.
         leave_then(state, move |state| {
-            go_to_tab(state, id, false);
-            guard(state, PendingAction::CloseTab(id));
+            go_to_tab(state, first, false);
+            guard(state, PendingAction::CloseTabs(ids));
         });
-    } else {
-        state.tabs.update(|tabs| tabs.remove(id));
     }
 }
 
@@ -725,13 +785,22 @@ pub fn run_action(state: &AppState, action: PendingAction) {
             // Once the start page is gone.
             request_animation_frame(focus_editor);
         }
-        PendingAction::CloseTab(id) => {
+        PendingAction::CloseTabs(mut ids) => {
+            let current = state.tabs.with_untracked(Tabs::current);
             // Another tab may have been picked while this one was being saved.
-            if state.tabs.with_untracked(Tabs::current) == id {
-                match state.tabs.with_untracked(Tabs::neighbour) {
-                    Some(next) => go_to_tab(state, next, true),
-                    None => show_empty(state),
-                }
+            if !ids.contains(&current) {
+                return;
+            }
+            ids.retain(|id| *id != current);
+            if let Some(next) = ids.first().copied() {
+                // It has edits, so it shows at once.
+                go_to_tab(state, next, true);
+                guard(state, PendingAction::CloseTabs(ids));
+                return;
+            }
+            match state.tabs.with_untracked(Tabs::neighbour) {
+                Some(next) => go_to_tab(state, next, true),
+                None => show_empty(state),
             }
         }
         PendingAction::CloseWindow => {
@@ -849,7 +918,7 @@ fn load_file(state: &AppState, path: String, to: Load) {
                 state.opening_file.set(None);
                 state.tabs.update(|tabs| tabs.remove(id));
                 let current = state.tabs.with_untracked(Tabs::current);
-                run_action(&state, PendingAction::CloseTab(current));
+                run_action(&state, PendingAction::CloseTabs(vec![current]));
                 return;
             }
             Err(e) => {
@@ -924,7 +993,7 @@ pub fn show_remembered(state: &AppState, start: StartInfo) {
         folders::show_remembered(state, open, lists);
     }
     if let Some(note) = start.note {
-        state.tabs.set(Tabs::remembered(note.tabs, &note.path));
+        state.tabs.set(Tabs::remembered(note.tabs, note.stacks, &note.path));
         show_document(state, note.path, note.content, note.before);
     }
 }
@@ -932,14 +1001,19 @@ pub fn show_remembered(state: &AppState, start: StartInfo) {
 /// Remember which notes are open, for the next start.
 pub fn init_remember_note(state: &AppState) {
     let state = *state;
-    let open = Memo::new(move |_| (state.active_file_path.get(), state.tabs.with(Tabs::paths)));
-    Effect::new(move |_| {
-        if let (Some(path), tabs) = open.get() {
-            leptos::task::spawn_local(async move {
-                if let Err(e) = tauri_ipc::remember_note(&path, &tabs).await {
-                    web_sys::console::error_1(&e.into());
-                }
-            });
-        }
+    let open = Memo::new(move |_| {
+        (state.active_file_path.get(), state.tabs.with(|tabs| (tabs.paths(), tabs.saved_stacks())))
+    });
+    Effect::new(move |last: Option<Option<String>>| {
+        let (path, (tabs, stacks)) = open.get();
+        // With no note open, the last one is, but not the tabs that were closed.
+        let path = path.or(last.flatten())?;
+        let note = path.clone();
+        leptos::task::spawn_local(async move {
+            if let Err(e) = tauri_ipc::remember_note(&path, &tabs, &stacks).await {
+                web_sys::console::error_1(&e.into());
+            }
+        });
+        Some(note)
     });
 }

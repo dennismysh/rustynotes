@@ -4,7 +4,7 @@
 //! harm.
 
 use rustynotes_common::folders::{self, OpenFolder};
-use rustynotes_common::{AppConfig, FolderNotes, StartNote};
+use rustynotes_common::{AppConfig, FolderNotes, StartNote, TabStack};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -23,20 +23,27 @@ fn note_path() -> Option<PathBuf> {
     Some(dir()?.join("last-note"))
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Default)]
 struct LastNote {
     note: String,
     /// The notes in all the tabs.
     tabs: Vec<String>,
+    /// Older versions have none.
+    #[serde(default)]
+    stacks: Vec<TabStack>,
 }
 
 fn last_note(saved: String) -> LastNote {
-    serde_json::from_str(&saved).unwrap_or(LastNote { note: saved, tabs: Vec::new() })
+    serde_json::from_str(&saved).unwrap_or(LastNote { note: saved, ..LastNote::default() })
 }
 
-pub fn save_note(note: String, tabs: Vec<String>) {
+pub fn save_note(note: String, tabs: Vec<String>, stacks: Vec<TabStack>) {
+    save_last(&LastNote { note, tabs, stacks });
+}
+
+fn save_last(last: &LastNote) {
     let Some(path) = note_path() else { return };
-    let json = serde_json::to_vec(&LastNote { note, tabs }).unwrap_or_default();
+    let json = serde_json::to_vec(last).unwrap_or_default();
     if let Err(e) = write(&path, &json) {
         eprintln!("remember the open note: {e}");
     }
@@ -46,7 +53,7 @@ pub fn save_note(note: String, tabs: Vec<String>) {
 /// Start with this note, in a tab beside the ones of last time.
 pub fn open_note_next(note: String) {
     let saved = note_path().and_then(|path| std::fs::read_to_string(path).ok());
-    save_note(note, saved.map(|saved| last_note(saved).tabs).unwrap_or_default());
+    save_last(&LastNote { note, ..saved.map(last_note).unwrap_or_default() });
 }
 
 pub fn save(lists: &[FolderNotes]) {
@@ -83,11 +90,11 @@ pub fn forget() {
 /// If it can't, the first of its tabs that can.
 fn read_note(folders: &[OpenFolder], last: LastNote) -> Option<StartNote> {
     let is_in_one = |path: &String| folders::holding(folders, path).is_some();
-    let LastNote { note, mut tabs } = last;
+    let LastNote { note, mut tabs, stacks } = last;
     tabs.retain(|tab| is_in_one(tab) && Path::new(tab).is_file());
     let mut paths = std::iter::once(&note).chain(&tabs).filter(|path| is_in_one(path));
     let (path, content) = paths.find_map(|path| Some((path.clone(), std::fs::read_to_string(path).ok()?)))?;
-    Some(StartNote { path, content, tabs, before: None })
+    Some(StartNote { path, content, tabs, stacks, before: None })
 }
 
 /// A script that gives the page the config, the remembered lists and the last
@@ -165,8 +172,12 @@ mod tests {
 
         // As it is saved now, with a note that has gone since.
         let paths = ["gone.md", "a.md"].map(|name| root.join(name).to_str().unwrap().to_owned());
-        let saved = serde_json::to_string(&LastNote { note: paths[0].clone(), tabs: paths.to_vec() }).unwrap();
+        let saved = serde_json::to_string(&LastNote { note: paths[0].clone(), tabs: paths.to_vec(), stacks: Vec::new() }).unwrap();
         let note = read_note(&folders, last_note(saved)).unwrap();
         assert_eq!((note.path, note.tabs), (paths[1].clone(), vec![paths[1].clone()]));
+
+        // From before there were stacks.
+        let saved = serde_json::json!({ "note": paths[1], "tabs": [paths[1]] }).to_string();
+        assert_eq!(last_note(saved).tabs, [paths[1].clone()]);
     }
 }

@@ -9,6 +9,7 @@ use wasm_bindgen::prelude::*;
 
 use super::found::{snippet, Found};
 use super::tree::{without_ending, Row};
+use crate::components::context_menu::note_menu;
 use crate::components::context_tray::PickButton;
 use crate::components::folder_menu::HideButton;
 use crate::components::icon::{Icon, IconName};
@@ -178,6 +179,7 @@ pub fn FileList(
         };
         let is_line = line.is_some();
         let is_command = matches!(row.found, Some(Found::Command(_)));
+        let menu_path = row.real_path().map(str::to_owned);
         let pick = row.real_path().filter(|_| !is_line).map(str::to_owned);
         let Row { name, is_dir, open, depth, location, .. } = row.clone();
         let path = StoredValue::new(row.path.clone());
@@ -208,6 +210,11 @@ pub fn FileList(
                 attr:aria-level=is_tree.then(|| (depth + 1).to_string())
                 aria-expanded=(is_tree && is_dir).then(|| open.to_string())
                 aria-selected=move || is_current().to_string()
+                on:contextmenu=move |event| {
+                    if let Some(path) = &menu_path {
+                        note_menu(&state, &event, path, is_dir);
+                    }
+                }
                 on:click=move |_| activate.run(row.clone())
             >
                 {(!is_line).then(|| view! { <Icon name=if is_dir { IconName::ChevronRight } else if is_command { IconName::Terminal } else { IconName::File } /> })}
